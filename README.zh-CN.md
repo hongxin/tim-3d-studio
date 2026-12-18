@@ -36,8 +36,8 @@ Tim 3D Studio 是原生 [DeepSeek Harness](https://github.com/deepseek-ai/deepse
 
 环境要求：
 
-- DeepSeek Harness `>=0.2.2-rc.5 <0.3.0-0 || >=0.3.0-rc.2 <0.4.0`，使用 **Web** 配置。「3D 造型台」是 Web 客户端扩展。
-- 只有在从源码构建时才需要 Node.js `>=22.19`。DSH 0.3.0 本身要求 Node.js `^24.22.3` 或 `>=26.13.1`。
+- **DeepSeek Harness 0.3.0-rc.2 及之后的 0.3.x**，使用 **Web** 配置。也支持 DSH 0.2.2-rc.5 至 0.2.x。
+- **Node.js**：DSH 0.3.0 需要 `^24.22.3` 或 `>=26.13.1`；仅从源码构建本插件时只需 `>=22.19`。
 
 DSH 插件包名为 `tim-harness-3d-modeling`；产品名是 **Tim 3D Studio**。
 

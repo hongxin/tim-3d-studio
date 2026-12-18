@@ -34,8 +34,8 @@ Tim 3D Studio is a native [DeepSeek Harness](https://github.com/deepseek-ai/deep
 
 Requirements:
 
-- DeepSeek Harness `>=0.2.2-rc.5 <0.3.0-0 || >=0.3.0-rc.2 <0.4.0` with the **Web** profile. The 3D Studio tab is a Web client extension.
-- Node.js `>=22.19` only when building from source. DSH 0.3.0 itself requires Node.js `^24.22.3` or `>=26.13.1`.
+- **DeepSeek Harness 0.3.0-rc.2 and later 0.3.x**, in a **Web** profile. DSH 0.2.2-rc.5 through 0.2.x is also supported.
+- **Node.js** — DSH 0.3.0 requires `^24.22.3` or `>=26.13.1`; building the plugin from source requires only `>=22.19`.
 
 The DSH bundle is named `tim-harness-3d-modeling`; the product is **Tim 3D Studio**.
 
