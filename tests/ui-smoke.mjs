@@ -31,6 +31,43 @@ fs.mkdirSync(artifactsDir, { recursive: true });
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+async function readStudioCamera(page) {
+  return page.evaluate(() => {
+    const el = document.querySelector('.tim3d-viewport');
+    if (!el) return null;
+    const fiberKey = Object.keys(el).find((key) => key.startsWith('__reactFiber$'));
+    let fiber = fiberKey ? el[fiberKey] : null;
+    let renderer = null;
+    while (fiber && !renderer) {
+      let hook = fiber.memoizedState;
+      while (hook) {
+        const value = hook.memoizedState;
+        if (value && value.current && value.current.camera && value.current.controls) {
+          renderer = value.current;
+          break;
+        }
+        hook = hook.next;
+      }
+      fiber = fiber.return;
+    }
+    if (!renderer) return null;
+    const camera = renderer.camera;
+    return {
+      aspect: camera.aspect,
+      fov: camera.fov,
+      distance: camera.position.distanceTo(renderer.controls.target),
+      radius: renderer.sceneRadius,
+    };
+  });
+}
+
+function fitDistanceFor(camera) {
+  const vertical = (camera.fov * Math.PI) / 180;
+  const horizontal = 2 * Math.atan(Math.tan(vertical / 2) * camera.aspect);
+  const fitFov = Math.max(0.1, Math.min(vertical, horizontal));
+  return Math.max((camera.radius / Math.sin(fitFov / 2)) * 1.14, camera.radius * 1.2, 0.02);
+}
+
 async function buildStandalone() {
   try {
     execFileSync(process.execPath, [path.join(root, 'scripts/build.mjs'), 'standalone'], {
@@ -260,6 +297,28 @@ async function main() {
     await page.keyboard.press('Home');
     await page.waitForTimeout(200);
     await page.screenshot({ path: path.join(artifactsDir, '02a-view-all-light.png') });
+
+    const inspectorToggle = page.getByRole('button', { name: 'Inspector', exact: true });
+    assert.equal(await inspectorToggle.count(), 1, 'the inspector toggle must be present');
+    const inspectorCanvas = await page.locator('canvas.tim3d-webgl').boundingBox();
+    if (!inspectorCanvas) throw new Error('the studio canvas must be visible for the inspector test');
+    await page.mouse.move(
+      inspectorCanvas.x + inspectorCanvas.width / 2,
+      inspectorCanvas.y + inspectorCanvas.height / 2,
+    );
+    for (let i = 0; i < 14; i += 1) await page.mouse.wheel(0, -300);
+    await page.waitForTimeout(200);
+    await inspectorToggle.click();
+    await page.waitForTimeout(700);
+    const refitCamera = await readStudioCamera(page);
+    assert.ok(refitCamera, 'the studio camera must be readable');
+    assert.ok(
+      Math.abs(refitCamera.distance - fitDistanceFor(refitCamera)) < refitCamera.distance * 0.03,
+      'closing the inspector must restore the View all framing',
+    );
+    await inspectorToggle.click();
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: path.join(artifactsDir, '02b-inspector-refit-light.png') });
 
     await page.locator('.tim3d-row-select').first().click();
     await page.waitForSelector('.tim3d-surface-panel');

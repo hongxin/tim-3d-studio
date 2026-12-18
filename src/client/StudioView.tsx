@@ -233,6 +233,7 @@ export default function StudioView(props: StudioViewProps) {
   const toastSeqRef = useRef(0);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastAgentToastRef = useRef(0);
+  const inspectorWasOpenRef = useRef(false);
 
   useLayoutEffect(() => {
     const width = rootRef.current?.getBoundingClientRect().width ?? window.innerWidth;
@@ -664,6 +665,24 @@ export default function StudioView(props: StudioViewProps) {
     viewportRef.current?.fitView();
     setOpenMenu(null);
   }, []);
+
+  // Opening or closing the inspector changes the viewport width. Re-frame the
+  // current scene after the layout settles so the model stays in its View all
+  // composition instead of only adapting the projection.
+  const fitAfterLayout = useCallback((): void => {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        viewportRef.current?.fitView();
+      });
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!hasContent) return;
+    if (inspectorWasOpenRef.current === inspectorOpen) return;
+    inspectorWasOpenRef.current = inspectorOpen;
+    fitAfterLayout();
+  }, [fitAfterLayout, hasContent, inspectorOpen]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {

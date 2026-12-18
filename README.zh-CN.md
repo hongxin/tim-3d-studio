@@ -25,7 +25,7 @@ Tim 3D Studio 是原生 [DeepSeek Harness](https://github.com/deepseek-ai/deepse
 | **8** 种导出格式 | GLB、精确 Rhino `.3dm`、STEP、STL、OBJ、3MF、SVG 与 PNG |
 | **1** 份共享文档 | 你与 Agent 共用一条修订记录和一条撤销历史 |
 | **0** 次导出/导入往返 | Agent 与你的视口编辑同一份实时文档 |
-| **152** 个测试 | CI 执行类型检查、单元/集成测试与生产构建（v0.2.3） |
+| **152** 个测试 | CI 执行类型检查、单元/集成测试与生产构建（v0.2.4） |
 | **0** 次运行期网络请求 | DSH 工具、造型台与所有几何内核都在本地运行 |
 
 **快速链接：** [快速开始](#quick-start) · [试一试](#try-it) · [为什么它不一样](#why-it-is-different) · [选择你的几何](#pick-your-geometry) · [NURBS](#nurbs-the-main-extension) · [对比 Sculta](#tim-3d-studio-and-sculta) · [Agent 工具与 MCP](#for-agents-and-other-clients) · [文档](#documentation)
@@ -184,7 +184,7 @@ Sculta 依据其 GPL-3.0-or-later 许可证使用。Sculta 的版权仍归其作
 | **曲面** | 读取生成器、阶数、控制网、面积、包围盒、接缝/边界状态、高斯曲率 K 与平均曲率 H 范围及材质；编辑控制点、烘焙或删除。 |
 | **历史** | 查看共享修订记录，包含人与 Agent 的条目。 |
 
-工具栏提供撤销/重做、**全览**（也可以按 `Home` 让所有可见部件回到视野内）、视角预设、控制网、等参线、曲率着色、导出与检查器开关。导出格式为 GLB、精确保留 NURBS 的 Rhino `.3dm`、PNG、STEP、STL、OBJ、3MF 与 SVG。GLB 和 `.3dm` 可以携带自由曲面；仅含实体的格式需要先隐藏所有可见的 NURBS/SubD 曲面。NURBS 曲面也可以先烘焙为实体。
+工具栏提供撤销/重做、**全览**（也可以按 `Home` 让所有可见部件回到视野内）、视角预设、控制网、等参线、曲率着色、导出与检查器开关。打开或关闭检查器时会自动重新取景，让模型回到完整的全览构图。导出格式为 GLB、精确保留 NURBS 的 Rhino `.3dm`、PNG、STEP、STL、OBJ、3MF 与 SVG。GLB 和 `.3dm` 可以携带自由曲面；仅含实体的格式需要先隐藏所有可见的 NURBS/SubD 曲面。NURBS 曲面也可以先烘焙为实体。
 
 | Quiet Leaf 研究模型（NURBS + Sculta） | SubD 检查器 |
 | --- | --- |

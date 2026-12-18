@@ -2,6 +2,17 @@
 
 All notable changes to Tim 3D Studio are documented here.
 
+## [0.2.4] - 2026-12-18
+
+Inspector auto-refit.
+
+- Re-fit the current scene (View all) automatically when the inspector opens
+  or closes and changes the viewport width. The viewing direction and target
+  stay unchanged; the camera distance follows the new aspect.
+- Add browser UI smoke coverage that closes the inspector after zooming and
+  verifies the View all framing is restored.
+- No geometry, tool or host changes.
+
 ## [0.2.3] - 2026-12-18
 
 Inspector-toggle framing fix.

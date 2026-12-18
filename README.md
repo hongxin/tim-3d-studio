@@ -25,7 +25,7 @@ Tim 3D Studio is a native [DeepSeek Harness](https://github.com/deepseek-ai/deep
 | **8** export formats | GLB, exact Rhino `.3dm`, STEP, STL, OBJ, 3MF, SVG and PNG |
 | **1** shared document | one revision log and one undo history for you and your agent |
 | **0** export/import hops | the agent and your viewport edit the same live document |
-| **152** tests | typecheck, unit/integration suite and production build in CI (v0.2.3) |
+| **152** tests | typecheck, unit/integration suite and production build in CI (v0.2.4) |
 | **0** runtime network calls | DSH tools, the Studio and all geometry kernels run locally |
 
 **Quick links:** [Install](#quick-start) · [Try it](#try-it) · [Why it is different](#why-it-is-different) · [Pick your geometry](#pick-your-geometry) · [NURBS](#nurbs-the-main-extension) · [Compare with Sculta](#tim-3d-studio-and-sculta) · [Agent tools and MCP](#for-agents-and-other-clients) · [Documentation](#documentation)
@@ -173,7 +173,7 @@ The inspector on the right has three tabs:
 | **Surface** | Read generator, degree, control net, area, bounds, seam/boundary status, Gaussian K and mean H ranges and material; edit control points, bake or delete. |
 | **History** | Follow the shared revision log, including both human and agent entries. |
 
-The toolbar gives you undo/redo, **view all** (the `Home` key also frames every visible part), view presets, control nets, isocurves, curvature shading, export and the inspector toggle. Export formats are GLB, exact Rhino `.3dm`, PNG, STEP, STL, OBJ, 3MF and SVG. GLB and `.3dm` can carry freeform geometry; the solid-only formats need any visible NURBS/SubD surfaces hidden. A NURBS surface can instead be baked to a solid.
+The toolbar gives you undo/redo, **view all** (the `Home` key also frames every visible part), view presets, control nets, isocurves, curvature shading, export and the inspector toggle. Opening or closing the inspector re-fits the current view automatically, so the model returns to a full View all framing. Export formats are GLB, exact Rhino `.3dm`, PNG, STEP, STL, OBJ, 3MF and SVG. GLB and `.3dm` can carry freeform geometry; the solid-only formats need any visible NURBS/SubD surfaces hidden. A NURBS surface can instead be baked to a solid.
 
 | Quiet Leaf study (NURBS + Sculta) | SubD inspector |
 | --- | --- |
