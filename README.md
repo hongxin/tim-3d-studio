@@ -28,7 +28,15 @@ Tim 3D Studio is a native [DeepSeek Harness](https://github.com/deepseek-ai/deep
 | **152** tests | typecheck, unit/integration suite and production build in CI (v0.2.4) |
 | **0** runtime network calls | DSH tools, the Studio and all geometry kernels run locally |
 
-**Quick links:** [Install](#quick-start) · [Try it](#try-it) · [Why it is different](#why-it-is-different) · [Pick your geometry](#pick-your-geometry) · [NURBS](#nurbs-the-main-extension) · [Compare with Sculta](#tim-3d-studio-and-sculta) · [Agent tools and MCP](#for-agents-and-other-clients) · [Documentation](#documentation)
+**Quick links:** [Wish it](docs/WISHES.md) · [Install](#quick-start) · [Try it](#try-it) · [Why it is different](#why-it-is-different) · [Pick your geometry](#pick-your-geometry) · [NURBS](#nurbs-the-main-extension) · [Compare with Sculta](#tim-3d-studio-and-sculta) · [Agent tools and MCP](#for-agents-and-other-clients) · [Documentation](#documentation)
+
+## Wish it
+
+<p align="center">
+  <img src="docs/screenshots/wishes/tidal-vessel.png" alt="Tidal Vessel: an exact NURBS white vase on an ink plinth with a brass ring" width="72%" />
+</p>
+
+**One sentence in, one validated object out.** Wish mode is the plugin's one-shot quick start: it chooses the kernel, builds, checks, renders and exports. Six wish-mode objects and the Tidal Vessel reference — a die, a Rubik's cube, a mug, a LEGO brick, the Tidal Vessel, a toy dinosaur and an M8 bolt — are in **[Wish it. Hold it. →](docs/WISHES.md)**.
 
 ## Quick start
 
@@ -251,6 +259,7 @@ Run `node bin/tim3d.mjs help` for the full command list. State defaults to `~/.t
 | Install and run the Studio | This README: [Quick start](#quick-start) and [Try it](#try-it) |
 | Build smooth freeform surfaces | [NURBS in Tim 3D Studio](docs/NURBS.md) |
 | Understand the runtime, diagrams, document model and transactions | [Architecture](docs/ARCHITECTURE.md) |
+| See the Wish-mode field report | [Wish it. Hold it.](docs/WISHES.md) |
 | Connect another MCP client | [Use the same tools over MCP](#use-the-same-tools-over-mcp) |
 | Read the installed plugin's detail page | [Plugin detail](docs/DETAIL.md) · [中文](docs/DETAIL.zh.md) |
 | See release history | [Changelog](CHANGELOG.md) |

@@ -28,7 +28,15 @@ Tim 3D Studio 是原生 [DeepSeek Harness](https://github.com/deepseek-ai/deepse
 | **152** 个测试 | CI 执行类型检查、单元/集成测试与生产构建（v0.2.4） |
 | **0** 次运行期网络请求 | DSH 工具、造型台与所有几何内核都在本地运行 |
 
-**快速链接：** [快速开始](#quick-start) · [试一试](#try-it) · [为什么它不一样](#why-it-is-different) · [选择你的几何](#pick-your-geometry) · [NURBS](#nurbs-the-main-extension) · [对比 Sculta](#tim-3d-studio-and-sculta) · [Agent 工具与 MCP](#for-agents-and-other-clients) · [文档](#documentation)
+**快速链接：** [许愿模式](docs/WISHES.md) · [快速开始](#quick-start) · [试一试](#try-it) · [为什么它不一样](#why-it-is-different) · [选择你的几何](#pick-your-geometry) · [NURBS](#nurbs-the-main-extension) · [对比 Sculta](#tim-3d-studio-and-sculta) · [Agent 工具与 MCP](#for-agents-and-other-clients) · [文档](#documentation)
+
+## 许愿模式
+
+<p align="center">
+  <img src="docs/screenshots/wishes/tidal-vessel.png" alt="潮汐瓶：精确 NURBS 白瓷瓶身、墨色底座与铜环" width="72%" />
+</p>
+
+**一句话进去，一个校验过的模型出来。** 许愿模式是这个插件的一次性 quick start：自动选择内核、建模、校验、渲染并导出。六次许愿的成品与潮汐瓶参考研究——骰子、魔方、马克杯、LEGO 积木、潮汐瓶、小恐龙和 M8 螺栓——都在 **[许愿模式：七次许愿的实测 →](docs/WISHES.md)** 里。
 
 <a id="quick-start"></a>
 
@@ -268,6 +276,7 @@ node bin/tim3d.mjs sessions
 | 安装并运行造型台 | 本 README：[快速开始](#quick-start) 与 [试一试](#try-it) |
 | 制作光滑自由曲面 | [NURBS 建模笔记](docs/NURBS.md) |
 | 理解运行时、架构图、文档模型与事务 | [架构](docs/ARCHITECTURE.md) |
+| 查看许愿模式实测 | [许愿模式：七次许愿的实测](docs/WISHES.md) |
 | 接入另一个 MCP 客户端 | [通过 MCP 使用同一套工具](#use-the-same-tools-over-mcp) |
 | 查看安装后的插件详情页 | [插件详情](docs/DETAIL.md) · [中文](docs/DETAIL.zh.md) |
 | 查看发行历史 | [变更记录](CHANGELOG.md) |

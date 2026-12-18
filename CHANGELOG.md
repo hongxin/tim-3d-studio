@@ -17,6 +17,14 @@ Code quality.
   and the core/shared contract type cycle.
 - Split the StudioView topbar and view-model helpers; add view-model tests.
 
+Wish mode.
+
+- Add the one-shot Wish quick-start instructions, including kernel and finish
+  acceptance, a 2048 px hero, short research and silhouette-first vessels with
+  a story.
+- Add the seven-object Wish field report with an evaluation table, per-wish
+  results and screenshots; link it directly from the README.
+
 ## [0.2.4] - 2026-12-18
 
 Inspector auto-refit.
