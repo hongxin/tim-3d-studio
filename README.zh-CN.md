@@ -25,7 +25,7 @@ Tim 3D Studio 是原生 [DeepSeek Harness](https://github.com/deepseek-ai/deepse
 | **8** 种导出格式 | GLB、精确 Rhino `.3dm`、STEP、STL、OBJ、3MF、SVG 与 PNG |
 | **1** 份共享文档 | 你与 Agent 共用一条修订记录和一条撤销历史 |
 | **0** 次导出/导入往返 | Agent 与你的视口编辑同一份实时文档 |
-| **150** 个测试 | CI 执行类型检查、单元/集成测试与生产构建（v0.1.1） |
+| **150** 个测试 | CI 执行类型检查、单元/集成测试与生产构建（v0.2.0） |
 | **0** 次运行期网络请求 | DSH 工具、造型台与所有几何内核都在本地运行 |
 
 **快速链接：** [快速开始](#quick-start) · [试一试](#try-it) · [为什么它不一样](#why-it-is-different) · [选择你的几何](#pick-your-geometry) · [NURBS](#nurbs-the-main-extension) · [对比 Sculta](#tim-3d-studio-and-sculta) · [Agent 工具与 MCP](#for-agents-and-other-clients) · [文档](#documentation)
@@ -36,8 +36,8 @@ Tim 3D Studio 是原生 [DeepSeek Harness](https://github.com/deepseek-ai/deepse
 
 环境要求：
 
-- DeepSeek Harness `>=0.2.2-rc.5 <0.3.0`，使用 **Web** 配置。「3D 造型台」是 Web 客户端扩展。
-- 只有在从源码构建时才需要 Node.js `>=22.19`。
+- DeepSeek Harness `>=0.2.2-rc.5 <0.3.0-0 || >=0.3.0-rc.2 <0.4.0`，使用 **Web** 配置。「3D 造型台」是 Web 客户端扩展。
+- 只有在从源码构建时才需要 Node.js `>=22.19`。DSH 0.3.0 本身要求 Node.js `^24.22.3` 或 `>=26.13.1`。
 
 DSH 插件包名为 `tim-harness-3d-modeling`；产品名是 **Tim 3D Studio**。
 
@@ -213,7 +213,7 @@ Sculta 依据其 GPL-3.0-or-later 许可证使用。Sculta 的版权仍归其作
 
 同样六个工具也通过 stdio MCP（Model Context Protocol）服务（换行分隔的 JSON-RPC 2.0）暴露，复用同一个 `StudioService` 与文档。它支持 `initialize`、`notifications/initialized`、`tools/list` 与 `tools/call`；诊断写 stderr，协议写 stdout。
 
-该桥在运行时导入 DSH 的工具定义 API。插件运行在 DSH 配置中时，由宿主提供这个 peer 依赖；在 DSH 之外使用时，请安装匹配版本的 `@deepseek-ai/dsh-tools`，或在源码检出中运行（它是本项目的开发依赖）。
+该桥在运行时导入 DSH 的工具定义 API。插件运行在 DSH 配置中时，由宿主提供这个 peer 依赖；在 DSH 之外使用时，请安装匹配版本的 `@deepseek-ai/dsh-tools` 及其所需的 peer 包，或在源码检出中运行（开发依赖树会包含它们）。
 
 ```bash
 npm run build
@@ -305,13 +305,15 @@ npm run studio    # 构建并启动开发用 QA 服务
 - DDG 诊断运行在派生三角形网格上，结果依赖离散精度。NURBS 工艺分析是精确曲率/接缝的路径。
 - 轮廓拟合是在给定目标附近的局部优化。在一次运行中，轮廓边集合、可见性符号与最近目标分配会被固定；它不是渲染器，也不恢复任意拓扑。
 - WebGL 视口使用标准深度缓冲，不应用 polygon offset。在 1:100 这类小尺度下，重合或几乎重合的表面——例如覆盖在主体上的一层独立贴花壳——可能产生 z-fighting。请把颜色边界建在主体上，或保留足够的表面间距。
+- 六个工具都是本地执行宿主工具。在 DSH 0.3.0 中，由于没有声明 `host: 'independent'`，路由到远程执行宿主的调用会被拒绝；造型台文档与几何内核都在本地宿主。
+- 六个工具的工具体尚未消费 DSH 0.3.0 的 `exec.signal`。被取消的调用仍可能完成当前的本地几何/服务操作；重试前请先检查修订。造型台文档仍然是事务式的。
 - 不包含针对具体模型的微调。插件提供普通的 DSH 工具、实时造型台与 MCP 桥。
 
 ## 数据与安全
 
 - 造型台文档是保存在配置状态目录中的 JSON；导出位于导出目录或调用者指定的路径。用 `TIM3D_STATE_DIR`、`TIM3D_EXPORT_DIR` 移动默认位置。
 - 同一个状态目录/会话同一时间只应由一个进程拥有。DSH 宿主、CLI 与 MCP 桥在内存中缓存文档，不合并并发写入。
-- 浏览器路由要求自定义 `x-tim3d-client` 请求头并检查请求来源。跨域简单请求无法设置该请求头，路由也不响应 CORS 预检。
+- 浏览器路由要求自定义 `x-tim3d-client` 请求头并检查请求来源。跨域简单请求无法设置该请求头，路由也不响应 CORS 预检。在 DSH 0.3.0 及更高版本中，宿主默认还会鉴权 Web 路由，因此 `/tim3d/*` 需要正常的 DSH Web 会话；未鉴权的请求会被拒绝。
 - 插件在运行时不会发起外部网络请求。Sculta、OpenNURBS/rhino3dm 与 NURBS 内核都在本地运行；MCP 桥只通过 stdio 与父进程通信。
 - 插件把 CSS 限定在 `.tim3d-root` 下，不修改宿主界面中其视图之外的部分。
 

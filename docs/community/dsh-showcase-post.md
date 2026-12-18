@@ -11,8 +11,10 @@ Paste the content below the horizontal rule into the GitHub Discussions body.
 > **非官方社区项目。** Tim 3D Studio 由社区独立开发与维护，不代表 DeepSeek 官方，也未经官方审核或背书。本项目基于 wrong-nebula 的 Sculta（GPL-3.0-or-later）构建。
 >
 > **Unofficial community project.** Independently developed and maintained; not affiliated with or endorsed by DeepSeek. Built on Sculta (GPL-3.0-or-later).
+>
+> **Update 2026-12-18:** v0.2.0 adds DeepSeek Harness 0.3.0 support, with the same live Studio and tools. / **更新（2026-12-18）**：v0.2.0 已适配 DeepSeek Harness 0.3.0，实时造型台与工具保持一致。
 
-**项目：** [github.com/hongxin/tim-3d-studio](https://github.com/hongxin/tim-3d-studio) · **最新版本：** [v0.1.1](https://github.com/hongxin/tim-3d-studio/releases/tag/v0.1.1) · **安装包名：** `tim-harness-3d-modeling` · **许可证：** GPL-3.0-or-later
+**项目：** [github.com/hongxin/tim-3d-studio](https://github.com/hongxin/tim-3d-studio) · **最新版本：** [v0.2.0](https://github.com/hongxin/tim-3d-studio/releases/tag/v0.2.0) · **安装包名：** `tim-harness-3d-modeling` · **许可证：** GPL-3.0-or-later
 
 ![Tim 3D Studio — NURBS · SubD · Sculta solids](https://raw.githubusercontent.com/hongxin/tim-3d-studio/main/docs/assets/social-card.png)
 
@@ -81,7 +83,7 @@ Sculta 本身是一个很出色的无头多面体建模引擎，但它没有原�
 
 ## 安装
 
-要求：DSH `>=0.2.2-rc.5 <0.3.0`，使用 Web 配置；从源码构建还需要 Node.js `>=22.19`。
+要求：DSH `>=0.2.2-rc.5 <0.3.0-0 || >=0.3.0-rc.2 <0.4.0`，使用 Web 配置；从源码构建还需要 Node.js `>=22.19`。DSH 0.3.0 本身需要 Node.js `^24.22.3` 或 `>=26.13.1`。
 
 **预构建包（推荐）：**
 
@@ -158,4 +160,4 @@ Tim 3D Studio is a native DeepSeek Harness plugin that adds a live **3D Studio**
 - Local-first JSON document; no external network requests at runtime.
 - GPL-3.0-or-later; built on Sculta, not a fork.
 
-Repo: [github.com/hongxin/tim-3d-studio](https://github.com/hongxin/tim-3d-studio) · Release: [v0.1.1](https://github.com/hongxin/tim-3d-studio/releases/tag/v0.1.1) · Docs: [English](https://github.com/hongxin/tim-3d-studio/blob/main/README.md) / [简体中文](https://github.com/hongxin/tim-3d-studio/blob/main/README.zh-CN.md)
+Repo: [github.com/hongxin/tim-3d-studio](https://github.com/hongxin/tim-3d-studio) · Release: [v0.2.0](https://github.com/hongxin/tim-3d-studio/releases/tag/v0.2.0) · Docs: [English](https://github.com/hongxin/tim-3d-studio/blob/main/README.md) / [简体中文](https://github.com/hongxin/tim-3d-studio/blob/main/README.zh-CN.md)

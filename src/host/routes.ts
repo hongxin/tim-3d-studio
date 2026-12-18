@@ -129,6 +129,7 @@ export function registerTim3dRoutes(ctx: any, service: StudioService): () => voi
   routes.push(server.register({
     kind: 'exact',
     path: '/tim3d/state',
+    auth: 'required',
     handler: async (req: NodeRequest, res: NodeResponse) => {
       if (req.method !== 'GET') return text(res, 405, 'method not allowed');
       if (!allowed(req)) return text(res, 403, 'forbidden');
@@ -147,6 +148,7 @@ export function registerTim3dRoutes(ctx: any, service: StudioService): () => voi
   routes.push(server.register({
     kind: 'exact',
     path: '/tim3d/action',
+    auth: 'required',
     handler: async (req: NodeRequest, res: NodeResponse) => {
       if (req.method !== 'POST') return text(res, 405, 'method not allowed');
       if (!allowed(req)) return text(res, 403, 'forbidden');
@@ -176,6 +178,7 @@ export function registerTim3dRoutes(ctx: any, service: StudioService): () => voi
   routes.push(server.register({
     kind: 'exact',
     path: '/tim3d/events',
+    auth: 'required',
     handler: async (req: NodeRequest, res: NodeResponse) => {
       if (req.method !== 'GET') return text(res, 405, 'method not allowed');
       if (!allowed(req)) return text(res, 403, 'forbidden');
@@ -230,6 +233,7 @@ export function registerTim3dRoutes(ctx: any, service: StudioService): () => voi
   routes.push(server.register({
     kind: 'exact',
     path: '/tim3d/export',
+    auth: 'required',
     handler: async (req: NodeRequest, res: NodeResponse) => {
       if (req.method !== 'GET') return text(res, 405, 'method not allowed');
       if (!allowed(req)) return text(res, 403, 'forbidden');
@@ -258,6 +262,7 @@ export function registerTim3dRoutes(ctx: any, service: StudioService): () => voi
   routes.push(server.register({
     kind: 'exact',
     path: '/tim3d/health',
+    auth: 'required',
     handler: (req: NodeRequest, res: NodeResponse) => {
       if (req.method !== 'GET') return text(res, 405, 'method not allowed');
       if (!allowed(req)) return text(res, 403, 'forbidden');

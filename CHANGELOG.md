@@ -2,6 +2,23 @@
 
 All notable changes to Tim 3D Studio are documented here.
 
+## [0.2.0] - 2026-12-18
+
+DeepSeek Harness 0.3.0 compatibility.
+
+- Support DSH 0.3.0-rc.2 and later 0.3.x while retaining 0.2.2-rc.5 and 0.2.x
+  support.
+- Develop and test against `@deepseek-ai/dsh-tools` 0.3.0-rc.2; widen the
+  engine and peer ranges.
+- Require DSH Web authentication on `/tim3d/*` under 0.3.0 and declare
+  `auth: 'required'` explicitly on the five routes.
+- Update React developer tooling to 19.3 for the DSH 0.3.0 Web client.
+- Verified the six host tools, the 3D Studio conversation view, shared-session
+  tool/Studio mutations and authenticated `/tim3d/*` routes under DSH
+  0.3.0-rc.2.
+- Document DSH 0.3.0's Node 24.22.3 requirement plus the current remote-host
+  and `exec.signal` cancellation limits.
+
 ## [0.1.1] - 2026-12-18
 
 Documentation release.

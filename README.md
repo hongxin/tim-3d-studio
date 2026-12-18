@@ -25,7 +25,7 @@ Tim 3D Studio is a native [DeepSeek Harness](https://github.com/deepseek-ai/deep
 | **8** export formats | GLB, exact Rhino `.3dm`, STEP, STL, OBJ, 3MF, SVG and PNG |
 | **1** shared document | one revision log and one undo history for you and your agent |
 | **0** export/import hops | the agent and your viewport edit the same live document |
-| **150** tests | typecheck, unit/integration suite and production build in CI (v0.1.1) |
+| **150** tests | typecheck, unit/integration suite and production build in CI (v0.2.0) |
 | **0** runtime network calls | DSH tools, the Studio and all geometry kernels run locally |
 
 **Quick links:** [Install](#quick-start) · [Try it](#try-it) · [Why it is different](#why-it-is-different) · [Pick your geometry](#pick-your-geometry) · [NURBS](#nurbs-the-main-extension) · [Compare with Sculta](#tim-3d-studio-and-sculta) · [Agent tools and MCP](#for-agents-and-other-clients) · [Documentation](#documentation)
@@ -34,8 +34,8 @@ Tim 3D Studio is a native [DeepSeek Harness](https://github.com/deepseek-ai/deep
 
 Requirements:
 
-- DeepSeek Harness `>=0.2.2-rc.5 <0.3.0` with the **Web** profile. The 3D Studio tab is a Web client extension.
-- Node.js `>=22.19` only when building from source.
+- DeepSeek Harness `>=0.2.2-rc.5 <0.3.0-0 || >=0.3.0-rc.2 <0.4.0` with the **Web** profile. The 3D Studio tab is a Web client extension.
+- Node.js `>=22.19` only when building from source. DSH 0.3.0 itself requires Node.js `^24.22.3` or `>=26.13.1`.
 
 The DSH bundle is named `tim-harness-3d-modeling`; the product is **Tim 3D Studio**.
 
@@ -198,7 +198,7 @@ The host also registers the `tim-3d-modeling` skill when its skills service is a
 
 The same six tools are also a stdio MCP (Model Context Protocol) server (newline-delimited JSON-RPC 2.0) over the same `StudioService` and document. It speaks `initialize`, `notifications/initialized`, `tools/list` and `tools/call`; diagnostics go to stderr and protocol traffic goes to stdout.
 
-The bridge imports the DSH tool-definition API. DSH supplies that API as a peer dependency when the plugin runs in a profile; outside DSH, install the matching `@deepseek-ai/dsh-tools` package or run the bridge from a source checkout (where it is installed as a development dependency).
+The bridge imports the DSH tool-definition API. DSH supplies that API as a peer dependency when the plugin runs in a profile; outside DSH, install the matching `@deepseek-ai/dsh-tools` package and its required peer packages, or run the bridge from a source checkout (where the development dependency tree includes them).
 
 ```bash
 npm run build
@@ -286,13 +286,15 @@ Issues and pull requests are welcome. Read [Contributing](CONTRIBUTING.md) for t
 - DDG diagnostics run on derived triangle meshes and are tessellation-dependent. The NURBS craft analysis is the exact-curvature/seam path.
 - Silhouette fitting is a local optimizer around supplied targets. Silhouette edge sets, visibility signs and nearest-target assignments are held fixed for a run; it is not a renderer and does not recover arbitrary topology.
 - The WebGL viewport uses a standard depth buffer and does not apply polygon offset. Coincident or nearly coincident surfaces — for example a separate decal shell on top of a body — can z-fight at small scales. Model color boundaries as part of the body or keep enough surface separation.
+- The six tools are local-host tools. On DSH 0.3.0, calls routed to a remote execution host are refused because the tools do not declare `host: 'independent'`; the Studio document and geometry kernels live on the local host.
+- The six tool bodies do not yet consume DSH 0.3.0's `exec.signal`. A cancelled call may still finish its current local geometry/service operation; inspect the revision before retrying. The Studio document remains transactional.
 - No model-specific fine-tuning is included. The plugin exposes ordinary DSH tools, a live Studio view and an MCP bridge.
 
 ## Data and security
 
 - Studio documents are JSON under the configured state directory; exports go under the export directory or to a caller-supplied path. Use `TIM3D_STATE_DIR` and `TIM3D_EXPORT_DIR` to move defaults.
 - One process should own a state directory/session at a time. The DSH host, CLI and MCP bridge cache documents in memory and do not merge concurrent writes.
-- Browser routes require the custom `x-tim3d-client` header and check the request origin. Cross-origin simple requests cannot set the header, and the routes answer no CORS preflights.
+- Browser routes require the custom `x-tim3d-client` header and check the request origin. Cross-origin simple requests cannot set the header, and the routes answer no CORS preflights. On DSH 0.3.0 and later, the host also authenticates web routes by default, so `/tim3d/*` requires a normal DSH Web session; unauthenticated calls are refused.
 - The plugin makes no external network requests at runtime. Sculta, OpenNURBS/rhino3dm and the NURBS kernel run locally; the MCP bridge talks to its parent over stdio.
 - The plugin scopes its CSS under `.tim3d-root` and does not modify the host application outside its view.
 
