@@ -1,0 +1,485 @@
+#!/usr/bin/env node
+/**
+ * Browser smoke test for the real StudioView and the /tim3d/* protocol.
+ *
+ * It builds the QA bundle, starts tools/studio-server.mjs on an ephemeral port
+ * against a temporary document store, and drives the actual React studio with
+ * Chromium: study loading, object selection, indexed control-point editing,
+ * undo/redo, external-revision SSE sync, curvature overlay, export-state menu,
+ * responsive inspector overlay, a dark-theme pass, and a seeded SubD inspector path.
+ *
+ * Chrome/Chromium is required. `npm run test:ui` uses an installed Chrome via
+ * Playwright's channel fallback; run `npx playwright install chromium` to use
+ * Playwright's bundled browser instead.
+ */
+
+import assert from 'node:assert/strict';
+import { execFileSync, spawn } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import readline from 'node:readline';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { chromium } from 'playwright';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const sessionId = 'ui-smoke';
+const artifactsDir = process.env.TIM3D_UI_ARTIFACTS
+  ? path.resolve(process.env.TIM3D_UI_ARTIFACTS)
+  : path.join(root, '.qa', 'ui');
+fs.mkdirSync(artifactsDir, { recursive: true });
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function buildStandalone() {
+  try {
+    execFileSync(process.execPath, [path.join(root, 'scripts/build.mjs'), 'standalone'], {
+      cwd: root,
+      stdio: 'pipe',
+      encoding: 'utf8',
+    });
+  } catch (error) {
+    const output = `${error.stdout ?? ''}\n${error.stderr ?? ''}`.trim();
+    throw new Error(`Standalone build failed:\n${output || String(error)}`);
+  }
+}
+
+async function startStudio() {
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tim3d-ui-'));
+  const stateDir = path.join(tempDir, 'state');
+  const exportDir = path.join(tempDir, 'exports');
+  const child = spawn(
+    process.execPath,
+    ['--import', 'tsx', path.join(root, 'tools/studio-server.mjs'), '--port', '0'],
+    {
+      cwd: root,
+      env: { ...process.env, TIM3D_DEV_STATE_DIR: stateDir, TIM3D_DEV_EXPORT_DIR: exportDir },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    },
+  );
+  let logs = '';
+  child.stderr.setEncoding('utf8');
+  child.stderr.on('data', (chunk) => {
+    logs += chunk;
+  });
+  const baseUrl = await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`Studio server did not start.\n${logs}`)), 20_000);
+    let settled = false;
+    child.once('exit', (code) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      reject(new Error(`Studio server exited with code ${code}.\n${logs}`));
+    });
+    const reader = readline.createInterface({ input: child.stdout });
+    reader.on('line', (line) => {
+      const match = line.match(/Tim 3D QA studio: (http:\/\/127\.0\.0\.1:\d+)/);
+      if (!match || settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(match[1]);
+    });
+  });
+  return { child, baseUrl, tempDir, stateDir, exportDir };
+}
+
+async function launchBrowser() {
+  const args = ['--enable-unsafe-swiftshader'];
+  const failures = [];
+  for (const options of [{ headless: true, args }, { headless: true, channel: 'chrome', args }]) {
+    try {
+      return await chromium.launch(options);
+    } catch (error) {
+      failures.push(error instanceof Error ? error.message.split('\n')[0] : String(error));
+    }
+  }
+  throw new Error(`Could not launch Chromium. Install it with "npx playwright install chromium" or Google Chrome.\n${failures.join('\n')}`);
+}
+
+function seedSubdSession(studio) {
+  const serviceUrl = pathToFileURL(path.join(root, 'src/service/studio-service.ts')).href;
+  const code = `
+    import { StudioService } from ${JSON.stringify(serviceUrl)};
+    const service = new StudioService({
+      stateDir: process.env.TIM3D_SEED_STATE,
+      exportDir: process.env.TIM3D_SEED_EXPORT,
+    });
+    await service.createSubdivision('ui-subd', {
+      name: 'ui_soft_cube',
+      scheme: 'catmull-clark',
+      displayLevel: 1,
+      vertices: [
+        [-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1],
+        [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1],
+      ],
+      faces: [
+        [0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4],
+        [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7],
+      ],
+      creaseEdges: [[0, 1], [0, 3], [0, 4], [1, 2], [1, 5], [2, 3], [2, 6], [3, 7], [4, 5], [4, 7], [5, 6], [6, 7]],
+      corners: [0, 1, 2, 3, 4, 5, 6, 7],
+    });
+    service.dispose();
+  `;
+  execFileSync(process.execPath, ['--import', 'tsx', '--input-type=module', '-e', code], {
+    cwd: root,
+    env: { ...process.env, TIM3D_SEED_STATE: studio.stateDir, TIM3D_SEED_EXPORT: studio.exportDir },
+    stdio: 'pipe',
+    encoding: 'utf8',
+  });
+}
+
+function seedLimitSession(studio) {
+  const serviceUrl = pathToFileURL(path.join(root, 'src/service/studio-service.ts')).href;
+  const code = `
+    import { StudioService } from ${JSON.stringify(serviceUrl)};
+    const service = new StudioService({
+      stateDir: process.env.TIM3D_SEED_STATE,
+      exportDir: process.env.TIM3D_SEED_EXPORT,
+    });
+    const major = 12;
+    const minor = 6;
+    const R = 20;
+    const r = 7;
+    const vertices = [];
+    for (let i = 0; i < major; i++) {
+      const theta = (2 * Math.PI * i) / major;
+      for (let j = 0; j < minor; j++) {
+        const phi = (2 * Math.PI * j) / minor;
+        const radius = R + r * Math.cos(phi);
+        vertices.push([radius * Math.cos(theta), radius * Math.sin(theta), r * Math.sin(phi)]);
+      }
+    }
+    const faces = [];
+    for (let i = 0; i < major; i++) {
+      for (let j = 0; j < minor; j++) {
+        const a = i * minor + j;
+        const b = ((i + 1) % major) * minor + j;
+        const c = ((i + 1) % major) * minor + ((j + 1) % minor);
+        const d = i * minor + ((j + 1) % minor);
+        faces.push([a, b, c, d]);
+      }
+    }
+    await service.createSubdivision('ui-limit', {
+      name: 'ui_limit_torus', scheme: 'catmull-clark', displayLevel: 1,
+      vertices, faces, color: '#0F766E', metallic: 0.2, roughness: 0.3,
+    });
+    service.dispose();
+  `;
+  execFileSync(process.execPath, ['--import', 'tsx', '--input-type=module', '-e', code], {
+    cwd: root,
+    env: { ...process.env, TIM3D_SEED_STATE: studio.stateDir, TIM3D_SEED_EXPORT: studio.exportDir },
+    stdio: 'pipe',
+    encoding: 'utf8',
+  });
+}
+
+async function getState(baseUrl) {
+  const response = await fetch(`${baseUrl}/tim3d/state?sessionId=${encodeURIComponent(sessionId)}`, {
+    headers: { 'x-tim3d-client': '1' },
+  });
+  if (!response.ok) throw new Error(`state request failed: ${response.status} ${await response.text()}`);
+  return response.json();
+}
+
+async function waitForState(baseUrl, predicate, label, timeout = 10_000) {
+  const deadline = Date.now() + timeout;
+  let last;
+  while (Date.now() < deadline) {
+    last = await getState(baseUrl);
+    if (predicate(last)) return last;
+    await sleep(150);
+  }
+  throw new Error(`Timed out waiting for state: ${label}\n${JSON.stringify({ revision: last?.revision, last: last?.history?.at(-1) })}`);
+}
+
+async function externalAction(baseUrl, action) {
+  const response = await fetch(`${baseUrl}/tim3d/action`, {
+    method: 'POST',
+    headers: { 'x-tim3d-client': '1', 'content-type': 'application/json' },
+    body: JSON.stringify({ sessionId, action }),
+  });
+  const payload = await response.json();
+  if (!payload.ok) throw new Error(`external action failed: ${payload.error ?? response.status}`);
+  return payload;
+}
+
+async function main() {
+  console.log('building standalone UI…');
+  await buildStandalone();
+  const studio = await startStudio();
+  let browser;
+  const errors = [];
+  try {
+    console.log(`studio: ${studio.baseUrl}`);
+    browser = await launchBrowser();
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+    const page = await context.newPage();
+    page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
+    page.on('console', (message) => {
+      if (message.type() === 'error') errors.push(`console: ${message.text()}`);
+    });
+
+    await page.goto(`${studio.baseUrl}/?session=${sessionId}&theme=light`, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('.tim3d-empty');
+    assert.match(await page.locator('.tim3d-empty').innerText(), /Shape a thought/i);
+    assert.equal(await page.locator('.tim3d-study-card').count(), 3);
+    await page.screenshot({ path: path.join(artifactsDir, '01-empty-light.png') });
+
+    await page.locator('.tim3d-study-card').first().click();
+    await page.waitForSelector('.tim3d-brand');
+    await page.waitForSelector('canvas.tim3d-webgl');
+    await page.waitForSelector('.tim3d-inspector');
+    await page.waitForSelector('.tim3d-live[data-state="live"]');
+    assert.equal((await page.locator('.tim3d-brand h1').innerText()).trim(), 'Aurora Canopy');
+    assert.equal(await page.locator('.tim3d-object-row').count(), 3);
+    assert.equal(await page.locator('.tim3d-object-row button button').count(), 0, 'object rows must not nest buttons');
+    assert.deepEqual(
+      await page.locator('.tim3d-insp-tab').evaluateAll((elements) => elements.map((element) => element.getAttribute('tabindex'))),
+      [null, null, null],
+      'every inspector tab must be reachable by keyboard',
+    );
+    assert.equal(await page.locator('.tim3d-viewport').getAttribute('role'), 'region');
+    assert.match(await page.locator('.tim3d-viewport').getAttribute('aria-label'), /viewport/i);
+    assert.equal(await page.locator('.tim3d-sr-only').count(), 1);
+    assert.equal(await page.getByRole('button', { name: 'All control nets', exact: true }).getAttribute('aria-pressed'), 'false');
+    assert.equal(await page.getByRole('button', { name: 'Isocurves', exact: true }).getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.getByRole('button', { name: 'Cycle curvature shading', exact: true }).getAttribute('aria-pressed'), 'false');
+
+    await page.locator('.tim3d-row-select').first().click();
+    await page.waitForSelector('.tim3d-surface-panel');
+    assert.match(await page.locator('.tim3d-insp-tab[data-active="true"]').innerText(), /Surface|曲面/i);
+    assert.equal(await page.getByRole('button', { name: 'Other control nets', exact: true }).getAttribute('aria-pressed'), 'false');
+
+    await page.locator('.tim3d-index-field input').nth(0).fill('1');
+    await page.locator('.tim3d-index-field input').nth(1).fill('1');
+    await page.locator('.tim3d-index-controls button').click();
+    await page.waitForSelector('.tim3d-point-chip');
+    assert.equal((await page.locator('.tim3d-point-chip').innerText()).trim(), 'P[1,1]');
+    const primaryColors = await page.locator('.tim3d-point-form button[type="submit"]').evaluate((element) => {
+      const style = getComputedStyle(element);
+      return [style.color, style.backgroundColor];
+    });
+    assert.notEqual(primaryColors[0], primaryColors[1], 'primary button text must contrast with its fill');
+
+    const before = await waitForState(studio.baseUrl, (state) => Boolean(state.surfaces?.[0]?.surface?.controlPoints?.[1]?.[1]), 'loaded surface');
+    const initialX = before.surfaces[0].surface.controlPoints[1][1][0];
+    const inputs = page.locator('.tim3d-point-grid input');
+    await inputs.nth(0).fill(String(initialX + 5));
+    await page.locator('.tim3d-point-form button[type="submit"]').click();
+    const moved = await waitForState(
+      studio.baseUrl,
+      (state) => Math.abs((state.surfaces?.[0]?.surface?.controlPoints?.[1]?.[1]?.[0] ?? NaN) - (initialX + 5)) < 1e-4,
+      'point move in the live document',
+    );
+    assert.match(moved.history.at(-1).label, /Move control point P\[1,1\]/);
+
+    await page.getByRole('button', { name: 'Undo', exact: true }).click();
+    await waitForState(
+      studio.baseUrl,
+      (state) => Math.abs((state.surfaces?.[0]?.surface?.controlPoints?.[1]?.[1]?.[0] ?? NaN) - initialX) < 1e-4,
+      'undo of point move',
+    );
+    await page.getByRole('button', { name: 'Redo', exact: true }).click();
+    await waitForState(
+      studio.baseUrl,
+      (state) => Math.abs((state.surfaces?.[0]?.surface?.controlPoints?.[1]?.[1]?.[0] ?? NaN) - (initialX + 5)) < 1e-4,
+      'redo of point move',
+    );
+
+    // An external revision must arrive over SSE and replace the visible title.
+    await externalAction(studio.baseUrl, { action: 'setTitle', title: 'Aurora · live sync' });
+    await page.waitForFunction(
+      () => document.querySelector('.tim3d-brand h1')?.textContent?.trim() === 'Aurora · live sync',
+      undefined,
+      { timeout: 8000 },
+    );
+
+    const curvature = page.locator('button[aria-label="Cycle curvature shading"]');
+    await curvature.click();
+    await page.waitForSelector('.tim3d-curvature-legend');
+    assert.match(await page.locator('.tim3d-curvature-legend').innerText(), /Gaussian K/i);
+    await curvature.click();
+    assert.match(await page.locator('.tim3d-curvature-legend').innerText(), /Mean H/i);
+    await curvature.click();
+    await page.waitForSelector('.tim3d-curvature-legend', { state: 'detached' });
+
+    await page.locator('.tim3d-toast').waitFor({ state: 'detached', timeout: 7000 });
+    await page.screenshot({ path: path.join(artifactsDir, '02-studio-selected-light.png') });
+
+    await page.getByRole('button', { name: 'Export', exact: true }).click();
+    await page.waitForSelector('.tim3d-menu-export');
+    const glbItem = page.getByRole('menuitem', { name: /GLB/i });
+    assert.equal(await glbItem.isEnabled(), true);
+    for (const format of ['STEP', 'STL', 'OBJ', '3MF', 'SVG']) {
+      assert.equal(await page.getByRole('menuitem', { name: new RegExp(format) }).isDisabled(), true, `${format} must be disabled with visible NURBS`);
+    }
+    assert.match(await page.locator('.tim3d-menu-note').innerText(), /no visible NURBS\/SubD/i);
+    await page.waitForTimeout(220);
+    await page.screenshot({ path: path.join(artifactsDir, '03-export-menu-light.png') });
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.tim3d-menu-export', { state: 'detached' });
+
+    await page.getByRole('tab', { name: /History/i }).click();
+    assert.match(await page.locator('.tim3d-inspector').innerText(), /Rename to "Aurora · live sync"/);
+    await page.getByRole('tab', { name: /Objects/i }).click();
+    assert.equal(await page.locator('.tim3d-row-select').first().getAttribute('aria-pressed'), 'true');
+    await page.getByRole('tab', { name: /Surface/i }).click();
+
+    await page.setViewportSize({ width: 900, height: 760 });
+    await sleep(350);
+    const overlay = await page.locator('.tim3d-inspector').evaluate((element) => {
+      const style = getComputedStyle(element);
+      return { position: style.position, top: parseFloat(style.top) };
+    });
+    assert.equal(overlay.position, 'absolute');
+    assert.ok(overlay.top > 0, 'the inspector overlay must sit below the top toolbar');
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1),
+      true,
+    );
+    // The toolbar must remain reachable and its export menu must paint above the overlay.
+    await page.getByRole('button', { name: 'Export', exact: true }).click();
+    await page.waitForSelector('.tim3d-menu-export');
+    await page.waitForTimeout(200);
+    assert.equal(
+      await page.evaluate(() => {
+        const menu = document.querySelector('.tim3d-menu-export');
+        if (!menu) return false;
+        const box = menu.getBoundingClientRect();
+        const element = document.elementFromPoint(box.left + box.width / 2, box.top + 40);
+        return Boolean(element?.closest('.tim3d-menu-export'));
+      }),
+      true,
+      'the export menu must be above the inspector overlay',
+    );
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.tim3d-menu-export', { state: 'detached' });
+    await page.screenshot({ path: path.join(artifactsDir, '04-narrow-light.png') });
+    await page.getByRole('button', { name: 'Close inspector', exact: true }).click();
+    await page.waitForSelector('.tim3d-inspector', { state: 'detached' });
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await sleep(250);
+    await page.getByRole('button', { name: 'Inspector', exact: true }).click();
+    await page.waitForSelector('.tim3d-inspector');
+
+    const darkPage = await context.newPage();
+    darkPage.on('pageerror', (error) => errors.push(`dark pageerror: ${error.message}`));
+    darkPage.on('console', (message) => {
+      if (message.type() === 'error') errors.push(`dark console: ${message.text()}`);
+    });
+    await darkPage.goto(`${studio.baseUrl}/?session=${sessionId}&theme=dark`, { waitUntil: 'domcontentloaded' });
+    await darkPage.waitForSelector('.tim3d-brand');
+    await darkPage.waitForSelector('.tim3d-live[data-state="live"]');
+    assert.equal((await darkPage.locator('.tim3d-brand h1').innerText()).trim(), 'Aurora · live sync');
+    await darkPage.waitForTimeout(700);
+    await darkPage.screenshot({ path: path.join(artifactsDir, '05-studio-dark.png') });
+
+    // N2-b2: a self-contained SubD session checks the new object list, inspector
+    // selection/visibility/display-level path, without relying on NURBS demos.
+    seedSubdSession(studio);
+    const subdPage = await context.newPage();
+    subdPage.on('pageerror', (error) => errors.push(`subd pageerror: ${error.message}`));
+    subdPage.on('console', (message) => {
+      if (message.type() === 'error') errors.push(`subd console: ${message.text()}`);
+    });
+    await subdPage.goto(`${studio.baseUrl}/?session=ui-subd&theme=light`, { waitUntil: 'domcontentloaded' });
+    await subdPage.waitForSelector('.tim3d-brand');
+    await subdPage.waitForSelector('.tim3d-inspector');
+    await subdPage.waitForSelector('canvas.tim3d-webgl');
+    await subdPage.waitForSelector('.tim3d-live[data-state="live"]');
+    assert.equal(await subdPage.locator('.tim3d-object-row').count(), 1);
+    assert.match(await subdPage.locator('.tim3d-object-row').innerText(), /ui_soft_cube/);
+    assert.match(await subdPage.locator('.tim3d-object-row').innerText(), /Catmull–Clark/);
+    await subdPage.locator('.tim3d-row-select').click();
+    await subdPage.waitForSelector('.tim3d-surface-panel');
+    const subdPanel = subdPage.locator('.tim3d-surface-panel');
+    assert.match(await subdPanel.innerText(), /Catmull–Clark/);
+    assert.match(await subdPanel.innerText(), /Cage/);
+    assert.match(await subdPanel.innerText(), /Face types/);
+    assert.match(await subdPanel.innerText(), /Irregular interior vertices/);
+    assert.match(await subdPanel.innerText(), /Topology notes/);
+    assert.match(await subdPanel.innerText(), /Apply one cage subdivision/);
+    assert.match(await subdPanel.innerText(), /Crease edges/);
+    assert.match(await subdPanel.innerText(), /Semi-sharp edges/);
+    assert.match(await subdPanel.innerText(), /Corners/);
+    assert.match(await subdPanel.innerText(), /Derived display/);
+    assert.match(await subdPanel.innerText(), /Limit preview/);
+    assert.match(await subdPanel.innerText(), /fall back to ordinary display/);
+    await subdPanel.getByRole('button', { name: 'Limit preview' }).click();
+    await subdPage.waitForFunction(
+      () => document.body.innerText.includes('Limit preview on'),
+      undefined,
+      { timeout: 10_000 },
+    );
+    await subdPanel.getByRole('button', { name: 'Limit preview' }).click();
+    await subdPage.waitForFunction(
+      () => document.body.innerText.includes('Limit preview') && !document.body.innerText.includes('Limit preview on'),
+      undefined,
+      { timeout: 10_000 },
+    );
+    await subdPage.screenshot({ path: path.join(artifactsDir, '06-subd-inspector-light.png') });
+
+    await subdPage.locator('.tim3d-object-row .tim3d-row-action').click();
+    await subdPage.waitForSelector('.tim3d-object-row[data-hidden="true"]');
+    assert.match(await subdPage.locator('.tim3d-inline-note').innerText(), /hidden/i);
+    await subdPage.locator('.tim3d-object-row .tim3d-row-action').click();
+    await subdPage.waitForSelector('.tim3d-object-row[data-hidden="false"]');
+
+    const levelSlider = subdPage.getByRole('slider', { name: 'Display level' });
+    await levelSlider.focus();
+    await subdPage.keyboard.press('ArrowRight');
+    await subdPage.waitForFunction(
+      () => [...document.querySelectorAll('.tim3d-object-row .tim3d-object-meta')].some((node) => /level 2/.test(node.textContent ?? '')),
+      undefined,
+      { timeout: 10_000 },
+    );
+    await subdPage.screenshot({ path: path.join(artifactsDir, '07-subd-level2-light.png') });
+
+    await subdPanel.getByRole('button', { name: 'Apply one cage subdivision' }).click();
+    await subdPage.waitForFunction(
+      () => document.body.innerText.includes('26 vertices') && document.body.innerText.includes('24 faces'),
+      undefined,
+      { timeout: 10_000 },
+    );
+
+    seedLimitSession(studio);
+    const limitPage = await context.newPage();
+    limitPage.on('pageerror', (error) => errors.push(`limit pageerror: ${error.message}`));
+    limitPage.on('console', (message) => {
+      if (message.type() === 'error') errors.push(`limit console: ${message.text()}`);
+    });
+    await limitPage.goto(`${studio.baseUrl}/?session=ui-limit&theme=light`, { waitUntil: 'domcontentloaded' });
+    await limitPage.waitForSelector('.tim3d-brand');
+    await limitPage.waitForSelector('.tim3d-inspector');
+    await limitPage.waitForSelector('canvas.tim3d-webgl');
+    await limitPage.waitForSelector('.tim3d-live[data-state="live"]');
+    assert.equal(await limitPage.locator('.tim3d-object-row').count(), 1);
+    await limitPage.locator('.tim3d-row-select').click();
+    await limitPage.waitForSelector('.tim3d-surface-panel');
+    const limitPanel = limitPage.locator('.tim3d-surface-panel');
+    await limitPanel.getByRole('button', { name: 'Limit preview' }).click();
+    await limitPage.waitForFunction(
+      () => document.body.innerText.includes('Limit preview on'),
+      undefined,
+      { timeout: 10_000 },
+    );
+    await limitPage.waitForTimeout(500);
+    await limitPage.screenshot({ path: path.join(artifactsDir, '08-subd-limit-preview-light.png') });
+
+    assert.deepEqual(errors, [], `browser errors:\n${errors.join('\n')}`);
+    console.log('UI smoke passed');
+    console.log(`screenshots: ${artifactsDir}`);
+  } finally {
+    if (browser) await browser.close().catch(() => {});
+    studio.child.kill('SIGTERM');
+    await Promise.race([new Promise((resolve) => studio.child.once('exit', resolve)), sleep(2000)]);
+    fs.rmSync(studio.tempDir, { recursive: true, force: true });
+  }
+}
+
+main().catch((error) => {
+  console.error(error instanceof Error ? error.stack ?? error.message : String(error));
+  process.exit(1);
+});

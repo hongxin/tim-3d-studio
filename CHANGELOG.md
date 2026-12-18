@@ -1,0 +1,49 @@
+# Changelog
+
+All notable changes to Tim 3D Studio are documented here.
+
+## [0.1.0] - 2026-12-18
+
+First public release.
+
+### DeepSeek Harness integration
+
+- Native DSH bundle with a `3D Studio` tab beside Chat and a shared live
+  document for the agent and the browser.
+- Six agent tools: `tim3d_solid`, `tim3d_nurbs`, `tim3d_subd`, `tim3d_studio`,
+  `tim3d_ddg` and `tim3d_fit`.
+- Shared revisions, undo/redo and history for agent and human edits.
+- Embedded `tim-3d-modeling` skill registration when the host exposes a skills
+  service, plus on-demand syntax references.
+- Local-only `/tim3d/*` browser routes with same-origin and client-header
+  checks.
+- Stdio MCP bridge serving the same tool definitions to other MCP clients.
+
+### Geometry
+
+- Exact rational NURBS surfaces with grid interpolation, shared-basis lofts,
+  rotation-minimizing sweeps and exact rational surfaces of revolution.
+- Control-point, rational-weight and knot-insertion edits; exact curvature,
+  continuity, seam and collapsed-boundary inspection; analytic G0/G1/G2 seam
+  analysis.
+- Semantic Catmull–Clark/Loop subdivision cages with display levels, creases,
+  semi-sharp tags, corners, per-vertex limit probes, cage refinement and
+  ring-loop insertion.
+- Transactional Sculta solids, NURBS-to-Sculta baking, and strict rollback of
+  failed solid programs.
+- Read-only DDG diagnostics on derived meshes, including topology, curvature,
+  cotan Laplacian residuals, boundary seams, boundary-to-surface comparisons
+  and bounded containment sampling.
+- Analytic silhouette fitting for live NURBS surfaces and SubD cages.
+
+### Studio, export and packaging
+
+- Interactive browser Studio with selection, inspector, NURBS control-point
+  drag, isocurves, curvature shading and shared history.
+- Export to GLB, exact Rhino `.3dm`, PNG, STEP, STL, OBJ, 3MF and SVG.
+- Headless CLI and persisted JSON sessions.
+- DSH bundle metadata, localized plugin details, icon, documentation and
+  third-party notices.
+- GPL-3.0-or-later licensing, built on Sculta (formerly Forma) through the
+  published `sculta-3d` package. See
+  [docs/PROVENANCE.md](docs/PROVENANCE.md).

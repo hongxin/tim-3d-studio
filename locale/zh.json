@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Tim 3D 自由造型台",
+    "description": "DeepSeek Harness 内的 AI 原生三维造型台。打开对话旁的「3D 造型台」，即可通过六个 tim3d_* 工具与 Agent 共享同一份实时文档：精确有理 NURBS 曲面（插值网格、放样、RMF 扫掠、精确旋转、控制点与权重、节点插入、曲率、解析 G0/G1/G2 接缝分析）、语义 Catmull–Clark/Loop 细分笼、Sculta 水密实体（布尔、倒角、壳体、螺纹）、只读的网格/离散微分几何诊断，以及面向 NURBS/SubD 的轮廓拟合。每次修改都是一个撤销步骤。可检查并导出 GLB、精确保留 NURBS 的 Rhino .3dm、PNG、STEP、STL、OBJ、3MF 与 SVG。限制：.3dm 仅支持导出；NURBS 为单个未裁剪张量积曲面；STEP/STL/OBJ/3MF/SVG 只包含 Sculta 实体，导出前需隐藏或烘焙可见的 NURBS/SubD；SubD 尚无完整的生产级笼编辑界面。会话默认保存在 ~/.tim-3d-studio 下（可用 TIM3D_STATE_DIR / TIM3D_EXPORT_DIR 覆盖），运行时不发起外部网络请求。",
+    "detail": "docs/DETAIL.zh.md"
+  }
+}

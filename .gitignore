@@ -1,0 +1,23 @@
+node_modules/
+lib/
+build/
+dev-out/
+dist/
+data/
+exports/
+test-results/
+*.log
+.DS_Store
+.qa/
+.npm-cache/
+.npm-logs/
+.research/
+# Local secrets / tool output
+.env
+.env.*
+coverage/
+*.tsbuildinfo
+# Release archives and local packaging output
+*.tgz
+*.tar.gz
+.pnpm-store/

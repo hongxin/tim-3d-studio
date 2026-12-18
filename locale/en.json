@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Tim 3D Studio",
+    "description": "AI-native 3D modeling inside DeepSeek Harness. Open the 3D Studio tab beside Chat to share one live document with the agent through six tim3d_* tools: exact rational NURBS surfaces (interpolating grids, lofts, RMF sweeps, exact revolves, control points, rational weights, knot insertion, curvature, analytic G0/G1/G2 seam analysis), semantic Catmull–Clark/Loop subdivision cages, Sculta watertight solids (CSG, bevels, shells, threads), read-only mesh/DDG diagnostics, and silhouette fitting for NURBS or SubD. Every mutation is one undo step. Inspect or export GLB, exact Rhino .3dm, PNG, STEP, STL, OBJ, 3MF and SVG. Limits: .3dm is export-only; NURBS are single untrimmed tensor-product patches; STEP/STL/OBJ/3MF/SVG carry Sculta solids only and need visible NURBS/SubD hidden or baked; SubD still lacks production cage-editing UI. Sessions stay local under ~/.tim-3d-studio unless TIM3D_STATE_DIR or TIM3D_EXPORT_DIR is set; the plugin makes no external network requests at runtime.",
+    "detail": "docs/DETAIL.md"
+  }
+}

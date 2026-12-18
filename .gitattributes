@@ -1,0 +1,19 @@
+# Binary assets are marked for diff/merge purposes.
+*.pdf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.glb binary
+*.gltf binary
+*.3dm binary
+*.stl binary
+*.step binary
+*.stp binary
+*.3mf binary
+*.rar binary
+*.zip binary
+*.wasm binary
+*.ttf binary
+*.otf binary

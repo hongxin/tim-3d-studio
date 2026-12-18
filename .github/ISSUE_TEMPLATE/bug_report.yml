@@ -1,0 +1,64 @@
+name: Bug report
+description: Report a problem with the plugin, a tool, the Studio view or an export.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Please include enough detail to reproduce the issue. Do not attach private credentials, unpublished session data or proprietary models.
+  - type: input
+    id: dsh
+    attributes:
+      label: DeepSeek Harness version
+      description: Output of `dsh --version`.
+      placeholder: 0.2.2-rc.5
+    validations:
+      required: true
+  - type: input
+    id: node
+    attributes:
+      label: Node.js version
+      placeholder: v22.19.0
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: macOS 15 / Ubuntu 24.04 / Windows 11
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Where did it happen?
+      options:
+        - 3D Studio tab
+        - Chat / agent tool call
+        - MCP bridge
+        - CLI
+        - Build or installation
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction steps
+      description: Commands, prompts or tool calls that trigger the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior and evidence
+      description: Errors, tool output, geometry facts or screenshots.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Tim 3D Studio version
+      placeholder: 0.1.0

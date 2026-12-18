@@ -1,0 +1,9 @@
+# Tim 3D Studio — Sculta × ZJU NURBS × DeepSeek Harness
+#
+# One host plugin registers:
+#   - the tim3d_* agent tools (same live document as the studio view),
+#   - the /tim3d/* studio transport on the DSH web server.
+# The client half enters the conversation "view" ring through dsh.client.
+- insert:
+    - id: tim3d-studio
+      name: 'tim-harness-3d-modeling'

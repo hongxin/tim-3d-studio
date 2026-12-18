@@ -1,0 +1,506 @@
+/**
+ * Tim 3D Studio command line.
+ *
+ * The studio's shared StudioService and its persisted scene documents are the
+ * source of truth here too: `tim3d` can load a study, inspect a live session
+ * and export the same GLB / 3DM / PNG / STEP / STL files the agent and web
+ * studio produce. It never opens a second, divergent document path.
+ */
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { StudioService, type ExportFormat } from '../service/studio-service.js';
+import { defaultExportDir, defaultStateDir } from '../service/default-paths.js';
+import type { DemoId } from '../core/demos.js';
+import type { PreviewOptions } from '../core/export/exporters.js';
+import { fmtNum } from '../host/format.js';
+import { surfaceQuality } from '../core/nurbs/surface.js';
+
+const DEMOS: readonly DemoId[] = ['aurora', 'vessel', 'sail'];
+const FORMATS: readonly ExportFormat[] = ['glb', '3dm', 'png', 'step', 'stl', 'obj', '3mf', 'svg'];
+const EXT_FORMAT: Record<string, ExportFormat> = {
+  '.glb': 'glb',
+  '.gltf': 'glb',
+  '.3dm': '3dm',
+  '.png': 'png',
+  '.step': 'step',
+  '.stp': 'step',
+  '.stl': 'stl',
+  '.obj': 'obj',
+  '.3mf': '3mf',
+  '.svg': 'svg',
+};
+
+const VALUE_FLAGS = new Set([
+  'session',
+  'format',
+  'out',
+  'view',
+  'size',
+  'state-dir',
+  'export-dir',
+  'title',
+  'thickness',
+  'name',
+]);
+const BOOLEAN_FLAGS = new Set(['json', 'help', 'version', 'transparent', 'labels', 'keep-source']);
+
+interface CliArguments {
+  positionals: string[];
+  options: Record<string, string | boolean>;
+}
+
+function packageRoot(): string {
+  let dir = path.dirname(fileURLToPath(import.meta.url));
+  for (let i = 0; i < 6; i++) {
+    if (fs.existsSync(path.join(dir, 'package.json'))) return dir;
+    dir = path.dirname(dir);
+  }
+  return path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+}
+
+function packageVersion(): string {
+  try {
+    const pkg = JSON.parse(fs.readFileSync(path.join(packageRoot(), 'package.json'), 'utf8')) as { version?: string };
+    return pkg.version ?? 'unknown';
+  } catch {
+    return 'unknown';
+  }
+}
+
+function parseArguments(argv: string[]): CliArguments {
+  const positionals: string[] = [];
+  const options: Record<string, string | boolean> = {};
+  const takeValue = (raw: string, index: number): [string, number] => {
+    const eq = raw.indexOf('=');
+    const rawKey = eq >= 0 ? raw.slice(0, eq) : raw;
+    const key = alias(rawKey);
+    if (!VALUE_FLAGS.has(key)) {
+      if (BOOLEAN_FLAGS.has(key)) {
+        if (eq >= 0) throw new Error(`Option --${key} does not take a value`);
+        options[key] = true;
+        return [rawKey, index];
+      }
+      throw new Error(`Unknown option ${raw}`);
+    }
+    if (eq >= 0) {
+      options[key] = raw.slice(eq + 1);
+      return [rawKey, index];
+    }
+    const next = argv[index + 1];
+    if (next === undefined || next.startsWith('-')) throw new Error(`Option --${key} needs a value`);
+    options[key] = next;
+    return [rawKey, index + 1];
+  };
+  const alias = (key: string): string => {
+    switch (key.replace(/^-+/, '')) {
+      case 's':
+      case 'session':
+        return 'session';
+      case 'f':
+      case 'format':
+        return 'format';
+      case 'o':
+      case 'out':
+        return 'out';
+      case 'h':
+      case 'help':
+        return 'help';
+      case 'v':
+      case 'version':
+        return 'version';
+      case 'json':
+        return 'json';
+      case 'view':
+        return 'view';
+      case 'size':
+        return 'size';
+      case 'transparent':
+        return 'transparent';
+      case 'labels':
+        return 'labels';
+      case 'state-dir':
+        return 'state-dir';
+      case 'export-dir':
+        return 'export-dir';
+      case 'title':
+        return 'title';
+      case 'thickness':
+        return 'thickness';
+      case 'name':
+        return 'name';
+      case 'keep-source':
+        return 'keep-source';
+      default:
+        return key.replace(/^-+/, '');
+    }
+  };
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i]!;
+    if (arg === '--') {
+      positionals.push(...argv.slice(i + 1));
+      break;
+    }
+    if (arg.startsWith('-') && arg !== '-') {
+      const [rawKey, consumed] = takeValue(arg, i);
+      i = consumed;
+      if (!rawKey) throw new Error('Empty option');
+    } else {
+      positionals.push(arg);
+    }
+  }
+  return { positionals, options };
+}
+
+function optionString(options: Record<string, string | boolean>, key: string): string | undefined {
+  const value = options[key];
+  return typeof value === 'string' ? value : undefined;
+}
+
+function resolveStateDirs(options: Record<string, string | boolean>): { stateDir: string; exportDir: string } {
+  return {
+    stateDir: path.resolve(optionString(options, 'state-dir') ?? process.env.TIM3D_STATE_DIR ?? defaultStateDir()),
+    exportDir: path.resolve(optionString(options, 'export-dir') ?? process.env.TIM3D_EXPORT_DIR ?? defaultExportDir()),
+  };
+}
+
+function makeService(options: Record<string, string | boolean>): StudioService {
+  const { stateDir, exportDir } = resolveStateDirs(options);
+  return new StudioService({
+    stateDir,
+    exportDir,
+    title: optionString(options, 'title') ?? 'Untitled form',
+  });
+}
+
+function sessionFrom(args: CliArguments, fallback?: string): string {
+  const session = optionString(args.options, 'session') ?? args.positionals[0] ?? fallback;
+  if (!session) throw new Error('A session id is required (--session <id> or positional <session>)');
+  return session;
+}
+
+function formatFromOptions(
+  args: CliArguments,
+  service: StudioService,
+  required: boolean,
+): ExportFormat | null {
+  const explicit = optionString(args.options, 'format');
+  if (explicit) return service.normalizeFormat(explicit);
+  const out = optionString(args.options, 'out');
+  if (out) {
+    const inferred = EXT_FORMAT[path.extname(out).toLowerCase()];
+    if (inferred) return inferred;
+  }
+  if (required) {
+    throw new Error(`A format is required (--format ${FORMATS.join('|')}), or use an output path with a known extension`);
+  }
+  return null;
+}
+
+function previewOptions(args: CliArguments): PreviewOptions {
+  const options: PreviewOptions = {};
+  const view = optionString(args.options, 'view');
+  if (view) {
+    if (!['quad', 'front', 'back', 'right', 'left', 'top', 'iso'].includes(view)) {
+      throw new Error(`Unknown view "${view}" (use quad, front, back, right, left, top, or iso)`);
+    }
+    options.view = view as PreviewOptions['view'];
+  }
+  const size = optionString(args.options, 'size');
+  if (size !== undefined) {
+    const n = Number(size);
+    if (!Number.isFinite(n) || n <= 0) throw new Error('--size must be a positive number');
+    options.size = n;
+  }
+  if (args.options['transparent'] === true) options.transparent = true;
+  if (args.options['labels'] === true) options.labels = true;
+  return options;
+}
+
+function exportInfo(result: { path: string; format: string; bytes: number; warnings: string[] }): void {
+  console.log(`Exported ${result.format.toUpperCase()} → ${result.path} (${result.bytes.toLocaleString()} bytes)`);
+  for (const warning of result.warnings) console.log(`  note: ${warning}`);
+}
+
+function printSummary(service: StudioService, sessionId: string, extra?: string): void {
+  const session = service.getSession(sessionId);
+  const doc = session.doc;
+  const surfaces = doc.surfaces;
+  const solids = Object.keys(session.runtime?.inspect().parts ?? {}).length;
+  console.log(
+    `${doc.title || '(untitled)'} — session "${doc.sessionId}" · ${doc.unit} · rev ${doc.revision} · ${surfaces.length} NURBS surface${surfaces.length === 1 ? '' : 's'}${solids ? ` · ${solids} Sculta solid${solids === 1 ? '' : 's'}` : ''}`,
+  );
+  if (extra) console.log(extra);
+}
+
+async function inspectSession(service: StudioService, sessionId: string, asJson: boolean): Promise<void> {
+  const session = service.getSession(sessionId);
+  const snapshot = await service.getSnapshot(sessionId);
+  if (asJson) {
+    const summary = {
+      sessionId: session.doc.sessionId,
+      title: session.doc.title,
+      unit: session.doc.unit,
+      revision: session.doc.revision,
+      createdAt: session.doc.createdAt,
+      updatedAt: session.doc.updatedAt,
+      surfaces: snapshot.surfaces.map((s) => ({
+        name: s.name,
+        generator: s.generator,
+        visible: s.visible,
+        degree: s.surface.degreeU + '/' + s.surface.degreeV,
+        controlNet: s.surface.controlPoints.length + 'x' + (s.surface.controlPoints[0]?.length ?? 0),
+        area: s.quality.area,
+        closedU: s.quality.closedU,
+        closedV: s.quality.closedV,
+        boundaryClosed: s.quality.boundaryClosed,
+        material: s.material,
+      })),
+      solids: snapshot.solids.map((s) => ({
+        name: s.name,
+        tris: s.tris,
+        watertight: s.watertight,
+        volume: s.volume,
+        surfaceArea: s.surfaceArea,
+        bbox: s.size,
+      })),
+      warnings: snapshot.warnings,
+      history: session.doc.history.length,
+    };
+    console.log(JSON.stringify(summary, null, 2));
+    return;
+  }
+  const doc = session.doc;
+  console.log(`${doc.title || '(untitled)'}`);
+  console.log(`session: ${doc.sessionId} · unit: ${doc.unit} · revision: ${doc.revision}`);
+  if (doc.surfaces.length === 0) {
+    console.log('NURBS surfaces: none');
+  } else {
+    console.log('NURBS surfaces:');
+    for (const surface of snapshot.surfaces) {
+      const q = surfaceQuality(session.doc.surfaces.find((s) => s.id === surface.id)!.surface);
+      console.log(
+        `  ${surface.visible ? '●' : '○'} ${surface.name} · ${surface.generator} · deg ${surface.surface.degreeU}/${surface.surface.degreeV} · net ${surface.surface.controlPoints.length}×${surface.surface.controlPoints[0]?.length ?? 0} · area ${fmtNum(q.area, 2)} · boundary ${q.boundaryClosed ? 'closed' : 'open'}`,
+      );
+    }
+  }
+  if (snapshot.solids.length === 0) {
+    console.log('Sculta solids: none');
+  } else {
+    console.log('Sculta solids:');
+    for (const solid of snapshot.solids) {
+      console.log(
+        `  ${solid.name} · ${solid.tris} tris · ${solid.watertight ? 'watertight' : 'open'} · volume ${fmtNum(solid.volume, 2)} ${doc.unit}³`,
+      );
+    }
+  }
+  for (const warning of snapshot.warnings) console.log(`warn: ${warning}`);
+  const last = doc.history.at(-1);
+  if (last) console.log(`last change: ${last.label} (rev ${last.rev}, ${last.actor})`);
+}
+
+function listSessions(stateDir: string, exportDir: string, asJson: boolean): void {
+  let files: string[] = [];
+  try {
+    files = fs.readdirSync(stateDir).filter((name) => name.endsWith('.json'));
+  } catch {
+    files = [];
+  }
+  const rows: Array<{
+    sessionId: string;
+    revision: number;
+    title: string;
+    surfaces: number;
+    solids: number;
+    file: string;
+  }> = [];
+  for (const file of files) {
+    try {
+      const doc = JSON.parse(fs.readFileSync(path.join(stateDir, file), 'utf8')) as {
+        sessionId?: string;
+        title?: string;
+        revision?: number;
+        surfaces?: unknown[];
+        sculta?: { blocks?: unknown[] };
+      };
+      rows.push({
+        sessionId: doc.sessionId ?? file.replace(/\.json$/, ''),
+        revision: Number(doc.revision ?? 0),
+        title: doc.title ?? '(untitled)',
+        surfaces: Array.isArray(doc.surfaces) ? doc.surfaces.length : 0,
+        solids: 0,
+        file,
+      });
+    } catch {
+      // Ignore corrupt files; the service reports them when a session is opened.
+    }
+  }
+  rows.sort((a, b) => a.title.localeCompare(b.title));
+  if (asJson) {
+    console.log(JSON.stringify({ stateDir, exportDir, sessions: rows }, null, 2));
+    return;
+  }
+  if (rows.length === 0) {
+    console.log(`No saved sessions in ${stateDir}`);
+    return;
+  }
+  const idWidth = Math.max(7, ...rows.map((r) => r.sessionId.length));
+  console.log(`${'SESSION'.padEnd(idWidth)}  REV  NURBS  TITLE`);
+  for (const row of rows) {
+    console.log(`${row.sessionId.padEnd(idWidth)}  ${String(row.revision).padStart(3)}  ${String(row.surfaces).padStart(5)}  ${row.title}`);
+  }
+  console.log(`\nstate: ${stateDir}`);
+  console.log(`exports: ${exportDir}`);
+}
+
+async function exportCommand(args: CliArguments, service: StudioService): Promise<void> {
+  const sessionId = sessionFrom(args);
+  const format = formatFromOptions(args, service, true)!;
+  const target = optionString(args.options, 'out');
+  const options = previewOptions(args);
+  const result = await service.exportToFile(sessionId, format, target, options);
+  exportInfo(result);
+}
+
+function surfacePositional(args: CliArguments): string | undefined {
+  return optionString(args.options, 'session') !== undefined ? args.positionals[0] : args.positionals[1];
+}
+
+function surfaceByName(service: StudioService, sessionId: string, name: string | undefined): { id: string; name: string } {
+  if (!name) throw new Error('A NURBS surface name is required (positional after the session)');
+  const surface = service.getSession(sessionId).doc.surfaces.find((s) => s.name === name);
+  if (!surface) throw new Error(`No NURBS surface "${name}" in session "${sessionId}"`);
+  return { id: surface.id, name: surface.name };
+}
+
+async function bakeCommand(args: CliArguments, service: StudioService): Promise<void> {
+  const sessionId = sessionFrom(args);
+  const surface = surfaceByName(service, sessionId, surfacePositional(args));
+  const thicknessRaw = optionString(args.options, 'thickness');
+  const thickness = thicknessRaw !== undefined ? Number(thicknessRaw) : undefined;
+  if (thickness !== undefined && (!Number.isFinite(thickness) || thickness <= 0)) {
+    throw new Error('--thickness must be a positive number');
+  }
+  const result = await service.bakeSurface(
+    sessionId,
+    surface.id,
+    thickness,
+    optionString(args.options, 'name'),
+    args.options['keep-source'] !== true,
+    'human',
+  );
+  console.log(result.summary);
+}
+
+async function setVisibilityCommand(args: CliArguments, service: StudioService, visible: boolean): Promise<void> {
+  const sessionId = sessionFrom(args);
+  const surface = surfaceByName(service, sessionId, surfacePositional(args));
+  service.setSurfaceVisibility(sessionId, surface.id, visible, 'human');
+  console.log(`${visible ? 'Shown' : 'Hidden'} NURBS surface "${surface.name}" in session "${sessionId}"`);
+}
+
+async function demoCommand(args: CliArguments, service: StudioService): Promise<void> {
+  const demo = args.positionals[0] as DemoId | undefined;
+  if (!demo || !DEMOS.includes(demo)) {
+    throw new Error(`A study is required: ${DEMOS.join(', ')}`);
+  }
+  const sessionId = optionString(args.options, 'session') ?? `cli-${demo}`;
+  await service.loadDemo(sessionId, demo, 'human');
+  printSummary(service, sessionId, `study "${demo}" loaded`);
+  const format = formatFromOptions(args, service, false);
+  if (format) {
+    const options = previewOptions(args);
+    const result = await service.exportToFile(sessionId, format, optionString(args.options, 'out'), options);
+    exportInfo(result);
+  } else if (optionString(args.options, 'out')) {
+    console.log('Note: --out was supplied without --format; no file was written.');
+  }
+}
+
+function printHelp(): void {
+  console.log(`Tim 3D Studio ${packageVersion()} — dual-kernel freeform modeling for DSH
+
+Usage:
+  tim3d demo <${DEMOS.join('|')}> [--session <id>] [--format <fmt>] [--out <file>]
+  tim3d export <session> --format <fmt> [--out <file>] [--view <view>] [--size <px>]
+  tim3d bake <session> <surface> [--thickness <u>] [--name <solid>] [--keep-source]
+  tim3d hide <session> <surface>
+  tim3d show <session> <surface>
+  tim3d inspect <session> [--json]
+  tim3d sessions [--json]
+  tim3d version
+  tim3d help
+
+Formats:
+  glb   Three.js / Blender scene, all visible NURBS tessellated + solids
+  3dm   Rhino / OpenNURBS, exact NURBS surfaces + solid meshes
+  png   Sculta studio render (--view quad|iso|front|top|... and --size)
+  step  analytic B-Rep solids (Sculta solids only)
+  stl   3D-print triangle mesh (Sculta solids only)
+  obj   3mf  svg   additional Sculta exports
+
+Examples:
+  tim3d demo vessel
+  tim3d demo aurora --format glb --out ./aurora.glb
+  tim3d demo sail --session review --format png --out ./review.png --view iso --size 1600
+  tim3d export cli-vessel --format 3dm --out ./vessel.3dm
+  tim3d inspect cli-vessel
+  tim3d bake cli-vessel tidal_vessel
+  tim3d export cli-vessel --format step --out ./vessel.step
+  tim3d sessions
+
+Data:
+  State defaults to ~/.tim-3d-studio/sessions and exports to ~/.tim-3d-studio/exports.
+  Override with TIM3D_STATE_DIR / TIM3D_EXPORT_DIR or --state-dir / --export-dir.
+  The DSH plugin and the Studio view use the same persisted documents.
+  bake turns a NURBS sheet into a Sculta solid; the source is hidden by default
+  (pass --keep-source to retain it). Hiding NURBS unlocks STEP/STL/OBJ/3MF/SVG.`);
+}
+
+export async function main(argv: string[]): Promise<void> {
+  const parsed = parseArguments(argv);
+  const command = parsed.positionals[0] ?? 'help';
+  // Drop the command token; every subcommand reads only its own arguments.
+  const args: CliArguments = { positionals: parsed.positionals.slice(1), options: parsed.options };
+  if (args.options['help'] === true || command === 'help' || command === '--help') {
+    printHelp();
+    return;
+  }
+  if (args.options['version'] === true || command === 'version') {
+    console.log(`Tim 3D Studio ${packageVersion()}`);
+    return;
+  }
+  if (command === 'sessions') {
+    const dirs = resolveStateDirs(args.options);
+    listSessions(dirs.stateDir, dirs.exportDir, args.options['json'] === true);
+    return;
+  }
+  const service = makeService(args.options);
+  try {
+    if (command === 'demo') {
+      await demoCommand(args, service);
+    } else if (command === 'inspect') {
+      const sessionId = sessionFrom(args);
+      await inspectSession(service, sessionId, args.options['json'] === true);
+    } else if (command === 'export') {
+      await exportCommand(args, service);
+    } else if (command === 'bake') {
+      await bakeCommand(args, service);
+    } else if (command === 'hide') {
+      await setVisibilityCommand(args, service, false);
+    } else if (command === 'show') {
+      await setVisibilityCommand(args, service, true);
+    } else if (command === 'render') {
+      const sessionId = sessionFrom(args);
+      const options = previewOptions(args);
+      const target = optionString(args.options, 'out');
+      const result = await service.exportToFile(sessionId, 'png', target, options);
+      exportInfo(result);
+    } else {
+      throw new Error(`Unknown command "${command}". Run tim3d help.`);
+    }
+  } finally {
+    service.dispose();
+  }
+}

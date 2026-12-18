@@ -1,0 +1,117 @@
+{
+  "name": "tim-harness-3d-modeling",
+  "version": "0.1.0",
+  "description": "Tim 3D Studio — an AI-native 3D workbench for DeepSeek Harness: exact rational NURBS surfaces, semantic Catmull–Clark/Loop subdivision cages, and Sculta watertight solids in one live document shared by chat and browser.",
+  "author": "Hongxin Zhang <hongxin.zhang@gmail.com> and Tim 3D Studio contributors",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "homepage": "https://github.com/hongxin/tim-3d-studio#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hongxin/tim-3d-studio.git"
+  },
+  "bugs": {
+    "url": "https://github.com/hongxin/tim-3d-studio/issues"
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "sculta",
+    "nurbs",
+    "opennurbs",
+    "3d-modeling",
+    "cad",
+    "ai-agents",
+    "mcp",
+    "tim-harness",
+    "subdivision-surfaces",
+    "ddg",
+    "silhouette-fitting",
+    "rhino3dm"
+  ],
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "bin",
+    "src",
+    "scripts",
+    "tsconfig.json",
+    "cordis.patch.yml",
+    "locale",
+    "icon.svg",
+    "docs",
+    "README.md",
+    "NOTICE.md",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
+    "README.zh-CN.md",
+    "CHANGELOG.md",
+    "CONTRIBUTING.md",
+    "SECURITY.md"
+  ],
+  "bin": {
+    "tim3d": "bin/tim3d.mjs",
+    "tim3d-mcp": "bin/tim3d-mcp.mjs"
+  },
+  "engines": {
+    "node": ">=22.19",
+    "dsh": ">=0.2.2-rc.5 <0.3.0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-locale"
+      ]
+    }
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "build:host": "node scripts/build.mjs host",
+    "build:client": "node scripts/build.mjs client",
+    "build:standalone": "node scripts/build.mjs standalone",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "node --import tsx --test tests/*.test.ts",
+    "test:ui": "node tests/ui-smoke.mjs",
+    "cli": "node bin/tim3d.mjs",
+    "studio": "node scripts/build.mjs standalone && node --import tsx tools/studio-server.mjs",
+    "build:mcp": "node scripts/build.mjs mcp",
+    "mcp": "node bin/tim3d-mcp.mjs",
+    "prepack": "npm run build",
+    "prepare": "node scripts/build.mjs"
+  },
+  "dependencies": {
+    "rhino3dm": "9.2.0",
+    "sculta-3d": "0.4.7",
+    "three": "^0.187.0"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-tools": ">=0.2.2-rc.5 <0.3.0"
+  },
+  "devDependencies": {
+    "@deepseek-ai/dsh-tools": "0.2.2-rc.5",
+    "@types/node": "^22.20.5",
+    "@types/react": "^19.2.2",
+    "@types/react-dom": "^19.2.2",
+    "@types/three": "^0.187.0",
+    "esbuild": "^0.28.2",
+    "playwright": "^1.64.1",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3"
+  }
+}

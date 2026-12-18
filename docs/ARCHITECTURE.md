@@ -1,0 +1,184 @@
+# Architecture
+
+Tim 3D Studio is one DeepSeek Harness (DSH) bundle with two halves:
+
+- a **host plugin** that registers six agent tools and `/tim3d/*` routes, and
+- a **client module** that adds a `3D Studio` tab to the conversation view ring.
+
+Both halves call the same `StudioService`, which wraps the platform-neutral `StudioCore` and owns the persisted scene document. That shared service is why an agent edit and a human edit are the same operation, with the same revision and undo history.
+
+## Runtime topology
+
+```
+┌────────────────────────── DeepSeek Harness host process ──────────────────────────┐
+│                                                                                   │
+│  Agent turn ──► tim3d_solid / tim3d_nurbs / tim3d_subd /                          │
+│                  tim3d_studio / tim3d_ddg / tim3d_fit                             │
+│                       │                                                           │
+│                       └──────────────► StudioService ◄──────── /tim3d/* (HTTP)   │
+│                                              │                  ▲                 │
+│                              ┌───────────────┴───────────┐      │                 │
+│                              ▼                           ▼      │                 │
+│                       SceneDocument JSON            Sculta WASM │  SSE events     │
+│                       state directory                runtime    │                 │
+│                              │                           │      │                 │
+│                              └────────► snapshot ◄───────┘      │                 │
+│                                              │                  │                 │
+│                                              └──── /tim3d/state ─┘                 │
+└──────────────────────────────────────────────┬────────────────────────────────────┘
+                                               │ authenticated DSH Web origin
+┌──────────────────────────────────────────────▼────────────────────────────────────┐
+│ Browser: conversation view ring                                                   │
+│   Chat │ Trajectory │ 3D Studio                                                    │
+│                         │                                                          │
+│                         ├─ GET  /tim3d/state                                       │
+│                         ├─ SSE  /tim3d/events                                      │
+│                         ├─ POST /tim3d/action                                      │
+│                         ├─ GET  /tim3d/export                                      │
+│                         └─ Three.js viewport + inspector                           │
+└────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+The browser never imports the host service. The only contract between the two halves is `src/shared/contract.ts` and the HTTP routes in `src/host/routes.ts`.
+
+## Core, ports and hosts
+
+`StudioCore` (`src/core/studio/service.ts`) owns the document, undo/redo, NURBS/SubD operations, Sculta replay, snapshots and export byte generation. It imports no `node:*` module, no `Buffer`/`process` global and no engine loader.
+
+Three ports (`src/ports/studio.ts`) separate the core from its host:
+
+- **`StudioDocumentStore`** — read/write/quarantine session JSON.
+- **`StudioFileHost`** — default target, relative-path resolution, parent directory and byte writes.
+- **`StudioEngineHost`** — loaders for Sculta and rhino3dm.
+
+The Node host (`src/service/studio-service.ts` + `src/service/studio-node-ports.ts`) supplies fs/path and the installed WASM packages. The same core is exercised with in-memory ports in tests, and a browser-platform bundle check guards against accidental Node imports.
+
+The host plugin (`src/host/index.ts`) creates one service, registers the tools, mounts `/tim3d/*` on the DSH web server when one is present, and registers the embedded `tim-3d-modeling` skill when the host exposes a skills service. Headless sessions still receive the tools; only the browser UI requires the Web server.
+
+## Document model
+
+`src/core/document.ts` defines `SceneDocument`:
+
+- `version` (currently 2), `id`, `sessionId`, `title`, `unit`, `revision`, `createdAt`, `updatedAt`;
+- `surfaces`: ordered NURBS parts, each with a stable id, name, exact surface, material, visibility, generator and timestamps;
+- `subdivisions`: semantic face-vertex cages, each with id, name, scheme, cage, display level, tags, material, visibility, generator and timestamps;
+- `sculta`: persistent Sculta-Pipe blocks plus base64 assets for `insertAsset`/`load`;
+- `history`: revision entries with actor, action, label and timestamp.
+
+Version-1 documents migrate by adding an empty `subdivisions` array. The document stays semantic in all three layers: NURBS control nets, SubD cages and Sculta programs are the sources of truth; meshes, curvature arrays and limits are caches or derived views.
+
+Sculta state is stored as **programs, not only meshes**. Replaying the named blocks against a fresh Sculta engine reconstructs solids, scalar variables and asset references. Undo restores program state as well as geometry.
+
+### Units and display space
+
+- Document units default to `mm`; Sculta `units(...)` calls that would mix units in one scene are rejected.
+- Display and GLB space is Y-up metres. `modelToDisplay` maps `[x, y, z]` to `[x·s, z·s, −y·s]`, where `s` converts the document unit to metres.
+- Sculta rendering and `.3dm` writing use model coordinates, with unit metadata handled on export. Z is up.
+
+## Transactions and history
+
+Every mutation ends in one commit path:
+
+1. Clone the current document.
+2. Apply and validate the candidate change (surface validation, name uniqueness, material, Sculta replay, unit guards, etc.).
+3. Assign a new revision and a history entry with actor and label.
+4. Persist the JSON document atomically.
+5. Invalidate cached snapshots and runtime state.
+6. Broadcast a revision event to SSE subscribers.
+
+A failed commit leaves the live document untouched. Undo and redo record new revisions, so clients see monotonic revision numbers. Sculta calls are strict by default; a malformed or non-watertight result throws inside the Sculta transaction and never reaches the document.
+
+Direct manipulation uses a transient sequence: a pointer drag previews the change locally with the same NURBS tessellator, emits transient updates, then either commits one history entry or restores the pre-drag base.
+
+## NURBS kernel
+
+`src/core/nurbs/` is an independent rational B-spline implementation:
+
+| Module | Contents |
+| --- | --- |
+| `basis.ts` | Cox–de Boor basis, first derivatives, knot spans, knot summaries, clamped uniform knots. |
+| `curve.ts` | Rational curve evaluation and derivatives, global interpolation, Boehm knot insertion, degree elevation, arc-length sampling/resampling, continuity. |
+| `surface.ts` | Tensor-product evaluation and derivatives, knot insertion per direction, iso-curves, Coons and ruled constructions, validation, curvature-based quality, Gauss–Legendre area, tessellation, seam/boundary topology. |
+| `constructors.ts` | Bicubic-where-possible grid interpolation, shared-basis lofting, RMF sweeps, exact rational revolutions, ruled surfaces and iso-curves. |
+| `craft.ts` | Read-only exact parameter/rational-weight facts and analytic G0/G1/G2 seam relations. |
+| `diff/` | Analytic control-point/weight gradients, Catmull–Clark/Loop pullbacks, cotan/thin-plate/Gaussian energies, silhouette objectives and L-BFGS optimizers. |
+
+`tim3d_nurbs(action="analyze")` calls the exact evaluator and second fundamental form; it never tessellates or mutates history. The surface tool exposes grid, loft, sweep and revolve. Degree elevation, Coons patches and ruled surfaces are implemented and tested in the kernel but not yet exposed through that tool.
+
+The kernel follows standard published algorithms and was cross-checked against Zhejiang University course material. No third-party NURBS source is vendored. See [NURBS in Tim 3D Studio](NURBS.md).
+
+## Subdivision surfaces
+
+`src/core/subdivision/` contains the native SubD representation:
+
+- `PolygonMesh` is a face-vertex cage with polygon faces and positions. Topology validation enforces two-face edges, consistent winding, boundary loops, vertex links and non-degenerate geometry.
+- `catmull-clark.ts` implements uniform Catmull–Clark refinement (including n-gons on the first step) with the cubic-like boundary rule and the regular-region mask. `loop.ts` implements uniform Loop refinement with boundary and extraordinary-vertex weights.
+- `display.ts` derives the display-level triangle mesh with area-weighted normals. `tagged.ts` and `limit.ts` implement crease, semi-sharp and corner rules plus exact limit positions, tangents and normals. `ring-loop.ts` inserts edge loops; `topology-lint.ts` reports cage facts such as extraordinary vertices.
+- A SubD part stores the cage as source. Display, limit previews, GLB, `.3dm` and PNG use derived meshes; README limits document what is still partial.
+
+`tim3d_subd` exposes create/edit/inspect/delete/limit. The inspector lists, selects, hides, deletes, changes material and display level, and toggles limit preview. Cage-point and crease-tag edits are available through the tool, not the inspector.
+
+## Sculta runtime and the NURBS bridge
+
+`src/core/sculta/runtime.ts` wraps the published `sculta-3d` package:
+
+- one engine per service and one Sculta session per Studio session;
+- replay of stored block programs in order, with persistent assets inserted before `load`;
+- structured inspection and warnings;
+- per-part model-space STL extraction for diagnostics.
+
+The browser does not permit local filesystem loading in the server environment, so the bridge never relies on it. A generated binary STL is stored as a base64 asset, inserted under a deterministic name, then loaded and optionally solidified inside a Sculta block.
+
+`bakeSurface` tessellates the exact surface, welds the triangle soup, reports boundary/non-manifold edges, detects topologically closed sheets (including collapsed poles), and emits a Sculta block. Open sheets use `solidify(thickness)`; closed sheets use `load()`. A large thickness on a twisted sheet can self-intersect; the service surfaces the Sculta error and rolls back.
+
+PNG previews insert visible NURBS/SubD tessellations into the Sculta scene and render the full scene through Sculta's studio renderer. The interactive viewport uses a separate Three.js renderer over the same snapshot.
+
+## Diagnostics: DDG and exact craft analysis
+
+`tim3d_ddg` is a read-only derived-mesh diagnostic layer:
+
+- **Sculta solids**: one model-space binary STL per named part, never welded together.
+- **NURBS**: a welded tessellation of each surface.
+- **SubD**: the derived display-level mesh, with crease/semi-sharp/corner tags applied.
+
+It reports half-edge topology, components, Euler characteristic and genus, closed/manifold status, boundary/non-manifold counts, triangle quality, area, discrete Gaussian/mean curvature, cotan Laplacian residuals, Sculta contact lint, boundary-to-boundary seam metrics, boundary-to-surface distances with inside/outside sample counts for closed targets, and optional bounded solid-to-solid containment sampling. It does not smooth, trim, fill or mutate geometry.
+
+`tim3d_nurbs(action="analyze")` is the complementary exact path for NURBS surfaces. It reads the control net and derivatives directly and reports analytic G0/G1/G2 seam relations plus parameter/rational facts. Mesh diagnostics and exact craft analysis are intentionally separate: one describes derived meshes, the other the exact surface.
+
+## Silhouette fitting
+
+`tim3d_fit` exposes the differentiable-geometry layer in `src/core/diff/`:
+
+- NURBS control-point and weight gradients for point-fit, membrane, area, mesh energies and silhouette objectives; tensor Gauss–Legendre quadrature; exact position sensitivities.
+- Catmull–Clark/Loop refinement pullbacks and limit-position/normal/tangent gradients.
+- L-BFGS optimization with a fixed topology and local silhouette assignments.
+
+The fitter is dry-run by default and commits one revision when `apply=true`. Silhouette edge sets, visibility signs and nearest-target assignments are fixed per run. It is not a renderer and does not change topology.
+
+## Browser Studio and routes
+
+`src/client/StudioView.tsx` is the React shell; `studio-renderer.ts` owns the Three.js scene, camera, picking, control-net overlays, curvature shading and live drag preview. The component fetches `/tim3d/state`, streams `/tim3d/events` and posts actions to `/tim3d/action`.
+
+Routes are registered on the DSH web server:
+
+- `GET /tim3d/state?sessionId=...`
+- `GET /tim3d/events?sessionId=...` (SSE)
+- `POST /tim3d/action`
+- export/render endpoints
+
+They require `x-tim3d-client: 1` and a same-origin `Origin` when one is sent. Cross-origin simple requests cannot set the custom header, and no CORS preflight is answered. Documents and exports are local files; the plugin adds no network service of its own.
+
+## CLI and MCP
+
+`src/cli/index.ts` and `src/mcp/index.ts` reuse the same `StudioService` and stored documents. The MCP bridge captures the host tool definitions and serves `initialize`, `notifications/initialized`, `tools/list` and `tools/call` over stdio. It does not implement resources, prompts, sampling, HTTP transport or tool-list change notifications.
+
+## Build and tests
+
+- `scripts/build.mjs` produces the host, client, CLI and MCP bundles plus the development QA harness.
+- Dependency packages are externalized in Node bundles; the browser client bundle includes Three.js. License banners and legal comments are retained in the built artifacts.
+- `tests/` contains 150 unit/integration tests plus a Playwright browser smoke test. CI runs typecheck, tests and build.
+- `npm pack` produces a prebuilt installable tarball containing `lib/`, `bin/`, `src/`, docs and notices.
+
+## Licensing and provenance
+
+The project is licensed under GPL-3.0-or-later. Sculta is used through its published `sculta-3d` package and remains under GPL-3.0-or-later; see [Provenance and licensing](PROVENANCE.md) for the copyright, dependency and source-record details.

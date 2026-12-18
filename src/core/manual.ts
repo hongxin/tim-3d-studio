@@ -1,0 +1,351 @@
+/** On-demand reference texts returned by `tim3d_studio(action="reference")`. */
+
+export const WORKFLOW_GUIDE = `# Tim 3D Studio workflow
+
+You are working in a live 3D document shared with the user's Studio tab.
+All tim3d_* tools in this Session operate on that one document and every
+successful mutation is one undo step.
+
+Recommended loop
+1. Inspect before changing: \`tim3d_studio(action="inspect")\`.
+2. Choose the kernel per intent:
+   - Organic / double-curved surfaces, profiles, vessels, sails: tim3d_nurbs.
+   - Arbitrary-topology or seamless subdivision forms when tim3d_subd is available: Catmull-Clark/Loop cages.
+   - Mechanical parts, gears, booleans, shells, threads, print-ready solids: tim3d_solid.
+3. Name every final part. Reuse its name when modifying it. Keep helper
+   variables local with a leading underscore in Sculta code.
+4. After an edit, read the returned geometry facts (WT, NM, area, K range,
+   bbox). Fix errors immediately; strict Sculta failures roll back.
+5. Render or export only when the geometry is valid. The user sees the
+   Studio immediately, so do not render just to check syntax.
+6. Finish with absolute file paths and a one-line description of the form.
+
+Rules of thumb
+- Coordinates use the document unit (usually mm) and are Z-up.
+- Never add units("mm") to Sculta unless it matches the document unit; the
+  studio rejects unit changes inside a scene.
+- Use tim3d_nurbs for real freeform control: interpolate through points,
+  loft sections, sweep a profile, or revolve an [r,z] profile. Control nets
+  remain exact and editable (points, weights, knot insertion).
+- Use tim3d_solid with Sculta-Pipe for watertight polyhedral solids. The
+  bridge operation bakes a NURBS sheet to a watertight Sculta solid.
+- Use tim3d_studio(action="reference", topic="sculta") for the official
+  Sculta-Pipe reference, and topic="sculta:deform" etc. for advanced topics.
+- For detail of the latest freeform, call tim3d_nurbs(action="inspect").
+- For quantitative derived-mesh checks (topology, quality, discrete curvature,
+  Laplacian residuals and Sculta contact lint), use tim3d_ddg(action="inspect")
+  when available. It is read-only. Load tim3d_studio(action="reference",
+  topic="ddg") for its conventions and current limits.
+- For semantic arbitrary-topology surfaces, use tim3d_subd when available and
+  load tim3d_studio(action="reference", topic="subd") for the cage format,
+  display levels and current limits.
+- For NURBS surface-craft and inter-surface continuity diagnostics, use
+  tim3d_nurbs(action="analyze"): it is read-only and reports exact degree,
+  span, rational-weight, closed/collapsed-boundary facts plus an analytic seam
+  graph with G0, G1 (oriented and tangent-plane angles) and G2 directional
+  normal-curvature checks. Nearest boundary relations remain visible even when
+  they are outside tolerance; compare readings with the design target rather
+  than treating the craft hints as hard gates.
+- To fit a live NURBS surface or SubD cage to supplied 2D orthographic silhouette
+  targets, use tim3d_fit(action="silhouette"): it is dry-run by default; set
+  apply=true to commit one undoable revision. Targets and camera right/up/scale/
+  offset are in model units; silhouette edge/visibility/nearest assignments are
+  locally fixed.
+`;
+
+export const NURBS_GUIDE = `# Tim 3D exact NURBS guide
+
+All inputs are in the document unit, model space is Z-up. Positions are
+[x,y,z]; profiles for sweep/revolve are [x,y] / [r,z] pairs.
+
+CREATE (tim3d_nurbs action="create")
+- kind="grid": grid = rows of [x,y,z] (at least 2×2). Interpolating tensor-product B-spline
+  surface (degree 3 where the grid allows). Chord-length averaged parameters.
+- kind="loft": sections = array of 3D point lists (≥2 sections, ≥2 points
+  each). Each section is fit with an interpolating B-spline, resampled by
+  arc length, then skinned with a shared V basis. U runs across sections.
+  Set closedSections=true to append the loop closure; vSamples=8..64.
+- kind="sweep": profile = [x,y] points; path = [x,y,z] points. The profile
+  is swept with rotation-minimizing frames and skinned. U runs along the
+  rail, V around the profile. closedProfile defaults to true.
+- kind="revolve": profile = [r,z] points, angleDeg 0<|a|<=360 (default
+  360). Rotation is about +Z; full circles are exact rational quadratic
+  arcs, not sampled. U follows the profile, V is the angle.
+- Common: name (required, [A-Za-z_][A-Za-z0-9_-]*, unique), color (#RRGGBB),
+  metallic/roughness/opacity. Coordinates are absolute; there is no
+  placement operator — plan them directly.
+
+EDIT (tim3d_nurbs action="edit", name=..., ops=[...])
+- op="set_point": i,j (0-based control indices), point=[x,y,z].
+- op="set_weight": i,j, weight (finite >0). Weights are rational.
+- op="insert_knot": direction="u"|"v", value (inside the parameter
+  domain), times (optional). This preserves geometry exactly and adds
+  control points. Do not exceed the degree's multiplicity.
+- op="set_material": color/metallic/roughness/opacity.
+- op="set_visible": visible=false|true.
+- Several ops in one action are atomic and one undo step.
+
+READING RESULTS
+- Net dimensions are (U count)×(V count). Indices i∈[0,U-1], j∈[0,V-1].
+- area is model-unit². Gaussian K and mean H are 1/model-unit; signs depend
+  on the surface normal. closedU/V show geometric seam closure. continuity
+  is spline continuity at internal knots (C^p-m).
+- Use action="inspect" to get the exact quality report before/after edits.
+
+BAKE (tim3d_nurbs action="bake")
+- name, thickness (model units), solidName optional, hideSource default true.
+- A welded tessellation of the surface is handed to Sculta:
+  open sheets use | solidify(thickness); closed sheets use load().
+- The result is a watertight Sculta part for booleans, shelling, STEP/STL/
+  3MF, and further solid modeling. The NURBS source is preserved (hidden).
+- Large thickness can self-intersect; lower it if Sculta reports that.
+
+ANALYZE (tim3d_nurbs action="analyze", seamTolerance?, g1ToleranceDeg?, samples?)
+- Read-only Craft Graph. Whole-document action; omit name. No geometry,
+  revision, history or tessellation is changed.
+- Per-surface facts: degree, control-net size, nonzero span count and knot-span
+  range, rational-weight min/max/ratio, open/closed/collapsed boundary status,
+  area, curved-sampling ranges and continuity.
+- Seam graph: boundary partners are found from exact boundary samples. Each
+  relation reports symmetric G0 distance stats, G1 both oriented normal angle
+  and unoriented tangent-plane angle, and — only when G0 and G1 pass — G2
+  directional normal-curvature mismatch from the exact second fundamental form.
+  G0 distance uses nearest-point 1D refinement; G1 uses both directions.
+- Defaults: seamTolerance = 0.1% of the combined NURBS bbox diagonal;
+  g1ToleranceDeg = 1; samples = 65. The report also states the maximum boundary
+  sample spacing and whether it is coarser than 2× the G0 tolerance. Increase
+  samples for long edges and fine seam work. A large geometric gap cannot be
+  repaired by surface smoothing; trim/stitch or rebuild is required.
+- The graph intentionally retains the nearest relation per open boundary even
+  when outside tolerance, so wide untrimmed gaps (case07) remain visible.
+
+LIMITS
+- Surfaces are untrimmed tensor-product rational B-splines. There is no
+  trim-curve editing here; use Sculta booleans/shells for trimmed solids.
+- The tool does not expose degree elevation or Coons construction; the
+  kernel has them internally. Ask for them in a future iteration.
+`;
+
+export const DDG_GUIDE = `# Tim 3D read-only mesh / DDG guide
+
+\`tim3d_ddg(action="inspect")\` extracts model-space triangle meshes and
+reports half-edge topology, components, Euler characteristic/genus, closed and
+manifold status, boundary/non-manifold counts, triangle quality, discrete
+Gaussian K and mean curvature H, cotan Laplacian residuals, and Sculta
+inter-part contact lint. Optional \`name\` and \`source\`
+("nurbs"|"subdivision"|"sculta") filters select one part or one kernel. It also compares open boundary polylines
+across parts: boundary-to-boundary minimum gap, closest points, unoriented
+normal angle, and the fraction of boundary vertices near the other boundary;
+plus a sample-based boundary-to-surface report (unique boundary vertices and
+edge midpoints against every other part's triangles).
+It is strictly read-only: geometry, revision, history and source semantics do
+not change.
+
+How the derived mesh is built
+- Sculta solids: one binary STL per named part from the replayed session, in
+  the document unit and model space. Parts are never welded to each other.
+  STL is Float32, so coordinates and derived curvature inherit that precision.
+- Subdivision surfaces: the derived display-level triangle mesh, using the
+  same crease/corner/semi-sharp tags as the viewport. It is a Float32 display
+  mesh and is not a watertight solid.
+- NURBS surfaces: a welded tessellation of each surface, in model space. The
+  default tessellation density applies. Seam and collapsed-pole duplicates are
+  welded and unreferenced vertices are removed. This mesh is derived, not the
+  exact NURBS source.
+- Each part is analyzed independently; cross-part Sculta contact data comes
+  from Sculta's lint graph, not from welding the meshes.
+
+Conventions
+- Vertices/triangles are in document units. Discrete K and H have units
+  1/unit and 1/unit; compare them only within the same tessellation and unit.
+- The cotan stiffness uses L_ij = -(1/2)(cot alpha + cot beta); L*1 = 0.
+- H is |L p| / (2 A_i) with barycentric vertex area A_i.
+- Gaussian K is (2pi - sum angles)/A_i at interior vertices and (pi - sum
+  angles)/A_i at boundary vertices. Gauss-Bonnet residual is reported only for
+  closed manifold meshes. Summary statistics in the tool text include interior
+  (non-boundary) vertices only; the core fields retain boundary values for
+  diagnostics. Boundary/non-manifold K/H are diagnostic, not exact.
+- \`closed\` means no boundary edges; \`manifold\` also checks non-manifold or
+  inconsistent edges, bow-tie vertices and combinatorial degeneracy.
+- Sliver threshold for reporting: triangle quality < 0.1 (normalized to 1 for
+  equilateral) or minimum angle < 5 degrees. Zero-area and topological counts
+  are reported separately.
+
+Boundary seam / boundary-to-surface report
+- For each pair of parts that have open boundaries, the tool computes the
+  minimum distance between their boundary polylines, the closest point pair,
+  the angle between unoriented normals there, and the fraction of each part's
+  boundary vertices within tolerance of the other boundary.
+- Separately, \`boundaryToSurface\` tests every open part's boundary samples
+  (unique boundary vertices plus edge midpoints) against all triangles of each
+  other part. It reports minimum distance, closest point pair, unoriented
+  normal angle, fraction of boundary samples near the target, and the sample
+  count. When a target is closed, manifold and consistently oriented, it also
+  classifies each boundary sample by generalized winding number (inside,
+  outside or ambiguous) as an inward/outward side test. It still does not
+  infer intended adjacency or create a trim/seam graph. Closed shells have no
+  boundary samples and are covered by Sculta contact lint.
+- The optional seamTolerance is in document units. If omitted, it is 0.1% of
+  the combined scene bounding-box diagonal; the report labels the source. It
+  only determines candidate flags and boundary coverage, not the reported
+  minimum gap. For precise CAD checks, pass an explicit tolerance.
+- Optional containment=true adds a bounded solid-to-solid vertex-sample report.
+  It considers only closed, manifold, winding-consistent parts, classifies up
+  to 64 vertices per source by generalized winding number and reports
+  inside/outside/ambiguous counts for both directions of each unordered pair.
+  It is a sample diagnostic for nested/overlapping solids, not a Boolean
+  containment graph, inside/outside fill, CSG operation or trim/adjacency
+  inference.
+- Closed manifold parts have no boundary seam pairs. Use the Sculta lint lines
+  for solid-to-solid contact. Distances and normal angles are tessellation-
+  dependent.
+
+Limits of the current P0
+- It analyzes derived part meshes, not a trimmed NURBS seam graph. Cross-part
+  distances use boundary-to-boundary polylines and sample-based
+  boundary-to-surface sampling (vertices + edge midpoints) and winding-based
+  inside/outside side counts for closed targets, plus optional bounded
+  solid-to-solid vertex containment sampling; Boolean containment graphs,
+  inside/outside fills, intended-adjacency/trim graphs and
+  cage/exact-limit-level SubD semantics are later work. SubD is analyzed through its derived display-level mesh and
+  participates in the seam reports. Use the Sculta lint lines for solid contact
+  information.
+- It does not repair, smooth, remesh, trim or stitch. Those must be explicit
+  derived operations with lineage, never a silent analysis side effect.
+- It does not output per-vertex fields in the tool text. Those fields exist in
+  the core result for future UI/export/optimization consumers.
+
+Use exact \`tim3d_nurbs(action="inspect")\` for NURBS analytic curvature and
+\`tim3d_studio(action="inspect")\` for the live scene summary. Re-run
+\`tim3d_ddg\` after edits when seams, assembly contacts, curvature spikes or
+Laplacian quality are the concern.
+`;
+
+export const SUBD_GUIDE = `# Tim 3D semantic subdivision-surface guide
+
+\`tim3d_subd\` creates, edits, inspects and deletes face-vertex control cages.
+The smooth subdivision surface is derived non-destructively; the cage remains
+the semantic source. Coordinates use the document unit and Z-up.
+
+CREATE (\`action="create"\`)
+- \`name\`, \`scheme\` ("catmull-clark" by default, or "loop"), \`vertices\` as
+  [[x,y,z], ...] and \`faces\` as index loops [[i,j,k,...], ...].
+- Catmull-Clark accepts arbitrary n-gons (after one step all faces are quads);
+  Loop requires a triangle cage.
+- The cage must be a manifold-with-boundary: every edge is used by one or two
+  faces, interior edges have opposite winding, boundary vertices have exactly
+  two boundary edges, and no vertex has a bow-tie/multi-fan link. Zero-length
+  edges and zero-area faces are rejected. Multiple components and boundary
+  loops are allowed.
+- \`displayLevel\` 0-4 (default 2) is a non-destructive preview refinement level.
+  Level 0 renders the cage with simple polygon fans; use levels >= 1 for smooth
+  display. Limits: 32,000 cage vertices/faces; estimated display faces <= 300,000.
+- \`limitPreview\` (boolean, default false) requests exact limit projection for the
+  Studio viewport and derived snapshot. Closed tagged cages use refined crease/
+  corner rules; open tagged cages fall back to display refinement with a warning.
+- Optional material: \`color\` (#RRGGBB), \`metallic\`, \`roughness\`, \`opacity\`.
+- Optional crease/corner tags: \`creaseEdges\` as [[i,j], ...] (infinitely sharp
+  edges), \`semiSharpEdges\` as [{edge:[i,j], sharpness:n}, ...] with finite
+  n>0, and \`corners\` as vertex indices. Interior vertices with one incident
+  sharp edge are darts (smooth vertex rule), two use the cubic crease rule, and
+  three or more act as automatic corners; explicit corners stay fixed. Finite
+  sharpness blends edge and vertex rules and decays toward smoothness;
+  semi-sharp boundary edges are rejected. Semi-sharp tags are persisted in the
+  SubdPart.
+- Example cube cage: 8 vertices and 6 quad faces; each face loop must be
+  oriented consistently.
+
+EDIT (\`action="edit"\`, \`name\`, \`ops=[...]\`)
+- \`set_point\` with \`i\` and \`point=[x,y,z]\`: move one cage vertex. Topology is
+  unchanged; the edited cage is revalidated (including zero-area checks).
+- \`subdivide_cage\` with \`levels\` 1-2: uniformly refine the semantic cage
+  (a one-level refinement is the usual way to add local loop/control rows for
+  support-loop editing). The subdivision limit surface is preserved, tags
+  propagate, and displayLevel is reduced by the same number of levels (clamped
+  at 0). Cage size limits still apply.
+- \`insert_ring_loop\` with \`edge=[i,j]\`: insert one edge loop by cutting an
+  all-quad ring. Closed rings return a closed loop; open rings (including ones
+  seeded on a boundary edge) return an open loop ending at boundary ring edges.
+  Optional \`offset\` (strictly 0..1, default 0.5) positions the new loop between
+  the ring's two rails; optional \`flip\` swaps which rail is offset zero (use
+  it to place support loops near a chosen side). The new loop can still be
+  moved with set_point. Non-quad rings are rejected.
+- \`set_creases\` with \`edges=[[i,j], ...]\`: replace infinitely sharp crease tags.
+- \`set_semi_sharp\` with \`semiSharpEdges=[{edge:[i,j], sharpness:n}, ...]\`:
+  replace semi-sharp tags. \`set_corners\` with \`corners=[i,...]\`: replace
+  corners. Empty lists clear the corresponding tags. Existing and new tags are
+  validated in the same transaction.
+- \`set_display_level\` with \`level\` 0-4.
+- \`set_limit_preview\` with \`limitPreview\` true/false.
+- \`set_material\` with color/metallic/roughness/opacity.
+- \`set_visible\` with \`visible\`.
+- Operations in one call are atomic and one undo step. Creation and edits are
+  ordinary document revisions; undo/redo works.
+
+INSPECT
+\`action="inspect"\` without \`name\` lists SubD objects; with \`name\` reports cage
+vertices/edges/faces, boundary loops, components, Euler characteristic/genus,
+closed status, face-type/valence topology notes, derived display counts,
+material and timestamps. The display mesh and topology lint are derived; they
+are not stored as source geometry.
+
+LIMIT PROBE
+- \`action="limit"\`, \`name\`, and a cage \`vertex\` index evaluate the exact smooth
+  limit position, tangents and winding-oriented unit normal for that cage
+  vertex using the native midpoint/limit masks. Boundary vertices use the
+  one-sided boundary masks; interior vertices use the cyclic masks. This is a
+  textual per-vertex probe; use the per-part \`limitPreview\` mode for a viewport
+  limit preview. Crease, semi-sharp and corner tags are rejected by this probe
+  because the direct limit masks are untagged; the display/refinement path still
+  applies those tags, and closed tagged limit preview uses a refined tag-aware path.
+
+CAGE TOPOLOGY NOTES (Polycount-informed)
+- Catmull-Clark regular interior valence is 4; Loop regular interior valence is
+  6. Triangles/n-gons are legal in a Catmull-Clark cage, but the first
+  refinement introduces extra extraordinary vertices; quad-dominant cages make
+  loop flow and pole placement more predictable.
+- Poles/extraordinary vertices are not errors. Place them intentionally, away
+  from high-deformation and high-visibility areas when possible; avoid
+  unintended 6-valent poles (especially at mirror seams or squeezed loops).
+- Build primary form and topology before detail. Localise density and detail to
+  silhouette/curvature/deformation needs; use support loops or crease/semi-sharp
+  edges for hardness rather than indiscriminately adding loops.
+- Crease/semi-sharp tags are geometry decisions; smoothing groups and vertex
+  normals are separate shading/interchange concerns.
+
+DISPLAY AND EXPORT
+- Visible SubD objects appear in the Studio viewport and \`.glb\` export from
+  their derived mesh. \`.3dm\` writes that mesh as a Rhino Mesh (not a native SubD
+  object). PNG preview rendering includes it. The SubD \`limitPreview\` per-part
+  mode projects display vertices through exact limit geometry in the viewport/
+  snapshot (the Inspector exposes the toggle). Smooth and closed tagged cages use
+  exact limit rules; open tagged cages fall back to display geometry with a
+  warning. For PNG render/export,
+  \`tim3d_studio\` also accepts \`limitPreview: true\` as a global preview override.
+- STEP/STL/OBJ/3MF/SVG remain Sculta-solid formats and refuse visible SubD or
+  NURBS surfaces; hide those sources or use GLB/3DM.
+
+LIMITS OF THIS P0
+- Infinite and semi-sharp crease/corner tags are supported and affect the
+  derived display/export mesh. Darts and automatic 3+ crease corners are
+  followed. Exact smooth limit positions and interior limit normals are in the
+  core; boundary limit normals use one-sided Catmull-Clark/Loop crease tangent
+  masks. These limit masks do not yet include crease/semi-sharp tags; \`tim3d_subd
+  action="limit"\` exposes per-vertex smooth limit probes, and \`limitPreview\`
+  exposes a viewport/PNG limit preview for smooth and closed tagged cages; open
+  tagged cages and boundary-crease limit masks remain unsupported. Native Rhino
+  SubD exchange and direct NURBS patch conversion are not yet exposed.
+- DDG inspection can analyze the derived SubD mesh (source="subdivision");
+  it is the display-level triangle mesh, not the exact limit surface.
+- Cage topology changes, face editing and trim/boolean operations on SubD are
+  not implemented; delete and recreate the cage for topology changes.
+- The derived mesh is an approximating smooth surface, not a watertight Sculta
+  solid until it is converted/baked in a future step.
+`;
+
+export const TOOL_SUMMARY = `tim3d_solid: run transactional Sculta-Pipe blocks in the live document.
+tim3d_nurbs: create/edit/inspect/analyze/bake exact rational NURBS surfaces.
+tim3d_studio: inspect, reference, render, export, undo/redo/reset.
+tim3d_fit: dry-run or apply silhouette-target fits to live NURBS surfaces and SubD cages.
+tim3d_ddg: read-only topology, curvature, Laplacian and contact diagnostics on derived meshes.
+tim3d_subd: create/edit/inspect/delete semantic Catmull-Clark/Loop subdivision cages.`;

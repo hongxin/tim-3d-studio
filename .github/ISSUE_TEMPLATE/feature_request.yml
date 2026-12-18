@@ -1,0 +1,38 @@
+name: Feature request
+description: Suggest a capability or an improvement.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: use-case
+    attributes:
+      label: Use case
+      description: What are you trying to model or inspect, and what is blocking you?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: The behavior, tool or UI change you would like.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Existing tools, workarounds or other designs.
+  - type: checkboxes
+    id: surfaces
+    attributes:
+      label: Where should it appear?
+      options:
+        - label: NURBS kernel or tools
+        - label: Subdivision
+        - label: Sculta solids or exports
+        - label: 3D Studio UI
+        - label: DSH / MCP / CLI integration
+        - label: Diagnostics or fitting
+  - type: markdown
+    attributes:
+      value: |
+        By submitting, you agree that any contribution is provided under GPL-3.0-or-later and that you have the right to submit it. See [CONTRIBUTING.md](https://github.com/hongxin/tim-3d-studio/blob/main/CONTRIBUTING.md).
