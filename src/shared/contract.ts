@@ -3,11 +3,11 @@
  * Types only: this file must not import Node or host-only modules at runtime.
  */
 
-import type { HistoryActor, HistoryEntry, Material, Unit } from '../core/document.js';
-import type { NurbsSurface, SurfaceQuality } from '../core/nurbs/surface.js';
-import type { Vec3 } from '../core/math.js';
+import type { HistoryActor, HistoryEntry, Material, Unit } from './document-types.js';
+import type { NurbsSurface, SurfaceQuality } from './nurbs-types.js';
+import type { Vec3 } from './math-types.js';
 
-export type { HistoryActor, HistoryEntry, Material, Unit };
+export type { HistoryActor, HistoryEntry, Material, Unit } from './document-types.js';
 
 export interface RenderMaterial {
   name?: string;

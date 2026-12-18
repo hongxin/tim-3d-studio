@@ -3,8 +3,10 @@
  * ZJU-style NURBS kernel. Everything here works in model space (Z-up).
  */
 
-export type Vec2 = [number, number];
-export type Vec3 = [number, number, number];
+import type { Vec2, Vec3 } from '../shared/math-types.js';
+
+export type { Vec2, Vec3 } from '../shared/math-types.js';
+
 export type Mat = number[][];
 
 export const EPS = 1e-12;

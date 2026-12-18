@@ -16,7 +16,9 @@
  */
 
 import type { ScultaEngine } from 'sculta-3d';
-import type { RhinoModule } from '../core/export/rhino3dm.js';
+import type rhino3dmFactory from 'rhino3dm';
+
+export type RhinoModule = Awaited<ReturnType<typeof rhino3dmFactory>>;
 
 export interface StudioDocumentStore {
   /** Create the backing location if necessary. */

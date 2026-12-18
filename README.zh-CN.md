@@ -281,7 +281,7 @@ node bin/tim3d.mjs sessions
 ```bash
 npm ci
 npm run typecheck
-npm test          # 本发行版共 152 个单元/集成测试
+npm test          # 本发行版共 154 个单元/集成测试
 npm run build
 npm run test:ui   # 用 Playwright 驱动真实 StudioView 与 /tim3d/* 协议
 npm run studio    # 构建并启动开发用 QA 服务

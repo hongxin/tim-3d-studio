@@ -13,9 +13,16 @@ import { en } from './locales.js';
 import type { TFunction } from './format.js';
 import Viewport, { type ViewportHandle } from './Viewport.js';
 import { Inspector, type InspectorTab } from './Inspector.js';
-import { Icon, ToolButton, type IconName } from './Icon.js';
+import { Icon } from './Icon.js';
 import type { CurvatureMode } from './curvature.js';
 import type { ViewPreset } from './studio-renderer.js';
+import { StudioTopbar } from './StudioTopbar.js';
+import {
+  reconcileSelection,
+  type Selection,
+  type StudioMenuId,
+  type StudioSyncStatus,
+} from './studio-view-model.js';
 import studioCss from './studio.css';
 
 export interface StudioViewProps {
@@ -24,16 +31,9 @@ export interface StudioViewProps {
   // DSH contributes further Conversation props; the studio ignores them by design.
 }
 
-type SyncStatus = 'connecting' | 'live' | 'reconnecting';
 type ToastKind = 'info' | 'error' | 'success';
 type StudyId = 'aurora' | 'vessel' | 'sail';
-type MenuId = 'view' | 'export' | null;
 type InspectorCallbacks = React.ComponentProps<typeof Inspector>;
-
-interface Selection {
-  partId: string | null;
-  point: { i: number; j: number } | null;
-}
 
 const FALLBACK_T: TFunction = (key, params) => {
   let text = en[key] ?? key;
@@ -57,12 +57,6 @@ function partSurfaceId(partId: string): string | null {
 
 function partSubdId(partId: string): string | null {
   return partId.startsWith('subdivision:') ? partId.slice('subdivision:'.length) : null;
-}
-
-function brandStatusKey(status: SyncStatus): string {
-  if (status === 'live') return 'brand.live';
-  if (status === 'connecting') return 'brand.connecting';
-  return 'brand.reconnecting';
 }
 
 /** Compact vector illustrations for the three starter studies. */
@@ -216,11 +210,11 @@ export default function StudioView(props: StudioViewProps) {
   const [curvatureMode, setCurvatureMode] = useState<CurvatureMode>('off');
   const [activeTab, setActiveTab] = useState<InspectorTab>('objects');
   const [inspectorOpen, setInspectorOpen] = useState(false);
-  const [openMenu, setOpenMenu] = useState<MenuId>(null);
+  const [openMenu, setOpenMenu] = useState<StudioMenuId>(null);
   const [busyCount, setBusyCount] = useState(0);
   const [exporting, setExporting] = useState<string | null>(null);
   const [demoBusy, setDemoBusy] = useState<StudyId | null>(null);
-  const [syncStatus, setSyncStatus] = useState<SyncStatus>('connecting');
+  const [syncStatus, setSyncStatus] = useState<StudioSyncStatus>('connecting');
   const [toast, setToast] = useState<{ id: number; kind: ToastKind; message: string } | null>(null);
 
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -272,10 +266,6 @@ export default function StudioView(props: StudioViewProps) {
 
   const visibleSnapshot = snapshot && snapshot.sessionId === sessionId ? snapshot : null;
   const hasContent = Boolean(visibleSnapshot && (visibleSnapshot.surfaces.length > 0 || visibleSnapshot.subdivisions.length > 0 || visibleSnapshot.solids.length > 0));
-  const hasVisibleGeometry = Boolean(visibleSnapshot && visibleSnapshot.meshes.length > 0);
-  const hasVisibleNurbs = Boolean(visibleSnapshot?.surfaces.some((s) => s.visible));
-  const hasVisibleSubd = Boolean(visibleSnapshot?.subdivisions.some((s) => s.visible));
-  const hasSolids = Boolean(visibleSnapshot && visibleSnapshot.solids.length > 0);
   const busy = busyCount > 0;
   const selectedNurbs = useMemo(
     () => (visibleSnapshot?.surfaces.find((s) => `nurbs:${s.id}` === selection.partId) ?? null),
@@ -316,25 +306,8 @@ export default function StudioView(props: StudioViewProps) {
       setSnapshot(snap);
       setInitialLoading(false);
       setInitialError(null);
-      const sel = selectionRef.current;
-      if (sel.partId) {
-        const nurbs = snap.surfaces.find((s) => `nurbs:${s.id}` === sel.partId);
-        const solid = snap.solids.find((s) => `sculta:${s.name}` === sel.partId);
-        const subd = snap.subdivisions.find((s) => `subdivision:${s.id}` === sel.partId);
-        if (!nurbs && !solid && !subd) {
-          changeSelection({ partId: null, point: null });
-        } else if (sel.point) {
-          if (
-            !nurbs ||
-            sel.point.i < 0 ||
-            sel.point.j < 0 ||
-            sel.point.i >= nurbs.surface.controlPoints.length ||
-            sel.point.j >= (nurbs.surface.controlPoints[0]?.length ?? 0)
-          ) {
-            changeSelection({ partId: sel.partId, point: null });
-          }
-        }
-      }
+      const nextSelection = reconcileSelection(snap, selectionRef.current);
+      if (nextSelection) changeSelection(nextSelection);
     },
     [changeSelection],
   );
@@ -745,31 +718,6 @@ export default function StudioView(props: StudioViewProps) {
     onBake: bakeSurface,
   };
 
-  const viewItems: Array<{ preset: ViewPreset; labelKey: string }> = [
-    { preset: 'iso', labelKey: 'view.iso' },
-    { preset: 'front', labelKey: 'view.front' },
-    { preset: 'top', labelKey: 'view.top' },
-    { preset: 'right', labelKey: 'view.right' },
-    { preset: 'back', labelKey: 'view.back' },
-    { preset: 'left', labelKey: 'view.left' },
-  ];
-
-  const solidExportDisabled = !hasSolids
-    ? t('export.disabledNoSolids')
-    : hasVisibleNurbs || hasVisibleSubd
-      ? t('export.disabledNurbs')
-      : undefined;
-  const exportItems: Array<{ format: string; labelKey: string; icon: IconName; disabledReason?: string }> = [
-    { format: 'glb', labelKey: 'export.glb', icon: 'cube', ...(hasVisibleGeometry ? {} : { disabledReason: t('export.disabledEmpty') }) },
-    { format: '3dm', labelKey: 'export.3dm', icon: 'arrowUpRight', ...(hasVisibleGeometry ? {} : { disabledReason: t('export.disabledEmpty') }) },
-    { format: 'png', labelKey: 'export.png', icon: 'view', ...(hasVisibleGeometry ? {} : { disabledReason: t('export.disabledEmpty') }) },
-    { format: 'step', labelKey: 'export.step', icon: 'solid', ...(solidExportDisabled ? { disabledReason: solidExportDisabled } : {}) },
-    { format: 'stl', labelKey: 'export.stl', icon: 'solid', ...(solidExportDisabled ? { disabledReason: solidExportDisabled } : {}) },
-    { format: 'obj', labelKey: 'export.obj', icon: 'cube', ...(solidExportDisabled ? { disabledReason: solidExportDisabled } : {}) },
-    { format: '3mf', labelKey: 'export.3mf', icon: 'solid', ...(solidExportDisabled ? { disabledReason: solidExportDisabled } : {}) },
-    { format: 'svg', labelKey: 'export.svg', icon: 'view', ...(solidExportDisabled ? { disabledReason: solidExportDisabled } : {}) },
-  ];
-
   return (
     <div className="tim3d-root" ref={rootRef} data-inspector={inspectorOpen ? 'open' : 'closed'}>
       <style>{studioCss}</style>
@@ -792,150 +740,31 @@ export default function StudioView(props: StudioViewProps) {
             />
 
             {hasContent ? (
-              <div className="tim3d-top">
-                <header className="tim3d-brand">
-                  <span className="tim3d-eyebrow">{t('brand.kicker')}</span>
-                  <h1>{visibleSnapshot.title}</h1>
-                  <div className="tim3d-brand-meta">
-                    <span className="tim3d-live" data-state={syncStatus} aria-live="polite">
-                      <span className="tim3d-live-dot" aria-hidden="true" />
-                      {t(brandStatusKey(syncStatus))}
-                    </span>
-                    <span className="tim3d-brand-sep" aria-hidden="true">/</span>
-                    <span className="tim3d-mono">rev {visibleSnapshot.revision}</span>
-                    <span className="tim3d-brand-sep" aria-hidden="true">/</span>
-                    <span className="tim3d-mono">{visibleSnapshot.unit}</span>
-                  </div>
-                </header>
-
-                <div className="tim3d-topbar" ref={toolbarRef} role="toolbar" aria-label={t('view.tab')}>
-                  <div className="tim3d-tool-group">
-                    <ToolButton
-                      icon="undo"
-                      label={t('toolbar.undo')}
-                      onClick={undo}
-                      disabled={!visibleSnapshot.canUndo || busy}
-                    />
-                    <ToolButton
-                      icon="redo"
-                      label={t('toolbar.redo')}
-                      onClick={redo}
-                      disabled={!visibleSnapshot.canRedo || busy}
-                    />
-                  </div>
-                  <span className="tim3d-tool-sep" aria-hidden="true" />
-                  <div className="tim3d-tool-group">
-                    <ToolButton
-                      icon="fit"
-                      label={t('toolbar.fit')}
-                      title={t('toolbar.fitTitle')}
-                      onClick={fitView}
-                      disabled={!hasVisibleGeometry}
-                      labelAlways
-                    />
-                    <div className="tim3d-menu-wrap">
-                      <ToolButton
-                        icon="cube"
-                        label={t('toolbar.views')}
-                        onClick={() => setOpenMenu((menu) => (menu === 'view' ? null : 'view'))}
-                        disabled={!hasVisibleGeometry}
-                        ariaExpanded={openMenu === 'view'}
-                        ariaHaspopup
-                      >
-                        <Icon name="chevron" size={11} />
-                      </ToolButton>
-                      {openMenu === 'view' ? (
-                        <div className="tim3d-menu" role="menu" aria-label={t('a11y.viewMenu')}>
-                          {viewItems.map((item) => (
-                            <button
-                              key={item.preset}
-                              type="button"
-                              role="menuitem"
-                              className="tim3d-menu-item"
-                              onClick={() => setView(item.preset)}
-                            >
-                              <Icon name="view" size={14} />
-                              <span>{t(item.labelKey)}</span>
-                            </button>
-                          ))}
-                        </div>
-                      ) : null}
-                    </div>
-                  </div>
-                  <span className="tim3d-tool-sep" aria-hidden="true" />
-                  <div className="tim3d-tool-group">
-                    <ToolButton
-                      icon="cage"
-                      label={cageLabel}
-                      title={cageTitle}
-                      onClick={() => setShowAllCages((on) => !on)}
-                      active={showAllCages}
-                      ariaPressed={showAllCages}
-                    />
-                    <ToolButton
-                      icon="iso"
-                      label={t('toolbar.iso')}
-                      onClick={() => setShowIso((on) => !on)}
-                      active={showIso}
-                      ariaPressed={showIso}
-                    />
-                    <ToolButton
-                      icon="curvature"
-                      label={t(`toolbar.curvature.${curvatureMode === 'off' ? 'off' : curvatureMode === 'gaussian' ? 'k' : 'h'}`)}
-                      title={t('toolbar.curvature')}
-                      onClick={cycleCurvature}
-                      active={curvatureMode !== 'off'}
-                      ariaPressed={curvatureMode !== 'off'}
-                      ariaLabel={t('toolbar.curvature')}
-                    />
-                  </div>
-                  <span className="tim3d-tool-sep" aria-hidden="true" />
-                  <div className="tim3d-menu-wrap">
-                    <ToolButton
-                      icon="export"
-                      label={exporting ? t('export.working') : t('toolbar.export')}
-                      labelAlways
-                      onClick={() => setOpenMenu((menu) => (menu === 'export' ? null : 'export'))}
-                      disabled={!hasVisibleGeometry || exporting !== null}
-                      ariaExpanded={openMenu === 'export'}
-                      ariaHaspopup
-                    >
-                      <Icon name="chevron" size={11} />
-                    </ToolButton>
-                    {openMenu === 'export' ? (
-                      <div className="tim3d-menu tim3d-menu-export" role="menu" aria-label={t('a11y.exportMenu')}>
-                        <div className="tim3d-menu-heading">{t('export.title')}</div>
-                        {exportItems.map((item) => (
-                          <button
-                            key={item.format}
-                            type="button"
-                            role="menuitem"
-                            className="tim3d-menu-item"
-                            disabled={Boolean(item.disabledReason) || exporting !== null}
-                            title={item.disabledReason}
-                            onClick={() => void exportFile(item.format)}
-                          >
-                            <Icon name={item.icon} size={14} />
-                            <span>{t(item.labelKey)}</span>
-                          </button>
-                        ))}
-                        {solidExportDisabled ? (
-                          <div className="tim3d-menu-note" role="note">{t('export.note.solid')}</div>
-                        ) : null}
-                      </div>
-                    ) : null}
-                  </div>
-                  <span className="tim3d-tool-sep" aria-hidden="true" />
-                  <ToolButton
-                    icon="inspector"
-                    label={t('inspector.title')}
-                    title={inspectorOpen ? t('toolbar.inspectorHide') : t('toolbar.inspectorShow')}
-                    onClick={() => setInspectorOpen((open) => !open)}
-                    active={inspectorOpen}
-                    ariaPressed={inspectorOpen}
-                  />
-                </div>
-              </div>
+              <StudioTopbar
+                snapshot={visibleSnapshot}
+                syncStatus={syncStatus}
+                t={t}
+                toolbarRef={toolbarRef}
+                openMenu={openMenu}
+                onMenuChange={setOpenMenu}
+                busy={busy}
+                exporting={exporting}
+                cageLabel={cageLabel}
+                cageTitle={cageTitle}
+                showAllCages={showAllCages}
+                showIso={showIso}
+                curvatureMode={curvatureMode}
+                inspectorOpen={inspectorOpen}
+                onUndo={undo}
+                onRedo={redo}
+                onFitView={fitView}
+                onView={setView}
+                onToggleCages={() => setShowAllCages((on) => !on)}
+                onToggleIso={() => setShowIso((on) => !on)}
+                onCycleCurvature={cycleCurvature}
+                onToggleInspector={() => setInspectorOpen((open) => !open)}
+                onExport={exportFile}
+              />
             ) : null}
 
             {!hasContent ? (

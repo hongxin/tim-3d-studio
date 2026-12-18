@@ -6,14 +6,14 @@
  * as reference meshes. Units match the studio document.
  */
 
-import type rhino3dmFactory from 'rhino3dm';
 import { displayToModel, type Vec3 } from '../math.js';
 import { unitToMeters, type SceneDocument, type Unit } from '../document.js';
 import { hexToRgba } from '../color.js';
 import type { MeshView } from '../../shared/contract.js';
 import { decodeMeshView } from '../snapshot.js';
+import type { RhinoModule } from '../../ports/studio.js';
 
-export type RhinoModule = Awaited<ReturnType<typeof rhino3dmFactory>>;
+export type { RhinoModule } from '../../ports/studio.js';
 
 export interface Build3dmOptions {
   doc: SceneDocument;

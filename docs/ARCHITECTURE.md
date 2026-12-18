@@ -160,7 +160,7 @@ They require `x-tim3d-client: 1` and a same-origin `Origin` when one is sent. Cr
 
 - `scripts/build.mjs` produces the host, client, CLI and MCP bundles plus the development QA harness.
 - Dependency packages are externalized in Node bundles; the browser client bundle includes Three.js. License banners and legal comments are retained in the built artifacts.
-- `tests/` contains 152 unit/integration tests plus the browser UI smoke test. CI runs typecheck, tests and build.
+- `tests/` contains 154 unit/integration tests plus the browser UI smoke test. CI runs typecheck, tests and build.
 - `npm pack` produces a prebuilt installable tarball containing `lib/`, `bin/`, `src/`, docs and notices.
 
 ## Licensing and provenance

@@ -29,15 +29,9 @@ import {
   sub,
   type Vec3,
 } from '../math.js';
+import type { NurbsSurface, SurfaceQuality } from '../../shared/nurbs-types.js';
 
-export interface NurbsSurface {
-  degreeU: number;
-  degreeV: number;
-  knotsU: number[];
-  knotsV: number[];
-  controlPoints: Vec3[][];
-  weights: number[][];
-}
+export type { NurbsSurface, SurfaceQuality } from '../../shared/nurbs-types.js';
 
 export interface SurfaceEval {
   point: Vec3;
@@ -62,24 +56,6 @@ export interface SurfaceMesh {
   uCount: number;
   /** Number of sampled grid columns along V. */
   vCount: number;
-}
-
-export interface SurfaceQuality {
-  area: number;
-  bboxMin: Vec3;
-  bboxMax: Vec3;
-  size: Vec3;
-  gaussian: { min: number; max: number; mean: number; maxAbs: number; samples: number };
-  meanCurvature: { min: number; max: number; mean: number; maxAbs: number; samples: number };
-  degenerateSamples: number;
-  closedU: boolean;
-  closedV: boolean;
-  /** True when the parameter rectangle has no open boundary edges (closed seams or collapsed poles). */
-  boundaryClosed: boolean;
-  continuityU: { min: number; internal: Array<{ value: number; multiplicity: number; continuity: number }> };
-  continuityV: { min: number; internal: Array<{ value: number; multiplicity: number; continuity: number }> };
-  controlNet: { u: number; v: number };
-  degree: { u: number; v: number };
 }
 
 export interface SurfaceTessOptions {

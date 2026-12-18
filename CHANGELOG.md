@@ -11,6 +11,12 @@ Documentation.
   interactive HTML and light/dark SVG exports.
 - Add Archify license and notice files; refresh the stated test counts.
 
+Code quality.
+
+- Break the subdivision display/index import cycle, the core/ports type cycle
+  and the core/shared contract type cycle.
+- Split the StudioView topbar and view-model helpers; add view-model tests.
+
 ## [0.2.4] - 2026-12-18
 
 Inspector auto-refit.

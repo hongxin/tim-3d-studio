@@ -10,8 +10,9 @@
 import type { NurbsSurface } from './nurbs/surface.js';
 import type { PolygonMesh, SubdivisionScheme } from './subdivision/types.js';
 import type { CreaseEdge, SemiSharpEdge } from './subdivision/tagged.js';
+import type { HistoryActor, HistoryEntry, Material, Unit } from '../shared/document-types.js';
 
-export type Unit = 'm' | 'cm' | 'mm' | 'um' | 'in' | 'ft';
+export type { HistoryActor, HistoryEntry, Material, Unit } from '../shared/document-types.js';
 
 export const UNIT_SCALE_TO_METERS: Record<Unit, number> = {
   m: 1,
@@ -32,15 +33,6 @@ export const UNIT_LABEL: Record<Unit, string> = {
 };
 
 export const VALID_UNITS = Object.keys(UNIT_SCALE_TO_METERS) as Unit[];
-
-export interface Material {
-  /** Display sRGB color (#RRGGBB). Converted to linear for glTF/PBR. */
-  color: string;
-  metallic: number;
-  roughness: number;
-  opacity: number;
-  name?: string;
-}
 
 export interface SubdPart {
   id: string;
@@ -93,17 +85,6 @@ export interface ScultaAsset {
   /** Base64 of the binary asset (usually a binary STL surface for the bridge). */
   base64: string;
   byteLength: number;
-}
-
-export type HistoryActor = 'agent' | 'human' | 'system';
-
-export interface HistoryEntry {
-  id: string;
-  rev: number;
-  actor: HistoryActor;
-  action: string;
-  label: string;
-  at: string;
 }
 
 export interface SceneDocument {

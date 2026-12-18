@@ -8,7 +8,7 @@
  */
 
 import { cross, normalize, sub, type Vec3 } from '../math.js';
-import { subdivide } from './index.js';
+import { subdivide } from './subdivide.js';
 import { evaluateLimits } from './limit.js';
 import { subdivideTagged, type SubdivisionTags } from './tagged.js';
 import { PolygonTopology } from './topology.js';

@@ -264,7 +264,7 @@ Run `node bin/tim3d.mjs help` for the full command list. State defaults to `~/.t
 ```bash
 npm ci
 npm run typecheck
-npm test          # 152 unit/integration tests at this release
+npm test          # 154 unit/integration tests at this release
 npm run build
 npm run test:ui   # Playwright against the real StudioView + /tim3d/* protocol
 npm run studio    # build and serve the development QA harness

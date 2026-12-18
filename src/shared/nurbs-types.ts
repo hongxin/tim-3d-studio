@@ -1,0 +1,29 @@
+import type { Vec3 } from './math-types.js';
+
+/** Exact rational NURBS control net and its derived quality summary. */
+export interface NurbsSurface {
+  degreeU: number;
+  degreeV: number;
+  knotsU: number[];
+  knotsV: number[];
+  controlPoints: Vec3[][];
+  weights: number[][];
+}
+
+export interface SurfaceQuality {
+  area: number;
+  bboxMin: Vec3;
+  bboxMax: Vec3;
+  size: Vec3;
+  gaussian: { min: number; max: number; mean: number; maxAbs: number; samples: number };
+  meanCurvature: { min: number; max: number; mean: number; maxAbs: number; samples: number };
+  degenerateSamples: number;
+  closedU: boolean;
+  closedV: boolean;
+  /** True when the parameter rectangle has no open boundary edges (closed seams or collapsed poles). */
+  boundaryClosed: boolean;
+  continuityU: { min: number; internal: Array<{ value: number; multiplicity: number; continuity: number }> };
+  continuityV: { min: number; internal: Array<{ value: number; multiplicity: number; continuity: number }> };
+  controlNet: { u: number; v: number };
+  degree: { u: number; v: number };
+}
