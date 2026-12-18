@@ -1,7 +1,8 @@
 # Tim 3D Studio
 
-**An AI-native 3D workbench for DeepSeek Harness: exact rational NURBS, semantic Catmull–Clark/Loop subdivision surfaces, and Sculta watertight solids in one live document shared by the chat agent and the browser Studio.**
+**An AI-native 3D workbench for DeepSeek Harness.** A live Studio shared by you and your chat agent, with exact NURBS, semantic subdivision, and Sculta watertight solids.
 
+[![Release](https://img.shields.io/github/v/release/hongxin/tim-3d-studio?label=release)](https://github.com/hongxin/tim-3d-studio/releases/latest)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
 [![DeepSeek Harness plugin](https://img.shields.io/badge/DeepSeek%20Harness-plugin-6f42c1.svg)](https://github.com/deepseek-ai/deepseek-harness)
 [![Node.js >= 22.19](https://img.shields.io/badge/node-%E2%89%A522.19-3c873a.svg)](https://nodejs.org/)
@@ -9,66 +10,48 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-![Tim 3D Studio showing the Tidal Vessel study: an exact rational NURBS vase on a Sculta base and brass ring](docs/screenshots/hero-vessel-dark.png)
+<p align="center">
+  <img src="docs/screenshots/hero-vessel-dark.png" alt="Tim 3D Studio showing the Tidal Vessel study: an exact NURBS vase on a Sculta base and brass ring" width="100%" />
+</p>
 
-## What it is
+<p align="center"><strong>Chat on the left. 3D Studio on the right. Same revision, same undo history.</strong></p>
 
-Tim 3D Studio is a native [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (DSH) plugin, not a separate desktop application. It adds a **3D Studio** tab beside **Chat** and six agent tools. A tool call from DeepSeek and a drag in the viewport land on the same revision of the same document, with one undo history for both.
+Tim 3D Studio is a native [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (DSH) plugin, not a separate desktop application. It adds a **3D Studio** tab beside **Chat** and six agent tools. A tool call from the chat agent and a drag in the browser Studio land on the same revision of the same document; every successful change is one undo step for both.
 
-Three geometry sources share that document:
+| At a glance | What it means for you |
+| --- | --- |
+| **3** geometry kernels | exact NURBS surfaces, semantic subdivision cages, and Sculta watertight solids |
+| **6** agent tools | solid, NURBS, SubD, Studio, diagnostics and silhouette fitting |
+| **8** export formats | GLB, exact Rhino `.3dm`, STEP, STL, OBJ, 3MF, SVG and PNG |
+| **1** shared document | one revision log and one undo history for you and your agent |
+| **0** export/import hops | the agent and your viewport edit the same live document |
+| **150** tests | typecheck, unit/integration suite and production build in CI (v0.1.0) |
+| **0** runtime network calls | DSH tools, the Studio and all geometry kernels run locally |
 
-- **Exact rational NURBS** — surfaces stay as control nets, rational weights and knots, not as a preview mesh. Create grids, lofts, rotation-minimizing sweeps and exact surfaces of revolution; edit points and weights; insert knots; inspect curvature and continuity; analyze seams analytically; fit to silhouettes; bake to a solid.
-- **Semantic subdivision surfaces** — Catmull–Clark or Loop cages with display levels, crease and semi-sharp edge tags, corners, per-vertex limit probes, cage refinement and ring-loop insertion. The smooth mesh is derived, never the source of truth.
-- **Sculta watertight solids** — transactional [Sculta](https://github.com/wrong-nebula/sculta) (formerly Forma) programs for CSG, bevels, shells, pipes, gears, threads and CAD/print exports. NURBS sheets can be baked into Sculta solids when they need booleans, thickness or STEP.
-
-The package name is `tim-harness-3d-modeling`; the product and repository name is **Tim 3D Studio**.
-
-## Highlights
-
-- **Built for DeepSeek Harness.** Six tools (`tim3d_solid`, `tim3d_nurbs`, `tim3d_subd`, `tim3d_studio`, `tim3d_ddg`, `tim3d_fit`), a registered `tim-3d-modeling` skill when the host exposes skills, on-demand syntax references, and a shared service behind both the agent and the browser.
-- **More direct than a headless pipeline.** Open the Studio beside Chat and watch the same document change live. Drag NURBS control points, toggle isocurves and curvature shading, pick objects, inspect geometry, and scrub the shared history without exporting or importing anything.
-- **Real NURBS, not a mesh approximation.** Cox–de Boor evaluation, exact rational derivatives, Boehm knot insertion, shared-basis lofting, RMF sweeps, exact rational circles on revolve, Gauss–Legendre area, and analytic Gaussian/mean curvature. See [NURBS in Tim 3D Studio](docs/NURBS.md).
-- **Inspectable geometry diagnostics.** `tim3d_ddg` reports topology, genus, triangle quality, discrete curvature, cotan Laplacian residuals, boundary seams, boundary-to-surface gaps and optional solid containment on derived meshes. `tim3d_nurbs(action="analyze")` reports exact rational/parameter facts and analytic G0/G1/G2 seam relations without tessellating.
-- **Silhouette fitting.** `tim3d_fit` fits a live NURBS control net (and optional non-anchor weights) or a SubD cage to orthographic silhouette targets using analytic gradients and L-BFGS. Dry-run by default; `apply=true` commits one undoable revision.
-- **One-step transactions.** Every successful mutation is a single revision and one undo step. Failed Sculta programs roll back statically; strict mode rejects non-watertight results before they reach the document.
-- **Local-first.** Documents are JSON on disk, the browser uses same-origin `/tim3d/*` routes with a custom client header, and the plugin makes no external network requests at runtime.
-- **One tool surface, more than one client.** The same six tools are served over stdio MCP for other MCP clients.
-
-## Tim 3D Studio and Sculta
-
-Tim 3D Studio is built on Sculta and is **not** a fork of the Sculta repository. [Sculta](https://github.com/wrong-nebula/sculta) (formerly Forma) is a headless pure-Rust polyhedral engine by wrong-nebula, available as CLI, WebAssembly, npm package and MCP server. Tim 3D Studio integrates the published `sculta-3d` package as its solid kernel and adds a DSH-native workbench around it.
-
-| | Sculta | Tim 3D Studio |
-| --- | --- | --- |
-| Primary form | Headless polyhedral engine, CLI, WASM, MCP | DSH bundle with chat tools and a live browser 3D Studio tab |
-| NURBS | Polyhedral kernel; no native rational NURBS surface layer | Exact rational NURBS surfaces: control nets, weights, knots, curvature, analytic seam analysis, fitting |
-| Subdivision | Crease-aware Catmull–Clark `subsurf` in the solid kernel | Native semantic Catmull–Clark/Loop cages with display levels, creases, semi-sharp tags, corners, limit probes and ring loops |
-| Human interaction | Renders and scripts; no shared live viewport with the agent | Draggable NURBS control points, inspector, curvature shading, isocurves, and shared history with the agent |
-| Agent surfaces | CLI, npm/WASM, MCP | DSH host plugin (six tools + embedded skill) and the same stdio MCP bridge |
-| License | GPL-3.0-or-later | GPL-3.0-or-later (combined work; see [Provenance and licensing](docs/PROVENANCE.md)) |
-
-For an agent-only, headless hard-surface job, Sculta's CLI/MCP is direct and lean. For a chat-plus-canvas workflow with freeform surfaces, the shared Studio and the native NURBS layer are the reason to use Tim 3D Studio. The solid layer is the same Sculta engine, so forms can move between the two worlds through the same Sculta-Pipe language and export formats.
-
-Sculta is used under its GPL-3.0-or-later license. Its copyright remains with the Sculta authors and contributors; Tim 3D Studio does not relicense Sculta. See [Provenance and licensing](docs/PROVENANCE.md) for the exact record.
+**Quick links:** [Install](#quick-start) · [Try it](#try-it) · [Why it is different](#why-it-is-different) · [Pick your geometry](#pick-your-geometry) · [NURBS](#nurbs-the-main-extension) · [Compare with Sculta](#tim-3d-studio-and-sculta) · [Agent tools and MCP](#for-agents-and-other-clients) · [Documentation](#documentation)
 
 ## Quick start
 
 Requirements:
 
-- [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) `>=0.2.2-rc.5 <0.3.0` with the **Web** profile (the `3D Studio` tab is a Web client extension)
-- Node.js `>=22.19` for building from source
+- DeepSeek Harness `>=0.2.2-rc.5 <0.3.0` with the **Web** profile. The 3D Studio tab is a Web client extension.
+- Node.js `>=22.19` only when building from source.
 
-### Install the prebuilt release
+The DSH bundle is named `tim-harness-3d-modeling`; the product is **Tim 3D Studio**.
 
-Download `tim-harness-3d-modeling.tgz` from [Releases](https://github.com/hongxin/tim-3d-studio/releases/latest), then install it into the Web profile:
+### Install
+
+**Option A — the prebuilt release (recommended).** Download the tarball and add it to your Web profile:
 
 ```bash
+curl -fL -o tim-harness-3d-modeling.tgz \
+  https://github.com/hongxin/tim-3d-studio/releases/latest/download/tim-harness-3d-modeling.tgz
 dsh plugin --profile web add ./tim-harness-3d-modeling.tgz
 ```
 
-A prebuilt tarball contains `lib/`, `bin/`, `src/` and the notices, so no build step is needed on your machine. If you prefer a GitHub source install, use `dsh plugin --profile web add github:hongxin/tim-3d-studio`; pnpm will ask you to allow the package's `prepare` build. The tarball avoids that extra permission.
+You can also download `tim-harness-3d-modeling.tgz` from [Releases](https://github.com/hongxin/tim-3d-studio/releases/latest). The tarball already contains built `lib/`, `bin/` and `src/`, plus the notices; no local build step is needed.
 
-### Install from a checkout
+**Option B — from a checkout.**
 
 ```bash
 git clone https://github.com/hongxin/tim-3d-studio
@@ -78,15 +61,23 @@ npm run build
 dsh plugin --profile web add "$PWD"
 ```
 
-You can also install a local checkout from the DSH UI: **Plugins → Add plugin**, select this directory. Then refresh the DSH page. The **3D Studio** tab appears beside **Chat**; the host tools and the optional embedded skill are active in the profile.
+If you prefer a GitHub source install without a local checkout, `dsh plugin --profile web add github:hongxin/tim-3d-studio` works too. pnpm will ask you to allow the package's `prepare` build script; the tarball avoids that extra permission.
 
-Headless DSH sessions still get the six tools. Only the browser Studio tab needs the Web server.
+**Option C — from the DSH UI.** Go to **Plugins → Add plugin** and select the local checkout directory.
 
-State and exports default to `~/.tim-3d-studio/sessions` and `~/.tim-3d-studio/exports`. Override them with `TIM3D_STATE_DIR` and `TIM3D_EXPORT_DIR`.
+### Open it
+
+Refresh the DSH page. A **3D Studio** tab appears beside **Chat**; your profile now has the six host tools and the optional `tim-3d-modeling` skill. Headless DSH sessions still get the six tools; only the browser Studio tab needs the Web server.
+
+Documents are stored as JSON in `~/.tim-3d-studio/sessions`; exports go to `~/.tim-3d-studio/exports`. Override the defaults with `TIM3D_STATE_DIR` and `TIM3D_EXPORT_DIR`.
 
 ## Try it
 
-Open the **3D Studio** tab. On an empty session choose **Aurora Canopy**, **Tidal Vessel** or **Solar Sail**, or describe a form in chat:
+Open **3D Studio**. An empty session offers three built-in studies — **Aurora Canopy**, **Tidal Vessel** and **Solar Sail** — or describe a form in Chat:
+
+<p align="center">
+  <img src="docs/screenshots/empty-light.png" alt="Empty 3D Studio with the three built-in studies" width="78%" />
+</p>
 
 ```text
 In the 3D Studio, make a leaf-shaped shell resting on a mountain-shaped base.
@@ -97,9 +88,100 @@ Raise control point P[2,2] by 20 mm, then export both .3dm and GLB.
 Make a gearbox housing with ribs and bores, check WT=ok NM=0, and export STEP.
 ```
 
-A good agent loop is: `tim3d_studio(action="inspect")` → create or edit with the appropriate kernel → read the returned geometry facts → render or export only when valid. `tim3d_studio(action="reference", topic="nurbs" | "subd" | "ddg" | "sculta")` loads the built-in syntax reference on demand.
+Watch the same document update in the Studio as the agent works. You can drag a NURBS control point in the viewport, inspect the result, and undo — and the agent sees the same revision. There is no export/import round trip between the two.
 
-### Tools
+## Why it is different
+
+Most AI-assisted 3D workflows end in a file: the agent writes a script, the tool exports a mesh, and you open it somewhere else to see what happened. Tim 3D Studio keeps the agent, the viewport, and the history on the same side of that boundary.
+
+| The usual headless path | With Tim 3D Studio |
+| --- | --- |
+| Describe a model, generate or export it, open it in another app, reimport to inspect. | Chat with the agent and watch the same document change in the Studio. |
+| A tessellated preview is all you can inspect. | Exact NURBS control nets and semantic SubD cages remain editable; meshes are derived previews. |
+| Freeform NURBS, subdivision, and solid modeling live in separate tools. | Three geometry kernels share one document; a NURBS sheet can be baked into a Sculta solid. |
+| The agent's history and your history are separate. | One revision log and one undo history for both. |
+| Headless-only or API-only. | Chat + Studio, headless DSH, the CLI and the MCP (Model Context Protocol) bridge all use the same service. |
+
+```text
+DSH Chat (agent)                  Browser 3D Studio (you)
+     |  tim3d_* tools                    |  /tim3d/*
+     +---------- StudioService -----------+
+              one document  ·  one undo history
+```
+
+The important architectural choice is that there is **one `StudioService`**. The six tools, the Studio, the CLI and the MCP bridge are all clients of it. Whatever a client changes becomes one revision, one undo step, and one live update for the other clients.
+
+## Pick your geometry
+
+You do not have to choose a kernel by name. Start with what you are making:
+
+| You want to make… | Start with | Why it fits |
+| --- | --- | --- |
+| A bottle, canopy, wing, or other smooth freeform | **NURBS** | Exact curved surfaces with editable control points, rational weights, knots, analytic curvature and seam inspection. |
+| A leaf, cushion, creature, or other organic form from a simple cage | **SubD** | Catmull–Clark or Loop cages with arbitrary topology, display levels, creases, semi-sharp edges and corners. |
+| A gear, bracket, housing, or other print-ready part | **Sculta solids** | CSG (constructive solid geometry, or boolean) operations, bevels, shells, pipes, gears and threads, with strict watertight checks and STEP/STL/3MF export. |
+| A mixed object, such as a freeform skin on a solid base | **NURBS + Sculta** | Build both in one document; bake NURBS sheets to solids when you need booleans, thickness or STEP. |
+
+Any of the three can share a document. NURBS control nets and SubD cages are the source of truth in their own layers; Sculta solids are solid geometry; render meshes are derived previews. A NURBS sheet can be baked into a watertight Sculta solid when you need to cut, shell, print or export it. SubD cages remain surfaces for now; hide them for solid-only exports.
+
+## NURBS: the main extension
+
+NURBS (Non-Uniform Rational B-Splines) is the layer Tim 3D Studio adds beyond a solid or mesh kernel. It is an exact surface representation: the control net, rational weights and knots are the data, not a frozen preview mesh.
+
+| You can… | What it includes |
+| --- | --- |
+| **Build** | point-grid interpolation, shared-basis section lofts, rotation-minimizing-frame sweeps, and exact revolutions about +Z (rational quadratic arcs, so circles are exact). |
+| **Edit** | indexed control points, positive rational weights, exact knot insertion in U or V, materials and visibility; several edits can be committed atomically. |
+| **Inspect** | degree, control-net size, knot multiplicities, rational-weight range, area, bounds, Gaussian K and mean H, continuity, seam closure, collapsed poles, degenerate samples and boundary status. |
+| **Analyze** | exact G0/G1/G2 (position, tangent-plane and normal-curvature) seam relations across surfaces, using the evaluator rather than a tessellation. |
+| **Fit** | NURBS control points and optional non-anchor rational weights, or a SubD cage, toward multi-view orthographic silhouette targets; dry-run by default. |
+| **Bake** | open sheets are solidified; closed sheets are loaded directly; the result is a watertight Sculta part while the source stays in the document, hidden by default. |
+| **Exchange** | `.3dm` writes exact `NurbsSurface` objects; GLB carries the tessellated display geometry. |
+
+Under the hood are Cox–de Boor evaluation, exact rational derivatives, Boehm knot insertion, shared-basis lofting, RMF sweeps, rational circles, Gauss–Legendre area and analytic Gaussian/mean curvature. Read [NURBS in Tim 3D Studio](docs/NURBS.md) for the representation, tool parameters, analysis semantics and limits.
+
+NURBS surfaces are single untrimmed tensor-product patches. There is no trim-curve editing; use Sculta booleans, shells or a bake when you need a trimmed solid. The kernel also contains degree elevation, Coons patches and ruled surfaces, but those are not exposed through the `tim3d_nurbs` action yet.
+
+## Tim 3D Studio and Sculta
+
+Tim 3D Studio is built on [Sculta](https://github.com/wrong-nebula/sculta) and is **not** a fork of the Sculta repository. Sculta (formerly Forma) is a headless pure-Rust polyhedral engine by wrong-nebula, available as CLI, WebAssembly, npm package and MCP server. Tim 3D Studio embeds the published `sculta-3d` package as its solid kernel and adds a DSH-native workbench around it.
+
+| | Sculta | Tim 3D Studio |
+| --- | --- | --- |
+| Primary form | Headless polyhedral engine, CLI, WASM, MCP | DSH plugin with a live browser Studio and chat tools |
+| NURBS | Polyhedral kernel; no native rational NURBS surface layer | Exact rational NURBS surfaces: control nets, weights, knots, curvature, analytic seam analysis, fitting |
+| Subdivision | Crease-aware Catmull–Clark `subsurf` in the solid kernel | Semantic Catmull–Clark/Loop cages with display levels, creases, semi-sharp tags, corners, limit probes and ring loops |
+| Human interaction | Renders and scripts; no shared live viewport with the agent | Draggable NURBS control points, inspector, curvature shading, isocurves and shared history |
+| Agent surfaces | CLI, npm/WASM, MCP | DSH host plugin (six tools + embedded skill) and the same stdio MCP bridge |
+| License | GPL-3.0-or-later | GPL-3.0-or-later (combined work; see [Provenance and licensing](docs/PROVENANCE.md)) |
+
+**Choose Sculta** for a small, script-first headless engine when an agent needs solid modeling through a CLI, WASM or MCP without a browser.
+
+**Choose Tim 3D Studio** when you want to work in DeepSeek Harness with a live viewport, when you need exact NURBS or native SubD cages, or when the agent's edits and your edits should share one history. Tim adds the eyes and hands around the engine: a shared Studio, draggable control points, an inspector and a single revision log.
+
+For an agent-only hard-surface job, Sculta's CLI/MCP is direct and lean. For a chat-plus-canvas workflow with freeform surfaces, the shared Studio and the native NURBS layer are the reason to use Tim 3D Studio. The solid layer is the same Sculta engine, so forms can move between the two worlds through the same Sculta-Pipe language and export formats.
+
+Sculta is used under its GPL-3.0-or-later license. Its copyright remains with the Sculta authors and contributors; Tim 3D Studio does not relicense Sculta. See [Provenance and licensing](docs/PROVENANCE.md) for the exact record.
+
+## Inside the Studio
+
+The inspector on the right has three tabs:
+
+| Tab | What you can do |
+| --- | --- |
+| **Objects** | See NURBS surfaces, SubD cages and Sculta solids; toggle visibility and read object facts. |
+| **Surface** | Read generator, degree, control net, area, bounds, seam/boundary status, Gaussian K and mean H ranges and material; edit control points, bake or delete. |
+| **History** | Follow the shared revision log, including both human and agent entries. |
+
+The toolbar gives you undo/redo, fit view, view presets, control nets, isocurves, curvature shading, export and the inspector toggle. Export formats are GLB, exact Rhino `.3dm`, PNG, STEP, STL, OBJ, 3MF and SVG. GLB and `.3dm` can carry freeform geometry; the solid-only formats need any visible NURBS/SubD surfaces hidden. A NURBS surface can instead be baked to a solid.
+
+| Quiet Leaf study (NURBS + Sculta) | SubD inspector |
+| --- | --- |
+| ![Quiet Leaf study](docs/screenshots/live-quiet-leaf-dark.png) | ![SubD inspector](docs/screenshots/subd-inspector-level2-light.png) |
+
+## For agents and other clients
+
+The six tools are the agent's hands on the same document:
 
 | Tool | Purpose |
 | --- | --- |
@@ -107,48 +189,14 @@ A good agent loop is: `tim3d_studio(action="inspect")` → create or edit with t
 | `tim3d_nurbs` | Create exact rational NURBS surfaces (`grid`, `loft`, `sweep`, `revolve`), inspect, edit points/weights/knots/materials, delete, bake to a Sculta solid, or run the read-only analytic craft analysis. |
 | `tim3d_subd` | Create, inspect, edit or delete semantic Catmull–Clark/Loop cages: cage points, display level, creases, semi-sharp tags, corners, cage refinement, ring loops and limit probes. |
 | `tim3d_studio` | Inspect the live scene, load syntax references, render, export, undo/redo, or reset. |
-| `tim3d_ddg` | Read-only mesh/DDG diagnostics over Sculta parts, welded NURBS tessellations and derived SubD meshes. |
+| `tim3d_ddg` | Read-only mesh and discrete differential-geometry (DDG) diagnostics over Sculta parts, welded NURBS tessellations and derived SubD meshes: topology, quality, curvature, Laplacian residuals, seams, boundary-to-surface relations and optional containment sampling. |
 | `tim3d_fit` | Fit a live NURBS surface or SubD cage to orthographic silhouette targets. Dry-run unless `apply=true`. |
 
-Every tool shares the same document and the same service as the browser Studio. Mutations are one revision and one undo step.
+The host also registers the `tim-3d-modeling` skill when its skills service is available, so the agent can load the full workflow, syntax references and rules on demand. A good agent loop is: `tim3d_studio(action="inspect")` → create or edit with the appropriate kernel → read the returned geometry facts → render or export only when the result is valid. `tim3d_studio(action="reference", topic="nurbs" | "subd" | "ddg" | "sculta")` loads the built-in syntax reference on demand.
 
-## The NURBS layer
+### Use the same tools over MCP
 
-NURBS is the main modeling extension relative to the Sculta kernel, and it is an exact surface representation rather than a mesh importer or exporter.
-
-- **Constructors**: point-grid interpolation, shared-basis section lofting, rotation-minimizing-frame sweeps, and exact surfaces of revolution about +Z. Revolve uses rational quadratic arcs, so circles are exact.
-- **Editing**: indexed control points, positive rational weights, exact knot insertion in U or V, materials and visibility. Several operations can be applied atomically.
-- **Inspection**: degree, control-net size, knot multiplicities, rational-weight range, area, bounds, Gaussian K and mean H, continuity, seam closure, collapsed poles, degenerate samples and boundary status.
-- **Analysis**: `tim3d_nurbs(action="analyze")` computes per-surface parameter-domain facts and a cross-surface seam graph with symmetric G0 gaps, oriented and tangent-plane G1 angles, and G2 directional normal-curvature mismatch when G0/G1 pass. It uses the exact evaluator, not a mesh.
-- **Fitting**: `tim3d_fit` moves NURBS control points and optional non-anchor rational weights (or a SubD cage) toward multi-view orthographic silhouette targets.
-- **Baking**: a welded tessellation of an open sheet is solidified; a closed sheet is loaded directly; the result is a watertight Sculta part and the NURBS source stays in the document, hidden by default.
-- **Exact exchange**: `.3dm` writes `NurbsSurface` objects (plus solid and derived SubD meshes); GLB carries the tessellated display geometry.
-
-The kernel already contains degree elevation, Coons patch and ruled surface constructions, covered by the test suite, but those three are not yet exposed through the `tim3d_nurbs` action. NURBS surfaces are single untrimmed tensor-product patches; use Sculta booleans, shells or a bake for trimmed solids.
-
-Read [NURBS in Tim 3D Studio](docs/NURBS.md) for the representation, tool parameters, analysis semantics and limits.
-
-## Using the 3D Studio
-
-On the right, the inspector has three tabs:
-
-- **Objects** — NURBS surfaces, SubD cages and Sculta solids; visibility and object facts.
-- **Surface** — generator, degree, control net, area, bounds, seam/boundary status, Gaussian K and mean H ranges, material, control-point editing, baking and deletion.
-- **History** — the shared revision log with human and agent entries.
-
-The toolbar provides undo/redo, fit view, view presets, control nets, isocurves, curvature shading, export and the inspector toggle. Export formats: GLB, exact Rhino `.3dm`, PNG, STEP, STL, OBJ, 3MF and SVG. GLB and `.3dm` can carry freeform geometry; the solid-only formats need visible NURBS/SubD hidden or baked.
-
-| Empty studio | SubD inspector |
-| --- | --- |
-| ![Empty studio](docs/screenshots/empty-light.png) | ![Subdivision inspector](docs/screenshots/subd-inspector-level2-light.png) |
-
-| Quiet Leaf study (NURBS + Sculta) | Tidal Vessel study |
-| --- | --- |
-| ![Quiet Leaf](docs/screenshots/live-quiet-leaf-dark.png) | ![Tidal Vessel](docs/screenshots/hero-vessel-dark.png) |
-
-## MCP bridge
-
-The same six tools are also a stdio MCP server (newline-delimited JSON-RPC 2.0) over the same `StudioService` and document. It speaks `initialize`, `notifications/initialized`, `tools/list` and `tools/call`; diagnostics go to stderr and protocol traffic goes to stdout.
+The same six tools are also a stdio MCP (Model Context Protocol) server (newline-delimited JSON-RPC 2.0) over the same `StudioService` and document. It speaks `initialize`, `notifications/initialized`, `tools/list` and `tools/call`; diagnostics go to stderr and protocol traffic goes to stdout.
 
 The bridge imports the DSH tool-definition API. DSH supplies that API as a peer dependency when the plugin runs in a profile; outside DSH, install the matching `@deepseek-ai/dsh-tools` package or run the bridge from a source checkout (where it is installed as a development dependency).
 
@@ -179,7 +227,7 @@ Example client entry:
 
 Bridge options: `--session`, `--state-dir`, `--export-dir`, `--help` and `--version`. Equivalent environment variables: `TIM3D_MCP_SESSION`, `TIM3D_STATE_DIR` and `TIM3D_EXPORT_DIR`.
 
-## CLI
+### Headless CLI
 
 The same service and persisted documents power a headless CLI:
 
@@ -196,6 +244,21 @@ node bin/tim3d.mjs sessions
 
 Run `node bin/tim3d.mjs help` for the full command list. State defaults to `~/.tim-3d-studio/sessions`; override it with `--state-dir`/`--export-dir` or the environment variables above.
 
+## Documentation
+
+| I want to… | Start here |
+| --- | --- |
+| Install and run the Studio | This README: [Quick start](#quick-start) and [Try it](#try-it) |
+| Build smooth freeform surfaces | [NURBS in Tim 3D Studio](docs/NURBS.md) |
+| Understand the runtime, document model and transactions | [Architecture](docs/ARCHITECTURE.md) |
+| Connect another MCP client | [Use the same tools over MCP](#use-the-same-tools-over-mcp) |
+| Read the installed plugin's detail page | [Plugin detail](docs/DETAIL.md) · [中文](docs/DETAIL.zh.md) |
+| See release history | [Changelog](CHANGELOG.md) |
+| Contribute | [Contributing](CONTRIBUTING.md) |
+| Report a security issue | [Security](SECURITY.md) |
+| Check license and attribution | [Provenance and licensing](docs/PROVENANCE.md) · [Third-party notices](THIRD_PARTY_NOTICES.md) |
+| Know the current boundaries | [Limits](#limits) |
+
 ## Development
 
 ```bash
@@ -207,29 +270,22 @@ npm run test:ui   # Playwright against the real StudioView + /tim3d/* protocol
 npm run studio    # build and serve the development QA harness
 ```
 
-`test:ui` requires Chrome/Chromium or Playwright's bundled browser (`npx playwright install chromium`). The CI workflow runs typecheck, tests and the production build.
+`test:ui` requires Chrome/Chromium or Playwright's bundled browser (`npx playwright install chromium`). The CI workflow runs typecheck, tests and the production build. See [Architecture](docs/ARCHITECTURE.md) for the runtime topology and [Contributing](CONTRIBUTING.md) for the development workflow, test expectations and licensing of contributions.
 
-Source layout:
+## Contributing
 
-- `src/core/` — platform-neutral document, NURBS, SubD, Sculta adapter, geometry, DDG, differentiable geometry and the Studio core service.
-- `src/service/` — Node adapters for document persistence, engines and the service facade.
-- `src/host/` — DSH tool definitions and the `/tim3d/*` browser routes.
-- `src/client/` — the browser Studio view, WebGL renderer and inspector.
-- `src/mcp/` and `src/cli/` — headless entry points.
-- `tests/` — unit, integration, gradient, geometry and browser smoke tests.
-- `docs/` — architecture, NURBS notes, provenance, plugin detail image and screenshots.
-
-See [Architecture](docs/ARCHITECTURE.md) for the runtime topology, document model, transactions and kernel boundaries.
+Issues and pull requests are welcome. Read [Contributing](CONTRIBUTING.md) for the development workflow, tests, Developer Certificate of Origin (DCO) sign-off and scope. For security reports, use [Security](SECURITY.md).
 
 ## Limits
 
 - NURBS surfaces are single untrimmed tensor-product patches. There is no trim-curve editing; use Sculta booleans, shells or a bake for trimmed solids.
-- `.3dm` is export-only. Sculta solids are written as meshes, not parametric B-reps; SubD is written as a derived mesh. Native import and Rhino round trips are not implemented.
-- SubD is a semantic cage with a derived preview, not a complete production SubD kernel. UI cage-point and crease-tag editing, open tagged-cage limit previews and some boundary/tag interactions remain incomplete; `tim3d_subd` can edit cage points and tags.
+- `.3dm` is export-only. Sculta solids are written as meshes, not parametric boundary representations (B-reps); SubD is written as a derived mesh. Native import and Rhino round trips are not implemented.
+- SubD is a semantic cage with a derived preview, not a complete production SubD kernel. UI cage-point and crease-tag editing, open tagged-cage limit previews and some boundary/tag interactions remain incomplete; `tim3d_subd` can edit cage points and tags. The derived mesh is not a Sculta solid; hide it for solid-only exports.
 - Coons patches, ruled surfaces and degree elevation exist in the NURBS kernel but are not exposed through the `tim3d_nurbs` tool yet.
 - Baking uses tessellation. A thick, strongly twisted sheet can self-intersect; reduce the thickness.
 - DDG diagnostics run on derived triangle meshes and are tessellation-dependent. The NURBS craft analysis is the exact-curvature/seam path.
 - Silhouette fitting is a local optimizer around supplied targets. Silhouette edge sets, visibility signs and nearest-target assignments are held fixed for a run; it is not a renderer and does not recover arbitrary topology.
+- The WebGL viewport uses a standard depth buffer and does not apply polygon offset. Coincident or nearly coincident surfaces — for example a separate decal shell on top of a body — can z-fight at small scales. Model color boundaries as part of the body or keep enough surface separation.
 - No model-specific fine-tuning is included. The plugin exposes ordinary DSH tools, a live Studio view and an MCP bridge.
 
 ## Data and security
@@ -253,14 +309,3 @@ With thanks to:
 - **three.js** — the WebGL viewport renderer.
 - **DeepSeek Harness** — the plugin, tool, skill and session architecture that this project extends.
 - **Zhejiang University computer-graphics course material** — a cross-checking reference for the NURBS implementation. Tim 3D Studio is an independent project and is not an official Zhejiang University product.
-
-## Documentation
-
-- [Architecture](docs/ARCHITECTURE.md) — runtime topology, document model, transactions, NURBS/SubD kernels, Sculta integration, transport and exports.
-- [NURBS in Tim 3D Studio](docs/NURBS.md) — representation, constructors, editing, analysis, fitting and baking.
-- [Provenance and licensing](docs/PROVENANCE.md) — what is original, what comes from Sculta and other projects, and how the licenses fit together.
-- [Changelog](CHANGELOG.md) — release history.
-- [Contributing](CONTRIBUTING.md) — development workflow and licensing of contributions.
-- [Security](SECURITY.md) — how to report a vulnerability.
-- [Third-party notices](THIRD_PARTY_NOTICES.md) — dependency versions and license texts.
-- [Plugin detail image](docs/DETAIL.md) / [中文](docs/DETAIL.zh.md) — the installed plugin's detail page.
