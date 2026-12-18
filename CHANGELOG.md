@@ -2,6 +2,16 @@
 
 All notable changes to Tim 3D Studio are documented here.
 
+## [0.2.1] - 2026-12-18
+
+Documentation and packaging patch.
+
+- Rewrite the Quick start DSH and Node.js requirements in human-readable
+  terms; the exact DSH engine range remains in `package.json`.
+- Sync the wording to README.zh-CN.md and the DSH community post.
+- Repackage the release tarball with the updated README and Chinese README.
+- No runtime, geometry, tool or client changes.
+
 ## [0.2.0] - 2026-12-18
 
 DeepSeek Harness 0.3.0 compatibility.

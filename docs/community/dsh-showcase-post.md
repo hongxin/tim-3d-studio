@@ -12,9 +12,9 @@ Paste the content below the horizontal rule into the GitHub Discussions body.
 >
 > **Unofficial community project.** Independently developed and maintained; not affiliated with or endorsed by DeepSeek. Built on Sculta (GPL-3.0-or-later).
 >
-> **Update 2026-12-18:** v0.2.0 adds DeepSeek Harness 0.3.0 support, with the same live Studio and tools. / **更新（2026-12-18）**：v0.2.0 已适配 DeepSeek Harness 0.3.0，实时造型台与工具保持一致。
+> **Update 2026-12-18:** v0.2.0 adds DeepSeek Harness 0.3.0 support; v0.2.1 refreshes the documented DSH/Node.js requirements in the release package. / **更新（2026-12-18）**：v0.2.0 已适配 DeepSeek Harness 0.3.0；v0.2.1 更新了发行包中的 DSH/Node.js 环境要求说明。
 
-**项目：** [github.com/hongxin/tim-3d-studio](https://github.com/hongxin/tim-3d-studio) · **最新版本：** [v0.2.0](https://github.com/hongxin/tim-3d-studio/releases/tag/v0.2.0) · **安装包名：** `tim-harness-3d-modeling` · **许可证：** GPL-3.0-or-later
+**项目：** [github.com/hongxin/tim-3d-studio](https://github.com/hongxin/tim-3d-studio) · **最新版本：** [v0.2.1](https://github.com/hongxin/tim-3d-studio/releases/tag/v0.2.1) · **安装包名：** `tim-harness-3d-modeling` · **许可证：** GPL-3.0-or-later
 
 ![Tim 3D Studio — NURBS · SubD · Sculta solids](https://raw.githubusercontent.com/hongxin/tim-3d-studio/main/docs/assets/social-card.png)
 
@@ -160,4 +160,4 @@ Tim 3D Studio is a native DeepSeek Harness plugin that adds a live **3D Studio**
 - Local-first JSON document; no external network requests at runtime.
 - GPL-3.0-or-later; built on Sculta, not a fork.
 
-Repo: [github.com/hongxin/tim-3d-studio](https://github.com/hongxin/tim-3d-studio) · Release: [v0.2.0](https://github.com/hongxin/tim-3d-studio/releases/tag/v0.2.0) · Docs: [English](https://github.com/hongxin/tim-3d-studio/blob/main/README.md) / [简体中文](https://github.com/hongxin/tim-3d-studio/blob/main/README.zh-CN.md)
+Repo: [github.com/hongxin/tim-3d-studio](https://github.com/hongxin/tim-3d-studio) · Release: [v0.2.1](https://github.com/hongxin/tim-3d-studio/releases/tag/v0.2.1) · Docs: [English](https://github.com/hongxin/tim-3d-studio/blob/main/README.md) / [简体中文](https://github.com/hongxin/tim-3d-studio/blob/main/README.zh-CN.md)
