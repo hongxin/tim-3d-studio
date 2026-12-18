@@ -2,7 +2,7 @@
 
 All notable changes to Tim 3D Studio are documented here.
 
-## [Unreleased]
+## [0.3.0] - 2026-12-19
 
 Documentation.
 

@@ -12,9 +12,11 @@ Paste the content below the horizontal rule into the GitHub Discussions body.
 >
 > **Unofficial community project.** Independently developed and maintained; not affiliated with or endorsed by DeepSeek. Built on Sculta (GPL-3.0-or-later).
 >
+> **Update 2026-12-19:** v0.3.0 adds **Wish mode** — one-sentence 3D modeling that returns a validated object, render and GLB — plus the seven-object **[Wish it. Hold it.](https://github.com/hongxin/tim-3d-studio/blob/main/docs/WISHES.md)** field report. / **更新（2026-12-19）**：v0.3.0 增加**许愿模式**（一句话建模 → 校验通过的实体、渲染和 GLB），并发布七个对象的[《Wish it. Hold it.》实测报告](https://github.com/hongxin/tim-3d-studio/blob/main/docs/WISHES.md)。
+>
 > **Update 2026-12-18:** v0.2.0 adds DeepSeek Harness 0.3.0 support; v0.2.1 refreshes the DSH/Node.js requirements; v0.2.2 fixes the DSH 0.3.0 Studio viewport height and makes View all explicit; v0.2.3 keeps the horizontal framing stable when the inspector toggles; v0.2.4 re-fits the full View all framing automatically on inspector open/close. / **更新（2026-12-18）**：v0.2.0 已适配 DeepSeek Harness 0.3.0；v0.2.1 更新了 DSH/Node.js 环境要求说明；v0.2.2 修复了 DSH 0.3.0 下的 3D 造型台视口高度，并显式化了全览；v0.2.3 让检查器开合时的水平取景保持稳定；v0.2.4 在检查器开合时自动恢复完整的全览构图。
 
-**项目：** [github.com/hongxin/tim-3d-studio](https://github.com/hongxin/tim-3d-studio) · **最新版本：** [v0.2.4](https://github.com/hongxin/tim-3d-studio/releases/tag/v0.2.4) · **安装包名：** `tim-harness-3d-modeling` · **许可证：** GPL-3.0-or-later
+**项目：** [github.com/hongxin/tim-3d-studio](https://github.com/hongxin/tim-3d-studio) · **最新版本：** [v0.3.0](https://github.com/hongxin/tim-3d-studio/releases/tag/v0.3.0) · **安装包名：** `tim-harness-3d-modeling` · **许可证：** GPL-3.0-or-later
 
 ![Tim 3D Studio — NURBS · SubD · Sculta solids](https://raw.githubusercontent.com/hongxin/tim-3d-studio/main/docs/assets/social-card.png)
 
@@ -69,6 +71,21 @@ Sculta 本身是一个很出色的无头多面体建模引擎，但它没有原�
 
 如果你只需要一个很小的无头实体引擎、由 Agent 通过 CLI/MCP 完成硬表面任务，直接用 Sculta 更轻、更直接；如果你需要边对话边改、需要 NURBS/SubD、需要人和 Agent 共享历史，Tim 3D Studio 就是为此做的。**它不是 Sculta 的分叉**；实体层仍然是同一个 Sculta 引擎，所以 Sculta-Pipe 和导出格式可以互通。
 
+## 许愿模式：一句话进去，一个校验证过的模型出来
+
+![Tidal Vessel](https://raw.githubusercontent.com/hongxin/tim-3d-studio/main/docs/screenshots/wishes/tidal-vessel.png)
+
+*Tidal Vessel：瓶形来自项目原有的轮廓线研究；不是通用圆肚花瓶。*
+
+v0.3.0 的 quick start 是**许愿语**：写一句日常话，Agent 自己选内核、建模、校验、渲染并导出；不再反复追问尺寸。
+
+七次实测——骰子、魔方、马克杯、LEGO 2×4、Tidal Vessel、小恐龙和 M8×30 螺栓——都在 **[Wish it. Hold it.](https://github.com/hongxin/tim-3d-studio/blob/main/docs/WISHES.md)**：约略评测表、每个愿望的建模结果与截图，以及五条 quick-start 修正。试一句：
+
+```text
+帮我做一只《潮汐瓶》——瓶身轮廓用 Tidal Vessel 的剪影，
+白瓷釉面，墨色底座和铜环，单位 mm。
+```
+
 ## 截图
 
 ![SubD 控制笼与检查器](https://raw.githubusercontent.com/hongxin/tim-3d-studio/main/docs/screenshots/subd-inspector-level2-light.png)
@@ -115,6 +132,9 @@ dsh plugin --profile web add "$PWD"
 
 把 P[2,2] 控制点抬高 20 mm，然后给我导出一个 .3dm 和一个 GLB。
 
+帮我做一只《潮汐瓶》——瓶身轮廓用 Tidal Vessel 的剪影，白瓷釉面，
+墨色底座和铜环，单位 mm。
+
 做一个齿轮箱外壳，有筋有孔，检查 WT=ok NM=0，最后导出 STEP。
 ```
 
@@ -133,7 +153,7 @@ Agent 的推荐循环是 `tim3d_studio(action="inspect")` → 用合适的内核
 
 ## 验证与许可
 
-- 150 个单元/集成测试；CI 跑 typecheck、测试和生产构建。最近的 CI 是绿的。
+- 154 个单元/集成测试；CI 跑 typecheck、测试和生产构建。最近的 CI 是绿的。
 - 插件运行时不发外部网络请求；Sculta、OpenNURBS/rhino3dm 和 NURBS 内核都在本地。
 - GPL-3.0-or-later。实体层基于 Sculta；版权和许可证属于 Sculta 作者，Tim 3D Studio 不重新许可 Sculta。
 - [Provenance](https://github.com/hongxin/tim-3d-studio/blob/main/docs/PROVENANCE.md) 记录了来源和许可。
@@ -157,7 +177,8 @@ Tim 3D Studio is a native DeepSeek Harness plugin that adds a live **3D Studio**
 - Three geometry kernels: exact NURBS, semantic Catmull–Clark/Loop subdivision, and Sculta watertight solids.
 - Eight exports: GLB, exact Rhino `.3dm`, STEP, STL, OBJ, 3MF, SVG, PNG.
 - Built-in studies, a shared inspector/history, an embedded skill, a stdio MCP bridge and a headless CLI.
+- Wish mode: one plain-language sentence to a validated object, render and GLB; see the [seven-object field report](https://github.com/hongxin/tim-3d-studio/blob/main/docs/WISHES.md).
 - Local-first JSON document; no external network requests at runtime.
 - GPL-3.0-or-later; built on Sculta, not a fork.
 
-Repo: [github.com/hongxin/tim-3d-studio](https://github.com/hongxin/tim-3d-studio) · Release: [v0.2.4](https://github.com/hongxin/tim-3d-studio/releases/tag/v0.2.4) · Docs: [English](https://github.com/hongxin/tim-3d-studio/blob/main/README.md) / [简体中文](https://github.com/hongxin/tim-3d-studio/blob/main/README.zh-CN.md)
+Repo: [github.com/hongxin/tim-3d-studio](https://github.com/hongxin/tim-3d-studio) · Release: [v0.3.0](https://github.com/hongxin/tim-3d-studio/releases/tag/v0.3.0) · Docs: [English](https://github.com/hongxin/tim-3d-studio/blob/main/README.md) / [简体中文](https://github.com/hongxin/tim-3d-studio/blob/main/README.zh-CN.md)
