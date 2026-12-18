@@ -2,6 +2,15 @@
 
 All notable changes to Tim 3D Studio are documented here.
 
+## [Unreleased]
+
+Documentation.
+
+- Replace the ASCII runtime-topology flowchart with source-backed Archify
+  architecture and shared-revision sequence diagrams, plus self-contained
+  interactive HTML and light/dark SVG exports.
+- Add Archify license and notice files; refresh the stated test counts.
+
 ## [0.2.4] - 2026-12-18
 
 Inspector auto-refit.

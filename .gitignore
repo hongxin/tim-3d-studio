@@ -21,3 +21,5 @@ coverage/
 *.tgz
 *.tar.gz
 .pnpm-store/
+# Archify authoring work files (durable diagram sources live in docs/architecture/)
+.archify/

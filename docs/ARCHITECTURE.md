@@ -9,35 +9,12 @@ Both halves call the same `StudioService`, which wraps the platform-neutral `Stu
 
 ## Runtime topology
 
-```
-┌────────────────────────── DeepSeek Harness host process ──────────────────────────┐
-│                                                                                   │
-│  Agent turn ──► tim3d_solid / tim3d_nurbs / tim3d_subd /                          │
-│                  tim3d_studio / tim3d_ddg / tim3d_fit                             │
-│                       │                                                           │
-│                       └──────────────► StudioService ◄──────── /tim3d/* (HTTP)   │
-│                                              │                  ▲                 │
-│                              ┌───────────────┴───────────┐      │                 │
-│                              ▼                           ▼      │                 │
-│                       SceneDocument JSON            Sculta WASM │  SSE events     │
-│                       state directory                runtime    │                 │
-│                              │                           │      │                 │
-│                              └────────► snapshot ◄───────┘      │                 │
-│                                              │                  │                 │
-│                                              └──── /tim3d/state ─┘                 │
-└──────────────────────────────────────────────┬────────────────────────────────────┘
-                                               │ authenticated DSH Web origin
-┌──────────────────────────────────────────────▼────────────────────────────────────┐
-│ Browser: conversation view ring                                                   │
-│   Chat │ Trajectory │ 3D Studio                                                    │
-│                         │                                                          │
-│                         ├─ GET  /tim3d/state                                       │
-│                         ├─ SSE  /tim3d/events                                      │
-│                         ├─ POST /tim3d/action                                      │
-│                         ├─ GET  /tim3d/export                                      │
-│                         └─ Three.js viewport + inspector                           │
-└────────────────────────────────────────────────────────────────────────────────────┘
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/runtime-topology-dark.svg">
+  <img src="assets/runtime-topology-light.svg" alt="Tim 3D Studio runtime topology" width="100%">
+</picture>
+
+Both the DSH agent tools and the browser enter the same `StudioService`. The service extends the platform-neutral `StudioCore`; persistence, Sculta and rhino3dm enter through the document, file and engine ports. The browser crosses guarded `/tim3d/*` routes; headless sessions still get the tools. [Open the interactive diagram](architecture/runtime-topology.html) · [source](architecture/runtime-topology.architecture.json). Generated with [Archify](https://github.com/tt-a1i/archify); the light and dark SVGs are the static exports. The interactive version's cards cover the optional hosts, the embedded skill and rhino3dm.
 
 The browser never imports the host service. The only contract between the two halves is `src/shared/contract.ts` and the HTTP routes in `src/host/routes.ts`.
 
@@ -89,6 +66,13 @@ Every mutation ends in one commit path:
 A failed commit leaves the live document untouched. Undo and redo record new revisions, so clients see monotonic revision numbers. Sculta calls are strict by default; a malformed or non-watertight result throws inside the Sculta transaction and never reaches the document.
 
 Direct manipulation uses a transient sequence: a pointer drag previews the change locally with the same NURBS tessellator, emits transient updates, then either commits one history entry or restores the pre-drag base.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/live-edit-sequence-dark.svg">
+  <img src="assets/live-edit-sequence-light.svg" alt="One document, two editors: the agent tool edit and the human NURBS drag both commit through StudioService, the browser receives revisions over SSE, and the next agent inspect sees the same revision." width="100%">
+</picture>
+
+The commit path in detail: the agent's in-process tool mutation and the human's `POST /tim3d/action` both enter `StudioService`, follow the same clone/validate/history/persist path, advance one revision and broadcast over SSE. The browser previews a drag locally with the same NURBS tessellator and commits only on release. [Open the interactive diagram](architecture/live-edit-sequence.html) · [source](architecture/live-edit-sequence.sequence.json). Generated with [Archify](https://github.com/tt-a1i/archify).
 
 ## NURBS kernel
 
@@ -176,9 +160,11 @@ They require `x-tim3d-client: 1` and a same-origin `Origin` when one is sent. Cr
 
 - `scripts/build.mjs` produces the host, client, CLI and MCP bundles plus the development QA harness.
 - Dependency packages are externalized in Node bundles; the browser client bundle includes Three.js. License banners and legal comments are retained in the built artifacts.
-- `tests/` contains 150 unit/integration tests plus a Playwright browser smoke test. CI runs typecheck, tests and build.
+- `tests/` contains 152 unit/integration tests plus the browser UI smoke test. CI runs typecheck, tests and build.
 - `npm pack` produces a prebuilt installable tarball containing `lib/`, `bin/`, `src/`, docs and notices.
 
 ## Licensing and provenance
 
 The project is licensed under GPL-3.0-or-later. Sculta is used through its published `sculta-3d` package and remains under GPL-3.0-or-later; see [Provenance and licensing](PROVENANCE.md) for the copyright, dependency and source-record details.
+
+The runtime topology and shared-revision sequence diagrams are generated with [Archify](https://github.com/tt-a1i/archify) from the editable sources in [`docs/architecture/`](architecture/README.md). Archify is Apache-2.0; its license, notice and third-party notices are included in that folder.

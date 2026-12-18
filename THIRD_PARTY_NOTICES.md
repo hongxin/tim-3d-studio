@@ -113,12 +113,31 @@ COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
 IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
+## Archify (documentation diagrams)
+
+The runtime-topology and shared-revision sequence diagrams are generated with
+**Archify** 3.3.5, an open-source interactive diagram engine by tt-a1i / Cocoon
+AI: <https://github.com/tt-a1i/archify>. Archify is distributed under the
+**Apache License 2.0**, with MIT-licensed historical contributions and its own
+third-party notices. The self-contained HTML files under `docs/architecture/`
+embed Archify's viewer runtime. Archify is a documentation tool only and is not
+part of the Tim 3D Studio plugin runtime.
+
+The Archify license, notice and third-party notices ship with the diagrams in
+[docs/architecture](docs/architecture/README.md):
+
+- [ARCHIFY-LICENSE](docs/architecture/ARCHIFY-LICENSE)
+- [ARCHIFY-LICENSE-MIT](docs/architecture/ARCHIFY-LICENSE-MIT)
+- [ARCHIFY-NOTICE](docs/architecture/ARCHIFY-NOTICE)
+- [ARCHIFY-THIRD-PARTY-NOTICES.md](docs/architecture/ARCHIFY-THIRD-PARTY-NOTICES.md)
+
 ## Artwork and documentation
 
 `icon.svg`, its raster variants `docs/assets/icon-180.png` and
 `docs/assets/icon-512.png`, `docs/assets/social-card.png`, `docs/preview.svg`,
 the screenshots under `docs/screenshots/`, and the documentation were created
-for Tim 3D Studio. The preview contains a
+for Tim 3D Studio, except the two Archify-generated diagrams and their static
+SVGs described above. The preview contains a
 rendering of the project's own Tidal Vessel study. No third-party research
 figures or reference images are redistributed in this repository.
 

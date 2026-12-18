@@ -250,7 +250,7 @@ Run `node bin/tim3d.mjs help` for the full command list. State defaults to `~/.t
 | --- | --- |
 | Install and run the Studio | This README: [Quick start](#quick-start) and [Try it](#try-it) |
 | Build smooth freeform surfaces | [NURBS in Tim 3D Studio](docs/NURBS.md) |
-| Understand the runtime, document model and transactions | [Architecture](docs/ARCHITECTURE.md) |
+| Understand the runtime, diagrams, document model and transactions | [Architecture](docs/ARCHITECTURE.md) |
 | Connect another MCP client | [Use the same tools over MCP](#use-the-same-tools-over-mcp) |
 | Read the installed plugin's detail page | [Plugin detail](docs/DETAIL.md) · [中文](docs/DETAIL.zh.md) |
 | See release history | [Changelog](CHANGELOG.md) |
@@ -264,13 +264,13 @@ Run `node bin/tim3d.mjs help` for the full command list. State defaults to `~/.t
 ```bash
 npm ci
 npm run typecheck
-npm test          # 150 unit/integration tests at this release
+npm test          # 152 unit/integration tests at this release
 npm run build
 npm run test:ui   # Playwright against the real StudioView + /tim3d/* protocol
 npm run studio    # build and serve the development QA harness
 ```
 
-`test:ui` requires Chrome/Chromium or Playwright's bundled browser (`npx playwright install chromium`). The CI workflow runs typecheck, tests and the production build. See [Architecture](docs/ARCHITECTURE.md) for the runtime topology and [Contributing](CONTRIBUTING.md) for the development workflow, test expectations and licensing of contributions.
+`test:ui` requires Chrome/Chromium or Playwright's bundled browser (`npx playwright install chromium`). The CI workflow runs typecheck, tests and the production build. See [Architecture](docs/ARCHITECTURE.md) for the runtime topology, source-backed diagrams and [Contributing](CONTRIBUTING.md) for the development workflow, test expectations and licensing of contributions.
 
 ## Contributing
 
@@ -300,7 +300,7 @@ Issues and pull requests are welcome. Read [Contributing](CONTRIBUTING.md) for t
 
 ## License, provenance and credits
 
-**GNU General Public License v3.0 or later (GPL-3.0-or-later).** The full license text is in [LICENSE](LICENSE). Copyright and third-party notices are in [NOTICE.md](NOTICE.md) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md); the detailed provenance record is in [Provenance and licensing](docs/PROVENANCE.md).
+**GNU General Public License v3.0 or later (GPL-3.0-or-later).** The full license text is in [LICENSE](LICENSE). Copyright and third-party notices are in [NOTICE.md](NOTICE.md) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md); the detailed provenance record is in [Provenance and licensing](docs/PROVENANCE.md). The architecture diagrams are generated with [Archify](https://github.com/tt-a1i/archify); its notices are in [docs/architecture](docs/architecture/README.md).
 
 Tim 3D Studio was inspired by and built on [Sculta](https://github.com/wrong-nebula/sculta) (formerly Forma). Sculta is distributed under GPL-3.0-or-later; Tim 3D Studio is a combined work and is therefore distributed under the same license. Sculta's copyright and license remain with its authors. The project is an independent work and is not endorsed by or affiliated with wrong-nebula, DeepSeek, Robert McNeel & Associates or Zhejiang University.
 
@@ -310,4 +310,5 @@ With thanks to:
 - **Robert McNeel & Associates / OpenNURBS / rhino3dm** — the `.3dm` export path.
 - **three.js** — the WebGL viewport renderer.
 - **DeepSeek Harness** — the plugin, tool, skill and session architecture that this project extends.
+- **Archify** — the diagram engine and viewer used for the source-backed runtime topology and shared-revision sequence.
 - **Zhejiang University computer-graphics course material** — a cross-checking reference for the NURBS implementation. Tim 3D Studio is an independent project and is not an official Zhejiang University product.

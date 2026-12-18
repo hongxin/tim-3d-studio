@@ -48,6 +48,13 @@ The detailed provenance record is [docs/PROVENANCE.md](docs/PROVENANCE.md).
 - **DeepSeek Harness / @deepseek-ai/dsh-tools** — the plugin, tool, skill and
   session architecture this project extends; MIT. DSH packages are supplied by
   the host as peer dependencies and are not vendored here.
+- **Archify** — the diagram engine and viewer by tt-a1i / Cocoon AI used to
+  generate the runtime-topology and shared-revision sequence diagrams in
+  `docs/architecture/`; **Apache-2.0**, with MIT-licensed historical
+  contributions and third-party notices. The interactive HTML files embed
+  Archify's viewer runtime. Archify is a documentation-only tool and is not part
+  of the plugin runtime. See [docs/architecture](docs/architecture/README.md)
+  for the license, notice and third-party files.
 - **Zhejiang University computer-graphics course material** — an independent
   cross-checking reference for the NURBS implementation. The NURBS code in
   `src/core/nurbs/` was written for this project from standard published

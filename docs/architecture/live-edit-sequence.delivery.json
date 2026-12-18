@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "0e0d4542-2820-4d7c-ba03-60255338ba4d",
+  "status": "current",
+  "command": "deliver",
+  "type": "sequence",
+  "input": "/Users/hongxin/Workspace/thl-playground/tim-3d-studio/.archify/sequence-one-document-two-editors-20261218-185645/live-edit.sequence.json",
+  "output": "/Users/hongxin/Workspace/thl-playground/tim-3d-studio/docs/architecture/live-edit-sequence.html",
+  "specification": {
+    "sha256": "fceb0811dc5850608c8ac2f4fb80d8d1a8bbe96976194e8a9b67b8a7db1cbf49",
+    "bytes": 6643
+  },
+  "artifact": {
+    "sha256": "0067ece4f051e311b06f945c9a38461a9c8a971d4aceec62e09a24f73a175661",
+    "bytes": 936681
+  }
+}

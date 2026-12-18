@@ -1,0 +1,266 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "One document, two editors",
+    "locale": "en",
+    "output": "docs/architecture/live-edit-sequence.html",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "repository": {
+      "url": "https://github.com/hongxin/tim-3d-studio.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "965e44230251d6a9056cdf6feb80717a1256dba5"
+    }
+  },
+  "participants": [
+    {
+      "id": "agent",
+      "type": "external",
+      "label": "DSH agent",
+      "sublabel": "tim3d_* tools",
+      "sources": [
+        {
+          "path": "src/host/tools.ts",
+          "line": 1,
+          "end_line": 8,
+          "label": "tools delegate to StudioService"
+        },
+        {
+          "path": "src/host/index.ts",
+          "line": 35,
+          "end_line": 38,
+          "label": "registerTim3dTools"
+        }
+      ],
+      "explanation": "The DSH agent edits in-process through the tim3d_* tools; it is the same service the browser uses."
+    },
+    {
+      "id": "human",
+      "type": "external",
+      "label": "Human",
+      "sublabel": "3D Studio tab",
+      "explanation": "The person working in the 3D Studio tab."
+    },
+    {
+      "id": "studio",
+      "type": "frontend",
+      "label": "3D Studio",
+      "sublabel": "browser · conversation view",
+      "sources": [
+        {
+          "path": "src/client/index.tsx",
+          "line": 1,
+          "end_line": 38,
+          "label": "conversation.view slot"
+        },
+        {
+          "path": "src/client/StudioView.tsx",
+          "line": 1,
+          "end_line": 13,
+          "label": "transport"
+        },
+        {
+          "path": "src/client/api.ts",
+          "line": 1,
+          "end_line": 14,
+          "label": "browser API"
+        }
+      ],
+      "explanation": "The browser shell with the Three.js viewport. It streams revisions, fetches state and posts actions."
+    },
+    {
+      "id": "service",
+      "type": "backend",
+      "label": "StudioService",
+      "sublabel": "extends StudioCore",
+      "sources": [
+        {
+          "path": "src/service/studio-service.ts",
+          "line": 1,
+          "end_line": 42,
+          "label": "Node host adapter"
+        },
+        {
+          "path": "src/core/studio/service.ts",
+          "line": 581,
+          "end_line": 596,
+          "label": "StudioCore"
+        },
+        {
+          "path": "src/core/studio/service.ts",
+          "line": 797,
+          "end_line": 825,
+          "label": "commit path"
+        }
+      ],
+      "explanation": "One StudioService per host. The same commit path handles a tool mutation and a browser action."
+    },
+    {
+      "id": "document",
+      "type": "database",
+      "label": "SceneDocument",
+      "sublabel": "revision + history",
+      "sources": [
+        {
+          "path": "src/core/document.ts",
+          "line": 109,
+          "end_line": 125,
+          "label": "SceneDocument"
+        },
+        {
+          "path": "src/core/studio/service.ts",
+          "line": 797,
+          "end_line": 825,
+          "label": "revision + undo + persist"
+        }
+      ],
+      "explanation": "The persisted source of truth. Every commit advances the revision, records history and writes the session JSON."
+    }
+  ],
+  "segments": [
+    {
+      "from": 145,
+      "to": 295,
+      "label": "Agent edit"
+    },
+    {
+      "from": 300,
+      "to": 555,
+      "label": "Direct manipulation"
+    },
+    {
+      "from": 560,
+      "to": 615,
+      "label": "Agent sees the human's revision"
+    }
+  ],
+  "messages": [
+    {
+      "id": "agent-edit",
+      "from": "agent",
+      "to": "service",
+      "y": 160,
+      "label": "tim3d tool edit",
+      "variant": "emphasis",
+      "note": "Runs in-process against the same StudioService."
+    },
+    {
+      "id": "agent-commit",
+      "from": "service",
+      "to": "document",
+      "y": 210,
+      "label": "commit rev N+1",
+      "variant": "default",
+      "note": "Clone, validate, history, persist, invalidate."
+    },
+    {
+      "id": "agent-sse",
+      "from": "service",
+      "to": "studio",
+      "y": 270,
+      "label": "SSE revision N+1",
+      "variant": "dashed",
+      "note": "The browser refetches /tim3d/state."
+    },
+    {
+      "id": "human-drag",
+      "from": "human",
+      "to": "studio",
+      "y": 320,
+      "label": "drag a NURBS control point",
+      "variant": "default",
+      "note": "Three.js previews locally with the same NURBS tessellator; transient, uncommitted."
+    },
+    {
+      "id": "human-post",
+      "from": "studio",
+      "to": "service",
+      "y": 395,
+      "label": "POST /tim3d/action setPoint",
+      "variant": "security",
+      "note": "On pointer release; x-tim3d-client + same-origin."
+    },
+    {
+      "id": "human-commit",
+      "from": "service",
+      "to": "document",
+      "y": 460,
+      "label": "commit rev N+2",
+      "variant": "default",
+      "note": "Same commit path; one history entry."
+    },
+    {
+      "id": "human-sse",
+      "from": "service",
+      "to": "studio",
+      "y": 515,
+      "label": "SSE revision N+2",
+      "variant": "dashed",
+      "note": "The browser refetches /tim3d/state."
+    },
+    {
+      "id": "agent-inspect",
+      "from": "agent",
+      "to": "service",
+      "y": 570,
+      "label": "next inspect",
+      "variant": "default"
+    },
+    {
+      "id": "agent-read",
+      "from": "service",
+      "to": "agent",
+      "y": 600,
+      "label": "same document · rev N+2",
+      "variant": "return"
+    }
+  ],
+  "activations": [
+    {
+      "participant": "service",
+      "from": 155,
+      "to": 615,
+      "type": "backend"
+    },
+    {
+      "participant": "studio",
+      "from": 240,
+      "to": 615,
+      "type": "frontend"
+    },
+    {
+      "participant": "document",
+      "from": 200,
+      "to": 225,
+      "type": "database"
+    },
+    {
+      "participant": "document",
+      "from": 450,
+      "to": 475,
+      "type": "database"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Transient, then one commit",
+      "items": [
+        "The drag previews locally; release posts one action.",
+        "The action follows the same commit path as a tool mutation.",
+        "A failed commit leaves the live document untouched."
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "The same revision",
+      "items": [
+        "The human's commit arrives at the browser through SSE.",
+        "The agent's next inspect sees the same document at rev N+2.",
+        "Both editors share one history and one undo stack."
+      ]
+    }
+  ]
+}

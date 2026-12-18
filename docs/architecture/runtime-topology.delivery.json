@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "158a1e8f-436a-4ad3-a8cd-3c1b0986e3e7",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/Users/hongxin/Workspace/thl-playground/tim-3d-studio/.archify/architecture-runtime-topology-20261218-184935/runtime-topology.architecture.json",
+  "output": "/Users/hongxin/Workspace/thl-playground/tim-3d-studio/docs/architecture/runtime-topology.html",
+  "specification": {
+    "sha256": "8656bd38aaaa2ce0943e634e3762d282d869a4baf63edac9653ea4bda9d5aa84",
+    "bytes": 10792
+  },
+  "artifact": {
+    "sha256": "7ea2d3dbd0eb580a701cd0e0faac0b6cb7d2699d3bd265190c05fb30fc556e15",
+    "bytes": 963678
+  }
+}

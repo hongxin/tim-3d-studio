@@ -1,0 +1,425 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Tim 3D Studio runtime topology",
+    "locale": "en",
+    "output": "docs/architecture/runtime-topology.html",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "repository": {
+      "url": "https://github.com/hongxin/tim-3d-studio.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "965e44230251d6a9056cdf6feb80717a1256dba5"
+    },
+    "legend": {
+      "mode": "auto",
+      "entries": {
+        "frontend": {
+          "label": "Browser UI"
+        },
+        "backend": {
+          "label": "Host service"
+        },
+        "database": {
+          "label": "Document & snapshot"
+        },
+        "security": {
+          "label": "Tool & route boundary"
+        },
+        "messagebus": {
+          "label": "Revision stream"
+        },
+        "external": {
+          "label": "Agent & runtimes"
+        }
+      }
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "agent",
+      "type": "external",
+      "label": "DSH agent",
+      "sublabel": "in-process tool calls",
+      "tag": "LLM",
+      "explanation": "The DSH agent turn calls the tim3d_* tools in-process. It is a consumer of the plug-in, not part of the browser HTTP contract.",
+      "pos": [
+        120,
+        80
+      ]
+    },
+    {
+      "id": "tools",
+      "type": "security",
+      "label": "tim3d_* tools",
+      "sublabel": "six agent tools",
+      "tag": "6 tools",
+      "sources": [
+        {
+          "path": "src/host/tools.ts",
+          "line": 211,
+          "end_line": 660,
+          "label": "tool registrations"
+        },
+        {
+          "path": "src/host/index.ts",
+          "line": 35,
+          "end_line": 38,
+          "label": "registerTim3dTools"
+        }
+      ],
+      "explanation": "The agent-facing tool surface: solid, NURBS, SubD, studio, DDG and silhouette fit. Every mutation delegates to the same StudioService.",
+      "pos": [
+        120,
+        200
+      ]
+    },
+    {
+      "id": "service",
+      "type": "backend",
+      "label": "StudioService",
+      "sublabel": "extends StudioCore · Node host",
+      "tag": "one per host",
+      "sources": [
+        {
+          "path": "src/service/studio-service.ts",
+          "line": 1,
+          "end_line": 42,
+          "label": "Node host adapter"
+        },
+        {
+          "path": "src/core/studio/service.ts",
+          "line": 1,
+          "end_line": 7,
+          "label": "StudioCore"
+        },
+        {
+          "path": "src/ports/studio.ts",
+          "line": 1,
+          "end_line": 62,
+          "label": "three ports"
+        }
+      ],
+      "explanation": "StudioService extends the platform-neutral StudioCore. Persistence, local files, Sculta and rhino3dm enter through the document, file and engine ports.",
+      "pos": [
+        100,
+        320
+      ]
+    },
+    {
+      "id": "document",
+      "type": "database",
+      "label": "SceneDocument JSON",
+      "sublabel": "session file · revision + history",
+      "tag": "source of truth",
+      "sources": [
+        {
+          "path": "src/core/document.ts",
+          "line": 109,
+          "end_line": 125,
+          "label": "SceneDocument"
+        },
+        {
+          "path": "src/service/studio-node-ports.ts",
+          "line": 45,
+          "end_line": 80,
+          "label": "session file store"
+        }
+      ],
+      "explanation": "The persisted source of truth. It stores NURBS surfaces, SubD cages and Sculta programs plus the revision history.",
+      "pos": [
+        40,
+        480
+      ]
+    },
+    {
+      "id": "sculta",
+      "type": "external",
+      "label": "Sculta WASM",
+      "sublabel": "replay + studio render",
+      "tag": "WASM",
+      "sources": [
+        {
+          "path": "src/core/sculta/runtime.ts",
+          "line": 1,
+          "end_line": 35,
+          "label": "Sculta replay adapter"
+        },
+        {
+          "path": "src/service/studio-node-ports.ts",
+          "line": 19,
+          "end_line": 31,
+          "label": "Sculta engine loader"
+        }
+      ],
+      "explanation": "Sculta-Pipe programs are replayed into a fresh Sculta session for solids, studio renders and STEP/STL/OBJ/3MF export.",
+      "pos": [
+        330,
+        480
+      ]
+    },
+    {
+      "id": "snapshot",
+      "type": "database",
+      "label": "Snapshot",
+      "sublabel": "derived meshes + state",
+      "tag": "derived",
+      "sources": [
+        {
+          "path": "src/core/studio/service.ts",
+          "line": 831,
+          "end_line": 845,
+          "label": "getSnapshot"
+        },
+        {
+          "path": "src/shared/contract.ts",
+          "line": 129,
+          "end_line": 150,
+          "label": "StudioSnapshot"
+        }
+      ],
+      "explanation": "A derived, invalidated cache built from the SceneDocument and live engines. It is what the browser renders and what /tim3d/state returns.",
+      "pos": [
+        170,
+        620
+      ]
+    },
+    {
+      "id": "routes",
+      "type": "security",
+      "label": "tim3d routes",
+      "sublabel": "state · action · export",
+      "tag": "guarded",
+      "sources": [
+        {
+          "path": "src/host/routes.ts",
+          "line": 63,
+          "end_line": 72,
+          "label": "allowed() guard"
+        },
+        {
+          "path": "src/host/routes.ts",
+          "line": 129,
+          "end_line": 155,
+          "label": "state + action routes"
+        },
+        {
+          "path": "src/host/routes.ts",
+          "line": 233,
+          "end_line": 260,
+          "label": "export route"
+        }
+      ],
+      "explanation": "HTTP routes require the x-tim3d-client marker plus a same-origin Origin when one is sent. The DSH web server supplies auth.",
+      "pos": [
+        630,
+        380
+      ]
+    },
+    {
+      "id": "sse",
+      "type": "messagebus",
+      "label": "SSE",
+      "sublabel": "/tim3d/events",
+      "tag": "revision",
+      "sources": [
+        {
+          "path": "src/host/routes.ts",
+          "line": 178,
+          "end_line": 211,
+          "label": "event stream"
+        }
+      ],
+      "explanation": "The browser's revision channel. Each commit broadcasts a revision event; clients refetch /tim3d/state after it.",
+      "pos": [
+        630,
+        250
+      ]
+    },
+    {
+      "id": "studio",
+      "type": "frontend",
+      "label": "3D Studio",
+      "sublabel": "conversation view · Three.js",
+      "tag": "client",
+      "sources": [
+        {
+          "path": "src/client/index.tsx",
+          "line": 1,
+          "end_line": 38,
+          "label": "conversation.view slot"
+        },
+        {
+          "path": "src/client/StudioView.tsx",
+          "line": 1,
+          "end_line": 13,
+          "label": "StudioView transport"
+        },
+        {
+          "path": "src/client/studio-renderer.ts",
+          "line": 1,
+          "end_line": 12,
+          "label": "Three.js renderer"
+        }
+      ],
+      "explanation": "The React shell registered beside Chat and Trajectory, with the Three.js viewport for picking and local previews. It fetches state, streams events and posts StudioAction requests.",
+      "pos": [
+        1000,
+        320
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "DeepSeek Harness host process",
+      "wraps": [
+        "agent",
+        "tools",
+        "service",
+        "document",
+        "sculta",
+        "snapshot",
+        "routes",
+        "sse"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "Browser · conversation view ring",
+      "wraps": [
+        "studio"
+      ]
+    },
+    {
+      "kind": "security-group",
+      "label": "DSH Web origin · x-tim3d-client",
+      "wraps": [
+        "routes",
+        "sse"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "agent-tools",
+      "from": "agent",
+      "to": "tools",
+      "label": "calls a tim3d_* tool",
+      "variant": "emphasis"
+    },
+    {
+      "id": "tools-service",
+      "from": "tools",
+      "to": "service",
+      "label": "in-process method",
+      "variant": "emphasis"
+    },
+    {
+      "id": "service-document",
+      "from": "service",
+      "to": "document",
+      "label": "read / write session JSON"
+    },
+    {
+      "id": "service-sculta",
+      "from": "service",
+      "to": "sculta",
+      "label": "replay + render"
+    },
+    {
+      "id": "document-snapshot",
+      "from": "document",
+      "to": "snapshot",
+      "label": "document state"
+    },
+    {
+      "id": "sculta-snapshot",
+      "from": "sculta",
+      "to": "snapshot",
+      "label": "derived meshes"
+    },
+    {
+      "id": "service-sse",
+      "from": "service",
+      "to": "sse",
+      "label": "broadcast revision",
+      "variant": "dashed"
+    },
+    {
+      "id": "routes-service",
+      "from": "routes",
+      "to": "service",
+      "label": "state · action · export"
+    },
+    {
+      "id": "snapshot-routes",
+      "from": "snapshot",
+      "to": "routes",
+      "label": "snapshot"
+    },
+    {
+      "id": "studio-routes",
+      "from": "studio",
+      "to": "routes",
+      "label": "HTTP + SSE · x-tim3d-client",
+      "variant": "security"
+    },
+    {
+      "id": "routes-studio",
+      "from": "routes",
+      "to": "studio",
+      "label": "snapshot / action result"
+    },
+    {
+      "id": "sse-studio",
+      "from": "sse",
+      "to": "studio",
+      "label": "revision event",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "One commit path",
+      "items": [
+        "Agent tools and browser actions both enter StudioService.",
+        "StudioCore assigns the revision, history entry and invalidation once.",
+        "Sculta replay is transactional; a failed commit leaves the live document untouched."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Optional surfaces",
+      "items": [
+        "Headless DSH sessions still receive the tools.",
+        "The browser and /tim3d/* routes mount only when the DSH host provides a web server.",
+        "CLI and MCP hosts reuse the same StudioService.",
+        "The shared engine port also loads rhino3dm for 3DM export."
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Contract boundary",
+      "items": [
+        "The browser imports no host code.",
+        "The shared TypeScript contract and guarded /tim3d/* routes are the only boundary.",
+        "Requests need x-tim3d-client and same-origin credentials."
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Agent guidance",
+      "items": [
+        "The host registers tim-3d-modeling when a skills service is present.",
+        "The skill carries the workflow and exact-NURBS guidance on demand."
+      ]
+    }
+  ]
+}

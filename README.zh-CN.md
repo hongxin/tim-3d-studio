@@ -267,7 +267,7 @@ node bin/tim3d.mjs sessions
 | --- | --- |
 | 安装并运行造型台 | 本 README：[快速开始](#quick-start) 与 [试一试](#try-it) |
 | 制作光滑自由曲面 | [NURBS 建模笔记](docs/NURBS.md) |
-| 理解运行时、文档模型与事务 | [架构](docs/ARCHITECTURE.md) |
+| 理解运行时、架构图、文档模型与事务 | [架构](docs/ARCHITECTURE.md) |
 | 接入另一个 MCP 客户端 | [通过 MCP 使用同一套工具](#use-the-same-tools-over-mcp) |
 | 查看安装后的插件详情页 | [插件详情](docs/DETAIL.md) · [中文](docs/DETAIL.zh.md) |
 | 查看发行历史 | [变更记录](CHANGELOG.md) |
@@ -281,13 +281,13 @@ node bin/tim3d.mjs sessions
 ```bash
 npm ci
 npm run typecheck
-npm test          # 本发行版共 150 个单元/集成测试
+npm test          # 本发行版共 152 个单元/集成测试
 npm run build
 npm run test:ui   # 用 Playwright 驱动真实 StudioView 与 /tim3d/* 协议
 npm run studio    # 构建并启动开发用 QA 服务
 ```
 
-`test:ui` 需要 Chrome/Chromium 或 Playwright 自带浏览器（`npx playwright install chromium`）。CI 运行类型检查、测试与生产构建。运行时拓扑见[架构](docs/ARCHITECTURE.md)；开发流程、测试要求与贡献许可见[贡献指南](CONTRIBUTING.md)。
+`test:ui` 需要 Chrome/Chromium 或 Playwright 自带浏览器（`npx playwright install chromium`）。CI 运行类型检查、测试与生产构建。运行时拓扑与共享修订时序见[架构](docs/ARCHITECTURE.md)；开发流程、测试要求与贡献许可见[贡献指南](CONTRIBUTING.md)。
 
 ## 贡献
 
@@ -319,7 +319,7 @@ npm run studio    # 构建并启动开发用 QA 服务
 
 ## 许可证、来源与致谢
 
-**GNU General Public License v3.0 或更高版本（GPL-3.0-or-later）。** 完整许可证文本见 [LICENSE](LICENSE)。版权与第三方声明见 [NOTICE.md](NOTICE.md) 与 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)；详细来源记录见[来源与许可](docs/PROVENANCE.md)。
+**GNU General Public License v3.0 或更高版本（GPL-3.0-or-later）。** 完整许可证文本见 [LICENSE](LICENSE)。版权与第三方声明见 [NOTICE.md](NOTICE.md) 与 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)；详细来源记录见[来源与许可](docs/PROVENANCE.md)。架构图使用 [Archify](https://github.com/tt-a1i/archify) 生成；其声明见 [docs/architecture](docs/architecture/README.md)。
 
 Tim 3D Studio 受 [Sculta](https://github.com/wrong-nebula/sculta)（前身 Forma）启发，并建立在其上。Sculta 以 GPL-3.0-or-later 发布；Tim 3D Studio 是组合作品，因此以同一许可证发布。Sculta 的版权与许可证仍归其作者所有。本项目是独立作品，未获得 wrong-nebula、DeepSeek、Robert McNeel & Associates 或浙江大学的背书，也不隶属于这些机构。
 
@@ -329,4 +329,5 @@ Tim 3D Studio 受 [Sculta](https://github.com/wrong-nebula/sculta)（前身 Form
 - **Robert McNeel & Associates / OpenNURBS / rhino3dm**：`.3dm` 导出路径。
 - **three.js**：WebGL 视口渲染器。
 - **DeepSeek Harness**：本项目扩展的插件、工具、技能与会话架构。
+- **Archify**：源数据驱动的运行时拓扑与共享修订时序所使用的图引擎与查看器。
 - **浙江大学计算机图形学课程资料**：NURBS 实现时的交叉核对参考。Tim 3D Studio 是独立项目，不是浙江大学的官方产品。
