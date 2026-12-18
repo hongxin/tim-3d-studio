@@ -245,6 +245,21 @@ async function main() {
     assert.equal(await page.getByRole('button', { name: 'All control nets', exact: true }).getAttribute('aria-pressed'), 'false');
     assert.equal(await page.getByRole('button', { name: 'Isocurves', exact: true }).getAttribute('aria-pressed'), 'true');
     assert.equal(await page.getByRole('button', { name: 'Cycle curvature shading', exact: true }).getAttribute('aria-pressed'), 'false');
+    const viewAll = page.getByRole('button', { name: 'View all', exact: true });
+    assert.equal(await viewAll.count(), 1, 'the view-all control must be present');
+    assert.equal(await viewAll.isEnabled(), true);
+    assert.match(await viewAll.innerText(), /View all/i);
+    const studioCanvas = page.locator('canvas.tim3d-webgl');
+    const studioBox = await studioCanvas.boundingBox();
+    if (!studioBox) throw new Error('the studio canvas must be visible');
+    await page.mouse.move(studioBox.x + studioBox.width / 2, studioBox.y + studioBox.height / 2);
+    for (let i = 0; i < 16; i += 1) await page.mouse.wheel(0, -300);
+    await page.waitForTimeout(200);
+    await viewAll.click();
+    await page.waitForTimeout(200);
+    await page.keyboard.press('Home');
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: path.join(artifactsDir, '02a-view-all-light.png') });
 
     await page.locator('.tim3d-row-select').first().click();
     await page.waitForSelector('.tim3d-surface-panel');

@@ -239,6 +239,36 @@ export default function StudioView(props: StudioViewProps) {
     setInspectorOpen(width > 1060);
   }, []);
 
+  // The DSH 0.3.0 conversation view can be a scrolling content area. A
+  // full-height plugin view must not let its inspector list stretch the
+  // canvas below the fold: size the studio to the visible scroll viewport,
+  // and let the inspector own its internal scrolling.
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return undefined;
+    let host: HTMLElement | null = root.parentElement;
+    while (host && host !== document.body && host !== document.documentElement) {
+      const style = getComputedStyle(host);
+      if (/(auto|scroll|overlay)/.test(style.overflowY) && host.clientHeight > 0) break;
+      host = host.parentElement;
+    }
+    if (!host || host === document.body || host === document.documentElement) return undefined;
+    const appliedHost = host;
+    const fitToHost = (): void => {
+      const height = appliedHost.clientHeight;
+      if (height > 0) root.style.height = `${height}px`;
+    };
+    fitToHost();
+    const observer = new ResizeObserver(fitToHost);
+    observer.observe(appliedHost);
+    window.addEventListener('resize', fitToHost);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', fitToHost);
+      root.style.removeProperty('height');
+    };
+  }, [sessionId]);
+
   const visibleSnapshot = snapshot && snapshot.sessionId === sessionId ? snapshot : null;
   const hasContent = Boolean(visibleSnapshot && (visibleSnapshot.surfaces.length > 0 || visibleSnapshot.subdivisions.length > 0 || visibleSnapshot.solids.length > 0));
   const hasVisibleGeometry = Boolean(visibleSnapshot && visibleSnapshot.meshes.length > 0);
@@ -635,6 +665,23 @@ export default function StudioView(props: StudioViewProps) {
     setOpenMenu(null);
   }, []);
 
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.key !== 'Home') return;
+      const target = event.target;
+      if (target instanceof HTMLElement) {
+        if (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
+      }
+      const root = rootRef.current;
+      if (!root || root.getClientRects().length === 0) return;
+      event.preventDefault();
+      fitView();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [fitView]);
+
   const setView = useCallback((preset: ViewPreset): void => {
     viewportRef.current?.setView(preset);
     setOpenMenu(null);
@@ -762,8 +809,10 @@ export default function StudioView(props: StudioViewProps) {
                     <ToolButton
                       icon="fit"
                       label={t('toolbar.fit')}
+                      title={t('toolbar.fitTitle')}
                       onClick={fitView}
                       disabled={!hasVisibleGeometry}
+                      labelAlways
                     />
                     <div className="tim3d-menu-wrap">
                       <ToolButton

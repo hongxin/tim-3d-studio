@@ -28,7 +28,8 @@ export const zh: Record<string, string> = {
 
   'toolbar.undo': '撤销',
   'toolbar.redo': '重做',
-  'toolbar.fit': '适配视图',
+  'toolbar.fit': '全览',
+  'toolbar.fitTitle': '全览（Home）',
   'toolbar.views': '切换视图',
   'toolbar.export': '导出',
   'toolbar.inspectorShow': '打开检查器',
@@ -174,7 +175,7 @@ export const zh: Record<string, string> = {
   'history.undo': '撤销',
   'history.redo': '重做',
 
-  'stage.hint': '拖动旋转 · 右键平移 · 滚轮缩放',
+  'stage.hint': '拖动旋转 · 右键平移 · 滚轮缩放 · Home 全览',
   'stage.curvature.all': '全部曲面',
   'stage.curvature.legendK': '高斯曲率 K · {surface}',
   'stage.curvature.legendH': '平均曲率 H · {surface}',
@@ -234,7 +235,8 @@ export const en: Record<string, string> = {
 
   'toolbar.undo': 'Undo',
   'toolbar.redo': 'Redo',
-  'toolbar.fit': 'Fit view',
+  'toolbar.fit': 'View all',
+  'toolbar.fitTitle': 'View all (Home)',
   'toolbar.views': 'View presets',
   'toolbar.export': 'Export',
   'toolbar.inspectorShow': 'Open inspector',
@@ -380,7 +382,7 @@ export const en: Record<string, string> = {
   'history.undo': 'Undo',
   'history.redo': 'Redo',
 
-  'stage.hint': 'Drag to orbit · right-drag to pan · scroll to zoom',
+  'stage.hint': 'Drag to orbit · right-drag to pan · scroll to zoom · Home to view all',
   'stage.curvature.all': 'All surfaces',
   'stage.curvature.legendK': 'Gaussian K · {surface}',
   'stage.curvature.legendH': 'Mean H · {surface}',

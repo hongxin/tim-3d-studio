@@ -2,6 +2,17 @@
 
 All notable changes to Tim 3D Studio are documented here.
 
+## [0.2.2] - 2026-12-18
+
+View-all and DSH 0.3.0 viewport sizing fix.
+
+- Size the 3D Studio root to the visible conversation scroll viewport in DSH
+  0.3.0. The open inspector no longer stretches the canvas below the fold.
+- Make the existing fit action explicit as **View all / 全览**, with a visible
+  toolbar label, the `Home` shortcut and an updated operation hint.
+- Add browser smoke coverage for the View all control and shortcut.
+- Update the English and Chinese READMEs.
+
 ## [0.2.1] - 2026-12-18
 
 Documentation and packaging patch.
