@@ -2,6 +2,17 @@
 
 All notable changes to Tim 3D Studio are documented here.
 
+## [0.2.3] - 2026-12-18
+
+Inspector-toggle framing fix.
+
+- Preserve the horizontal field of view when the DSH 0.3.0 inspector docks or
+  undocks. The camera direction, target and distance stay untouched, so a model
+  fitted across the wide stage is no longer horizontally cropped when the
+  inspector narrows it.
+- Add unit coverage for the horizontal/vertical FOV conversion (152 tests).
+- No geometry, tool or host changes.
+
 ## [0.2.2] - 2026-12-18
 
 View-all and DSH 0.3.0 viewport sizing fix.

@@ -22,6 +22,7 @@ import { displayToModel, modelToDisplay, normalize, type Vec3 } from '../core/ma
 import { linearToHex } from '../core/color.js';
 import { unitToMeters } from '../core/document.js';
 import { buildCurvatureColors, type CurvatureMode } from './curvature.js';
+import { horizontalFovFromVertical, verticalFovFromHorizontal } from './camera-projection.js';
 
 export type ViewPreset = 'iso' | 'front' | 'top' | 'right' | 'back' | 'left';
 
@@ -218,6 +219,7 @@ export class StudioRenderer {
   private hoverAt = 0;
 
   private resizeObserver: ResizeObserver | null = null;
+  private horizontalFovDeg: number | null = null;
   private themeObserver: MutationObserver | null = null;
   private themeRaf: number | null = null;
   private frameRaf: number | null = null;
@@ -229,9 +231,20 @@ export class StudioRenderer {
     const width = this.container.clientWidth;
     const height = this.container.clientHeight;
     if (width <= 0 || height <= 0) return;
+    const aspect = width / height;
+    // The inspector is a docked side panel: opening it changes the viewport's
+    // aspect ratio without changing the user's chosen zoom or target. Keep the
+    // horizontal field of view fixed so a model fitted across the wide stage
+    // stays fully framed when the inspector narrows it. Only the vertical FOV
+    // adapts to the new aspect.
+    if (this.horizontalFovDeg === null) {
+      this.horizontalFovDeg = horizontalFovFromVertical(this.camera.fov, aspect);
+    } else if (Math.abs(this.camera.aspect - aspect) > 1e-6) {
+      this.camera.fov = THREE.MathUtils.clamp(verticalFovFromHorizontal(this.horizontalFovDeg, aspect), 10, 85);
+    }
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.setSize(width, height, false);
-    this.camera.aspect = width / height;
+    this.camera.aspect = aspect;
     this.camera.updateProjectionMatrix();
     this.requestRender();
   };
