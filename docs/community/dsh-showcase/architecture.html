@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=1600, initial-scale=1" />
+<title>Tim 3D Studio — Chat 与 3D 造型台共用一份实时文档</title>
+<style>
+  :root {
+    --bg: #070b0f;
+    --panel: #0e141b;
+    --panel-2: #111a22;
+    --line: #26323d;
+    --line-2: #33414e;
+    --text: #e7eef5;
+    --muted: #8a98a6;
+    --dim: #5e6c7a;
+    --green: #a9e267;
+    --green-2: #d8f06a;
+    --orange: #ff8a5b;
+    --mono: ui-monospace, "SFMono-Regular", "Cascadia Code", Menlo, monospace;
+    --sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); }
+  body { font-family: var(--sans); color: var(--text); }
+  .canvas {
+    position: relative;
+    width: 1600px;
+    height: 1000px;
+    overflow: hidden;
+    padding: 54px 72px 40px;
+    background:
+      radial-gradient(900px 500px at 9% -8%, rgba(169,226,103,.16), transparent 64%),
+      radial-gradient(800px 500px at 106% 108%, rgba(255,138,91,.07), transparent 65%),
+      var(--bg);
+  }
+  .canvas::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      linear-gradient(rgba(255,255,255,.042) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.042) 1px, transparent 1px);
+    background-size: 48px 48px;
+    -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,.82) 0%, rgba(0,0,0,.25) 65%, transparent 92%);
+    mask-image: linear-gradient(to bottom, rgba(0,0,0,.82) 0%, rgba(0,0,0,.25) 65%, transparent 92%);
+  }
+  .content { position: relative; z-index: 1; }
+
+  .top { display: flex; align-items: flex-start; justify-content: space-between; }
+  .brand { display: flex; align-items: center; gap: 18px; }
+  .logo { width: 62px; height: 62px; display: grid; place-items: center; border-radius: 16px; background: rgba(169,226,103,.08); border: 1px solid rgba(169,226,103,.22); }
+  .logo svg { width: 48px; height: 48px; }
+  .product { font-size: 28px; font-weight: 760; letter-spacing: -.01em; line-height: 1.1; }
+  .eyebrow { margin-top: 7px; font-size: 11.5px; font-weight: 700; letter-spacing: .17em; color: var(--green); }
+  .top-right { display: flex; align-items: center; gap: 10px; padding-top: 7px; }
+  .dsh-pill { padding: 8px 13px; border: 1px solid rgba(169,226,103,.24); border-radius: 999px; color: #cfe7af; background: rgba(169,226,103,.07); font-size: 13px; letter-spacing: .02em; }
+  .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 4px rgba(169,226,103,.13); }
+
+  .headline { margin-top: 33px; }
+  h1 { margin: 0; font-size: 49px; line-height: 1.16; letter-spacing: -.025em; font-weight: 760; }
+  h1 .accent { color: var(--green); }
+  .sub { margin: 17px 0 0; color: var(--muted); font-size: 20px; line-height: 1.55; letter-spacing: .005em; }
+
+  .flow { margin-top: 39px; display: flex; align-items: center; justify-content: space-between; }
+  .client { width: 420px; height: 356px; border: 1px solid var(--line); border-radius: 24px; background: linear-gradient(180deg, rgba(17,26,34,.96), rgba(12,18,24,.96)); padding: 22px 22px 18px; box-shadow: 0 18px 50px rgba(0,0,0,.18); }
+  .card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+  .card-icon { width: 22px; height: 22px; color: var(--green); }
+  .card-kicker { font-size: 10.5px; color: var(--dim); letter-spacing: .16em; font-weight: 700; text-transform: uppercase; }
+  .card-title { font-size: 20px; font-weight: 700; margin-top: 2px; }
+
+  .bubble { margin: 0 0 14px; padding: 12px 15px; border-radius: 13px 13px 13px 4px; border: 1px solid #2a3642; background: #151f29; color: #dce6ef; font-size: 16px; line-height: 1.5; }
+  .tool { display: flex; align-items: center; gap: 10px; padding: 10px 11px; border-radius: 11px; background: rgba(255,255,255,.028); border: 1px solid rgba(255,255,255,.055); margin-top: 8px; }
+  .check { flex: 0 0 auto; width: 21px; height: 21px; border-radius: 50%; display: grid; place-items: center; background: rgba(169,226,103,.15); color: var(--green); font-size: 12px; font-weight: 800; }
+  .tool code { font-family: var(--mono); font-size: 12.5px; color: #cfe7af; }
+  .tool .arrow { color: var(--dim); }
+  .tool .target { font-family: var(--mono); font-size: 12.5px; color: #d8e1ea; }
+  .tool .tag { margin-left: auto; color: var(--dim); font-size: 10.5px; text-align: right; }
+  .card-foot { margin-top: 14px; display: flex; align-items: center; justify-content: space-between; color: var(--dim); font-size: 12px; }
+  .card-foot strong { color: #b8c4cf; font-weight: 650; }
+
+  .connector { width: 80px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .conn-label { font-family: var(--mono); font-size: 11px; color: #718190; white-space: nowrap; }
+  .connector svg { width: 74px; height: 18px; overflow: visible; }
+  .connector path, .connector line { stroke: #526271; stroke-width: 1.4; fill: none; }
+  .connector .head { fill: #6d7f8e; stroke: none; }
+
+  .service { width: 386px; height: 410px; border-radius: 28px; border: 1px solid rgba(169,226,103,.33); background:
+      radial-gradient(340px 180px at 50% -8%, rgba(169,226,103,.18), transparent 70%),
+      linear-gradient(180deg, #131e27, #0b1218);
+    padding: 25px 27px 22px; box-shadow: 0 0 0 1px rgba(169,226,103,.05) inset, 0 25px 80px rgba(0,0,0,.38), 0 0 70px rgba(169,226,103,.06);
+  }
+  .service .card-kicker { color: var(--green); }
+  .service h2 { margin: 5px 0 0; font-family: var(--mono); font-size: 30px; letter-spacing: -.04em; color: #f1f6fb; }
+  .service .service-sub { margin-top: 7px; color: var(--muted); font-size: 13px; }
+  .service-rule { height: 1px; background: linear-gradient(90deg, rgba(169,226,103,.28), rgba(255,255,255,.06) 70%, transparent); margin: 21px 0 17px; }
+  .share-row { display: flex; align-items: center; gap: 11px; padding: 11px 0; border-bottom: 1px solid rgba(255,255,255,.055); color: #dbe5ee; font-size: 16px; }
+  .share-row:last-of-type { border-bottom: 0; }
+  .share-icon { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; background: rgba(169,226,103,.09); color: var(--green); flex: 0 0 auto; }
+  .share-icon svg { width: 15px; height: 15px; }
+  .clients { margin-top: 12px; padding-top: 13px; border-top: 1px dashed rgba(255,255,255,.1); color: #91a0ae; font-family: var(--mono); font-size: 11.5px; display: flex; justify-content: space-between; }
+  .clients span { white-space: nowrap; }
+
+  .studio-preview { margin-top: 2px; height: 208px; border: 1px solid #2a3743; border-radius: 13px; overflow: hidden; background: #0b1117; position: relative; }
+  .studio-preview img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 45%; display: block; }
+  .preview-tag { position: absolute; left: 11px; bottom: 10px; padding: 6px 9px; border-radius: 7px; background: rgba(7,11,15,.8); border: 1px solid rgba(255,255,255,.1); color: #dce7b8; font-size: 11px; backdrop-filter: blur(6px); }
+  .studio-meta { margin-top: 10px; color: var(--muted); font-size: 12.5px; display: flex; gap: 9px; align-items: center; }
+  .studio-meta .dot { width: 4px; height: 4px; background: #617180; border-radius: 50%; }
+
+  .kernels { margin-top: 27px; display: flex; align-items: center; justify-content: center; gap: 12px; }
+  .k-label { color: var(--dim); font-size: 12px; margin-right: 3px; }
+  .pill { padding: 9px 15px; border-radius: 999px; border: 1px solid var(--line-2); background: rgba(255,255,255,.025); font-size: 14px; color: #cfdae4; }
+  .pill .pdot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--green); margin-right: 8px; vertical-align: 1px; }
+
+  .footer { position: absolute; left: 72px; right: 72px; bottom: 37px; display: flex; align-items: center; justify-content: space-between; color: #596978; font-size: 12.5px; letter-spacing: .01em; }
+  .footer .repo { font-family: var(--mono); color: #8395a4; }
+  .footer .right { color: #5a6a78; }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <div class="content">
+    <div class="top">
+      <div class="brand">
+        <div class="logo">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs><linearGradient id="tim3d-surface" x1="9" y1="12" x2="27" y2="25" gradientUnits="userSpaceOnUse"><stop stop-color="#D8F06A"/><stop offset=".62" stop-color="#A8C93E"/><stop offset="1" stop-color="#7CA11F"/></linearGradient></defs>
+            <path d="M8.4 14.2C12.8 10.9 20.4 9.4 27.3 10.2C28.6 13.7 28.8 17.2 28 20.5C23.1 23.7 16.4 25.5 10.3 24.7C8.3 21.5 7.9 17.6 8.4 14.2Z" fill="url(#tim3d-surface)"/>
+            <path d="M10.3 24.7C16.4 25.5 23.1 23.7 28 20.5L27.2 22.7C22.2 25.8 15.7 27.3 10.3 26.4C9.9 25.9 9.9 25.3 10.3 24.7Z" fill="#486513"/>
+            <path d="M10.4 16.1C14.8 17.3 20.4 16.1 25.2 13.3M9.8 20C14.7 21.6 21.2 20.2 26.7 16.9M14.4 12.1C14.9 15.9 15.5 20.2 16.4 24.4M21.3 10.9C21.5 14.8 21.6 18.6 21.5 22.3" stroke="#43620E" stroke-opacity=".32" stroke-width=".8" stroke-linecap="round"/>
+            <path d="M8.1 12.3L28.6 9.4L29.8 21.8L10 26.3Z" stroke="#66862B" stroke-opacity=".72" stroke-width=".8" stroke-linejoin="round"/>
+            <circle cx="8.1" cy="12.3" r="1.35" fill="#F4FBE0" stroke="#2E4510" stroke-width=".8"/>
+            <circle cx="28.6" cy="9.4" r="1.35" fill="#F4FBE0" stroke="#2E4510" stroke-width=".8"/>
+            <circle cx="10" cy="26.3" r="1.35" fill="#F4FBE0" stroke="#2E4510" stroke-width=".8"/>
+            <circle cx="29.8" cy="21.8" r="1.5" fill="#FF8A5B" stroke="#542815" stroke-width=".8"/>
+          </svg>
+        </div>
+        <div>
+          <div class="product">Tim 3D Studio</div>
+          <div class="eyebrow">DEEPSEEK HARNESS PLUGIN</div>
+        </div>
+      </div>
+      <div class="top-right">
+        <span class="live-dot"></span>
+        <span class="dsh-pill">DSH · Web profile</span>
+      </div>
+    </div>
+
+    <div class="headline">
+      <h1>Chat 与 <span class="accent">3D 造型台</span>，<br />共用同一份实时文档</h1>
+      <p class="sub">Agent 的一次工具调用，与你在视口里的一次拖拽，落在同一份文档、同一个修订上。</p>
+    </div>
+
+    <div class="flow">
+      <div class="client">
+        <div class="card-head">
+          <svg class="card-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M5 6.8c0-1 .8-1.8 1.8-1.8h10.4c1 0 1.8.8 1.8 1.8v7.4c0 1-.8 1.8-1.8 1.8h-6.1l-3.8 2.7v-2.7H6.8C5.8 16 5 15.2 5 14.2V6.8Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8.5 9.1h7M8.5 12.1h4.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          <div><div class="card-kicker">Chat</div><div class="card-title">Agent / 对话</div></div>
+        </div>
+        <div class="bubble">做一片停在 Sculta 底座上的叶形薄壳。</div>
+        <div class="tool"><span class="check">✓</span><code>tim3d_nurbs</code><span class="arrow">→</span><span class="target">leaf_surface</span><span class="tag">精确 NURBS</span></div>
+        <div class="tool"><span class="check">✓</span><code>tim3d_solid</code><span class="arrow">→</span><span class="target">base</span><span class="tag">水密实体</span></div>
+        <div class="tool"><span class="check">✓</span><code>tim3d_studio</code><span class="arrow">→</span><span class="target">inspect()</span><span class="tag">实时文档</span></div>
+        <div class="card-foot"><span><strong>6</strong> 个 <code>tim3d_*</code> 工具</span><span>skill · 参考文档</span></div>
+      </div>
+
+      <div class="connector" aria-hidden="true">
+        <span class="conn-label">tim3d_*</span>
+        <svg viewBox="0 0 74 18" xmlns="http://www.w3.org/2000/svg"><line x1="3" y1="9" x2="71" y2="9"/><path class="head" d="M3 9l9-4v8L3 9Zm68 0l-9-4v8l9-4Z"/></svg>
+      </div>
+
+      <div class="service">
+        <div class="card-kicker">SHARED SERVICE</div>
+        <h2>StudioService</h2>
+        <div class="service-sub">所有客户端只认这一份状态</div>
+        <div class="service-rule"></div>
+        <div class="share-row"><span class="share-icon"><svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M6.5 4.5h7.6l3.4 3.4v11.6h-11V4.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M14 4.5v4h4" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 12.5h6M9 15.8h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>同一份实时文档</div>
+        <div class="share-row"><span class="share-icon"><svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="7.2" stroke="currentColor" stroke-width="1.6"/><path d="M12 8v4.5l3 1.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>同一条修订记录</div>
+        <div class="share-row"><span class="share-icon"><svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M8 7.2H5.8v9.6H8M16 7.2h2.2v9.6H16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M12 8.2v7.6m-3-3.8h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>同一条撤销历史</div>
+        <div class="clients"><span>CLI</span><span>MCP bridge</span><span>JSON on disk</span></div>
+      </div>
+
+      <div class="connector" aria-hidden="true">
+        <span class="conn-label">/tim3d/*</span>
+        <svg viewBox="0 0 74 18" xmlns="http://www.w3.org/2000/svg"><line x1="3" y1="9" x2="71" y2="9"/><path class="head" d="M3 9l9-4v8L3 9Zm68 0l-9-4v8l9-4Z"/></svg>
+      </div>
+
+      <div class="client">
+        <div class="card-head">
+          <svg class="card-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M4.5 7.2 12 3.7l7.5 3.5v9.6L12 20.3l-7.5-3.5V7.2Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M4.8 7.4 12 11l7.2-3.6M12 11v9" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+          <div><div class="card-kicker">3D Studio</div><div class="card-title">你 / 视口</div></div>
+        </div>
+        <div class="studio-preview">
+          <img src="../../screenshots/hero-vessel-dark.png" alt="Tim 3D Studio 中的 Tidal Vessel 实时场景" />
+          <span class="preview-tag">同一份文档 · 实时更新</span>
+        </div>
+        <div class="studio-meta">拖拽控制点 <span class="dot"></span> 检查器 <span class="dot"></span> 共享历史</div>
+      </div>
+    </div>
+
+    <div class="kernels">
+      <span class="k-label">三种几何来源</span>
+      <span class="pill"><span class="pdot"></span>精确 NURBS</span>
+      <span class="pill"><span class="pdot"></span>语义 SubD</span>
+      <span class="pill"><span class="pdot"></span>Sculta 水密实体</span>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span class="repo">github.com/hongxin/tim-3d-studio</span>
+    <span class="right">GPL-3.0-or-later · built on Sculta</span>
+  </div>
+</div>
+</body>
+</html>

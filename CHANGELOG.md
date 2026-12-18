@@ -2,6 +2,18 @@
 
 All notable changes to Tim 3D Studio are documented here.
 
+## [0.1.1] - 2026-12-18
+
+Documentation release.
+
+- Restructured README.md and README.zh-CN.md around the live DeepSeek Harness
+  workflow: quickstart first, at-a-glance facts, a geometry chooser, a
+  Sculta comparison and a goal-based documentation table.
+- Added a shared-service architecture diagram and a community showcase pack
+  for the DSH "Show Your Plugins!" discussion.
+- Documented the WebGL viewport depth-buffer limit for coincident surfaces.
+- No runtime or geometry code changes.
+
 ## [0.1.0] - 2026-12-18
 
 First public release.
