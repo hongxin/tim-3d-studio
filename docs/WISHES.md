@@ -2,6 +2,8 @@
 
 *A growing gallery of 3D wishes — and the field report that taught us to wish better.*
 
+[English](WISHES.md) | [简体中文](WISHES.zh.md)
+
 **Wish mode** is Tim 3D Studio's quick start: one plain-language wish becomes a validated 3D model, a clean 3/4 render and a GLB. No 3D software, no dimension checklist, no follow-up questions. The agent reads the live document, chooses the kernel, builds and checks the object, renders it and exports it; it ends with a short report and the file paths.
 
 Start with the [gallery](#wish-gallery), use the [five rules](#five-rules-for-a-better-wish), and [try a wish](#try-it). The [Tidal Vessel case study](#case-study-the-tidal-vessel) and the [field report](#field-report-six-wishes-and-one-reference) are the evidence.
@@ -97,7 +99,7 @@ Every card is a wish you can copy. All but the Tidal Vessel are one-shot wish re
   </tr>
 </table>
 
-> *Note on the images and prompts: the object renders on this page were generated from the original Chinese wish prompts; the English prompts on this page are idiomatic translations of those wishes. The images were not regenerated for this edition.*
+> *Note on the images and prompts: the object renders on this page were generated from the original Chinese wish prompts; the English prompts on this page are idiomatic translations of those wishes. The exact Chinese originals are in the [Chinese edition](WISHES.zh.md). The images were not regenerated for this edition.*
 
 ## Five rules for a better wish
 

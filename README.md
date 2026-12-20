@@ -123,7 +123,7 @@ Tim 3D Studio is a native [DeepSeek Harness](https://github.com/deepseek-ai/deep
 
 > *Note on the images: the gallery renders were generated from the original Chinese wish prompts; the English prompts above are idiomatic translations of those wishes. The images were not regenerated for this edition.*
 
-The full field report — six wish-mode objects, every check and every file — is in **[Wish it. Hold it. →](docs/WISHES.md)**.
+The full field report — six wish-mode objects, every check and every file — is in **[Wish it. Hold it. →](docs/WISHES.md)** (also in [简体中文](docs/WISHES.zh.md)).
 
 ## Quick start
 
