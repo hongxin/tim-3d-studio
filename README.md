@@ -32,11 +32,36 @@ Tim 3D Studio is a native [DeepSeek Harness](https://github.com/deepseek-ai/deep
 
 ## Wish it
 
-<p align="center">
-  <img src="docs/screenshots/wishes/tidal-vessel.png" alt="Tidal Vessel: an exact NURBS white vase on an ink plinth with a brass ring" width="72%" />
-</p>
+**One sentence in, one validated object out.** No 3D background needed. Copy one of these sentences into Chat — the agent chooses the kernel, builds, checks, renders and exports. The first three are one-shot wish results; the Tidal Vessel is the silhouette-first reference.
 
-**One sentence in, one validated object out.** Wish mode is the plugin's one-shot quick start: it chooses the kernel, builds, checks, renders and exports. Six wish-mode objects and the Tidal Vessel reference — a die, a Rubik's cube, a mug, a LEGO brick, the Tidal Vessel, a toy dinosaur and an M8 bolt — are in **[Wish it. Hold it. →](docs/WISHES.md)**.
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/wishes/lego-2x4.png" alt="LEGO 2×4 brick" width="100%" />
+      <br /><strong>“帮我拼一个 LEGO 2×4 积木，尽量逼真，单位 mm。”</strong>
+      <br /><sub>one wish → a 31.8 mm LEGO 2×4 brick</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/wishes/mochi-dino.png" alt="Mochi baby dino" width="100%" />
+      <br /><strong>“帮我捏一只圆润的小恐龙玩具，哑光塑料，单位 mm。”</strong>
+      <br /><sub>one wish → a palm-sized matte toy</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/wishes/m8-bolt.png" alt="M8×30 hex bolt" width="100%" />
+      <br /><strong>“帮我做一个 M8×30 的不锈钢六角螺栓，带螺纹，单位 mm。”</strong>
+      <br /><sub>one wish → a threaded M8×30 bolt</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/wishes/tidal-vessel.png" alt="Tidal Vessel" width="100%" />
+      <br /><strong>“帮我做一只《潮汐瓶》——瓶身轮廓用 Tidal Vessel 的剪影，白瓷釉面，墨色底座和铜环，单位 mm。”</strong>
+      <br /><sub>the silhouette-first reference vase</sub>
+    </td>
+  </tr>
+</table>
+
+The full field report — six wish-mode objects, every check and every file — is in **[Wish it. Hold it. →](docs/WISHES.md)**.
 
 ## Quick start
 

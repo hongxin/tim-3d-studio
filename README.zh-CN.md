@@ -32,11 +32,36 @@ Tim 3D Studio 是原生 [DeepSeek Harness](https://github.com/deepseek-ai/deepse
 
 ## 许愿模式
 
-<p align="center">
-  <img src="docs/screenshots/wishes/tidal-vessel.png" alt="潮汐瓶：精确 NURBS 白瓷瓶身、墨色底座与铜环" width="72%" />
-</p>
+**一句话进去，一个校验过的模型出来。** 不需要 3D 基础。把下面任一句粘进对话，Agent 自己选内核、建模、校验、渲染并导出。前三件是一次许愿的实测结果；Tidal Vessel 是轮廓线参考。
 
-**一句话进去，一个校验过的模型出来。** 许愿模式是这个插件的一次性 quick start：自动选择内核、建模、校验、渲染并导出。六次许愿的成品与潮汐瓶参考研究——骰子、魔方、马克杯、LEGO 积木、潮汐瓶、小恐龙和 M8 螺栓——都在 **[许愿模式：七次许愿的实测 →](docs/WISHES.md)** 里。
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/wishes/lego-2x4.png" alt="LEGO 2×4 积木" width="100%" />
+      <br /><strong>“帮我拼一个 LEGO 2×4 积木，尽量逼真，单位 mm。”</strong>
+      <br /><sub>一次许愿 → 一座 31.8 mm 的 LEGO 2×4 积木</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/wishes/mochi-dino.png" alt="麻薯小恐龙" width="100%" />
+      <br /><strong>“帮我捏一只圆润的小恐龙玩具，哑光塑料，单位 mm。”</strong>
+      <br /><sub>一次许愿 → 一只掌心大的哑光小玩具</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/wishes/m8-bolt.png" alt="M8×30 六角螺栓" width="100%" />
+      <br /><strong>“帮我做一个 M8×30 的不锈钢六角螺栓，带螺纹，单位 mm。”</strong>
+      <br /><sub>一次许愿 → 一根带螺纹的 M8×30 螺栓</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/wishes/tidal-vessel.png" alt="潮汐瓶" width="100%" />
+      <br /><strong>“帮我做一只《潮汐瓶》——瓶身轮廓用 Tidal Vessel 的剪影，白瓷釉面，墨色底座和铜环，单位 mm。”</strong>
+      <br /><sub>轮廓线优先的参考花瓶</sub>
+    </td>
+  </tr>
+</table>
+
+完整实测——六个许愿对象、每次校验和每个文件——在 **[许愿模式：七次许愿的实测 →](docs/WISHES.md)** 里。
 
 <a id="quick-start"></a>
 

@@ -2,7 +2,36 @@
 
 *Six short wishes. Seven objects. One silhouette-first reference.*
 
-![Tidal Vessel](screenshots/wishes/tidal-vessel.png)
+## Wish gallery
+
+Four to start — no 3D software, no dimensions, no follow-up: copy one of these sentences into Chat; the agent chooses the kernel, builds the object, checks it and exports it. The first three are one-shot wish results; the Tidal Vessel is the silhouette-first reference. **This gallery grows** — more wishes will be added.
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="screenshots/wishes/lego-2x4.png" alt="LEGO 2×4 brick" width="100%" />
+      <br /><strong>“帮我拼一个 LEGO 2×4 积木，尽量逼真，单位 mm。”</strong>
+      <br /><sub>one wish → a 31.8 mm LEGO 2×4 brick</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="screenshots/wishes/mochi-dino.png" alt="Mochi baby dino" width="100%" />
+      <br /><strong>“帮我捏一只圆润的小恐龙玩具，哑光塑料，单位 mm。”</strong>
+      <br /><sub>one wish → a palm-sized matte toy</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="screenshots/wishes/m8-bolt.png" alt="M8×30 hex bolt" width="100%" />
+      <br /><strong>“帮我做一个 M8×30 的不锈钢六角螺栓，带螺纹，单位 mm。”</strong>
+      <br /><sub>one wish → a threaded M8×30 bolt</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="screenshots/wishes/tidal-vessel.png" alt="Tidal Vessel" width="100%" />
+      <br /><strong>“帮我做一只《潮汐瓶》——瓶身轮廓用 Tidal Vessel 的剪影，白瓷釉面，墨色底座和铜环，单位 mm。”</strong>
+      <br /><sub>the silhouette-first reference vase</sub>
+    </td>
+  </tr>
+</table>
 
 **Wish mode** is Tim 3D Studio's one-sentence quick start. You write a plain-language wish — no dimensions checklist, no follow-up questions — and the agent reads the live document, chooses the kernel, builds the object, checks it, renders it and exports it. The point is not that it can make a cube. The point is that a sentence can become a *finished* object: a watertight solid, a clean 3/4 render and a GLB.
 
