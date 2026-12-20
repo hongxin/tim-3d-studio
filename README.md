@@ -32,7 +32,7 @@ Tim 3D Studio is a native [DeepSeek Harness](https://github.com/deepseek-ai/deep
 
 ## Wish it
 
-**One sentence in, one validated object out.** No 3D background needed. Copy one of these sentences into Chat — the agent chooses the kernel, builds, checks, renders and exports. The first three are one-shot wish results; the Tidal Vessel is the silhouette-first reference.
+**One sentence in, one validated object out.** No 3D background needed. Copy one of these sentences into Chat — the agent chooses the kernel, builds, checks, renders and exports. Five are one-shot wish results; the Tidal Vessel is the silhouette-first reference.
 
 <table>
   <tr>
@@ -45,6 +45,18 @@ Tim 3D Studio is a native [DeepSeek Harness](https://github.com/deepseek-ai/deep
       <img src="docs/screenshots/wishes/mochi-dino.png" alt="Mochi baby dino" width="100%" />
       <br /><strong>“帮我捏一只圆润的小恐龙玩具，哑光塑料，单位 mm。”</strong>
       <br /><sub>one wish → a palm-sized matte toy</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/wishes/teddy-bear.png" alt="Cream plush teddy bear" width="100%" />
+      <br /><strong>“帮我做一只奶油色泰迪熊玩偶：坐姿，圆耳朵、圆肚皮、短手短脚，短毛绒质感，深棕色鼻子和眼睛，像真实毛绒玩具，单位 mm。”</strong>
+      <br /><sub>one wish → a sitting cream teddy bear</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/wishes/cream-bunny.png" alt="Cream plush bunny" width="100%" />
+      <br /><strong>“帮我做一只奶油白小兔玩偶：坐姿，长耳朵、圆肚皮、短手短脚，短毛绒质感，粉色鼻子，像真实毛绒玩具，单位 mm。”</strong>
+      <br /><sub>one wish → a long-eared cream bunny</sub>
     </td>
   </tr>
   <tr>

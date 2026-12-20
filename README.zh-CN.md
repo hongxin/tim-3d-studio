@@ -32,7 +32,7 @@ Tim 3D Studio 是原生 [DeepSeek Harness](https://github.com/deepseek-ai/deepse
 
 ## 许愿模式
 
-**一句话进去，一个校验过的模型出来。** 不需要 3D 基础。把下面任一句粘进对话，Agent 自己选内核、建模、校验、渲染并导出。前三件是一次许愿的实测结果；Tidal Vessel 是轮廓线参考。
+**一句话进去，一个校验过的模型出来。** 不需要 3D 基础。把下面任一句粘进对话，Agent 自己选内核、建模、校验、渲染并导出。五件是一次许愿的实测结果；Tidal Vessel 是轮廓线参考。
 
 <table>
   <tr>
@@ -45,6 +45,18 @@ Tim 3D Studio 是原生 [DeepSeek Harness](https://github.com/deepseek-ai/deepse
       <img src="docs/screenshots/wishes/mochi-dino.png" alt="麻薯小恐龙" width="100%" />
       <br /><strong>“帮我捏一只圆润的小恐龙玩具，哑光塑料，单位 mm。”</strong>
       <br /><sub>一次许愿 → 一只掌心大的哑光小玩具</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/wishes/teddy-bear.png" alt="奶油色泰迪熊玩偶" width="100%" />
+      <br /><strong>“帮我做一只奶油色泰迪熊玩偶：坐姿，圆耳朵、圆肚皮、短手短脚，短毛绒质感，深棕色鼻子和眼睛，像真实毛绒玩具，单位 mm。”</strong>
+      <br /><sub>一次许愿 → 一只坐着的奶油色泰迪熊</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/wishes/cream-bunny.png" alt="奶油白小兔玩偶" width="100%" />
+      <br /><strong>“帮我做一只奶油白小兔玩偶：坐姿，长耳朵、圆肚皮、短手短脚，短毛绒质感，粉色鼻子，像真实毛绒玩具，单位 mm。”</strong>
+      <br /><sub>一次许愿 → 一只长耳朵的奶油白小兔</sub>
     </td>
   </tr>
   <tr>
