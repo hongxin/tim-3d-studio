@@ -32,7 +32,7 @@ Tim 3D Studio 是原生 [DeepSeek Harness](https://github.com/deepseek-ai/deepse
 
 ## 许愿模式
 
-**一句话进去，一个校验过的模型出来。** 不需要 3D 基础。把下面任一句粘进对话，Agent 自己选内核、建模、校验、渲染并导出。五件是一次许愿的实测结果；Tidal Vessel 是轮廓线参考。
+**一句话进去，一个校验过的模型出来。** 不需要 3D 基础。把下面任一句粘进对话，Agent 自己选内核、建模、校验、渲染并导出。除 Tidal Vessel 外都是一次许愿的实测结果；Tidal Vessel 是轮廓线参考。
 
 <table>
   <tr>
@@ -57,6 +57,30 @@ Tim 3D Studio 是原生 [DeepSeek Harness](https://github.com/deepseek-ai/deepse
       <img src="docs/screenshots/wishes/cream-bunny.png" alt="奶油白小兔玩偶" width="100%" />
       <br /><strong>“帮我做一只奶油白小兔玩偶：坐姿，长耳朵、圆肚皮、短手短脚，短毛绒质感，粉色鼻子，像真实毛绒玩具，单位 mm。”</strong>
       <br /><sub>一次许愿 → 一只长耳朵的奶油白小兔</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/wishes/temple-of-heaven.png" alt="天坛祈年殿" width="100%" />
+      <br /><strong>“帮我做一件北京天坛祈年殿（Temple of Heaven, Beijing）的桌面建筑摆件：三重圆檐攒尖顶，蓝琉璃瓦，鎏金宝顶，朱红柱身，汉白玉三层台基；只要建筑本体和底座，不需要周围景观；整体放在一块薄的墨色石质底座上，最长边约 200 mm；优先把轮廓和比例做对，细部可以简化，一眼认得出即可；单位 mm。”</strong>
+      <br /><sub>一次许愿 → 一件约 20 cm 宽的祈年殿建筑摆件</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/wishes/taj-mahal.png" alt="泰姬陵" width="100%" />
+      <br /><strong>“帮我做一件印度泰姬陵（Taj Mahal, Agra）的桌面建筑摆件：白色大理石，中央洋葱形穹顶，四角四座宣礼塔，正面中轴大拱门与白色台基；只要建筑本体和底座，不需要水池和周围景观；整体放在一块薄的墨色石质底座上，最长边约 200 mm；优先把轮廓和比例做对，细部可以简化，一眼认得出即可；单位 mm。”</strong>
+      <br /><sub>一次许愿 → 一件约 20 cm 宽的泰姬陵建筑摆件</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/wishes/colosseum.png" alt="罗马斗兽场" width="100%" />
+      <br /><strong>“帮我做一件意大利罗马斗兽场（Colosseum, Rome）的桌面建筑摆件：椭圆平面，外圈下层三层连续拱券，加顶层实墙，一侧上沿残缺，米白色洞石；只要建筑本体和底座，不需要周围景观；整体放在一块薄的墨色石质底座上，最长边约 200 mm；优先把轮廓和比例做对，细部可以简化，一眼认得出即可；单位 mm。”</strong>
+      <br /><sub>一次许愿 → 一件约 20 cm 宽的斗兽场建筑摆件</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/wishes/sydney-opera-house.png" alt="悉尼歌剧院" width="100%" />
+      <br /><strong>“帮我做一件澳大利亚悉尼歌剧院（Sydney Opera House）的桌面建筑摆件：三组白色贝壳屋顶叠在基座上，壳片大小和朝向有节奏变化，像从海港扬起的白帆；基座和玻璃幕墙可以简化；只要建筑本体和底座，不需要海港和周围景观；整体放在一块薄的墨色石质底座上，最长边约 200 mm；优先把轮廓和比例做对，一眼认得出即可；单位 mm。”</strong>
+      <br /><sub>一次许愿 → 一件约 20 cm 宽的悉尼歌剧院建筑摆件</sub>
     </td>
   </tr>
   <tr>

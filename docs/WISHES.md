@@ -4,7 +4,7 @@
 
 ## Wish gallery
 
-Six to start — no 3D software, no dimensions, no follow-up: copy one of these sentences into Chat; the agent chooses the kernel, builds the object, checks it and exports it. Five are one-shot wish results; the Tidal Vessel is the silhouette-first reference. **This gallery grows** — more wishes will be added.
+Ten to start — no 3D software, no dimensions, no follow-up: copy one of these sentences into Chat; the agent chooses the kernel, builds the object, checks it and exports it. All but the Tidal Vessel are one-shot wish results; the Tidal Vessel is the silhouette-first reference. **This gallery grows** — more wishes will be added.
 
 <table>
   <tr>
@@ -29,6 +29,30 @@ Six to start — no 3D software, no dimensions, no follow-up: copy one of these 
       <img src="screenshots/wishes/cream-bunny.png" alt="Cream plush bunny" width="100%" />
       <br /><strong>“帮我做一只奶油白小兔玩偶：坐姿，长耳朵、圆肚皮、短手短脚，短毛绒质感，粉色鼻子，像真实毛绒玩具，单位 mm。”</strong>
       <br /><sub>one wish → a long-eared cream bunny</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="screenshots/wishes/temple-of-heaven.png" alt="Temple of Heaven, Beijing" width="100%" />
+      <br /><strong>“帮我做一件北京天坛祈年殿（Temple of Heaven, Beijing）的桌面建筑摆件：三重圆檐攒尖顶，蓝琉璃瓦，鎏金宝顶，朱红柱身，汉白玉三层台基；只要建筑本体和底座，不需要周围景观；整体放在一块薄的墨色石质底座上，最长边约 200 mm；优先把轮廓和比例做对，细部可以简化，一眼认得出即可；单位 mm。”</strong>
+      <br /><sub>one wish → a ~20 cm-wide Temple of Heaven architectural model</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="screenshots/wishes/taj-mahal.png" alt="Taj Mahal" width="100%" />
+      <br /><strong>“帮我做一件印度泰姬陵（Taj Mahal, Agra）的桌面建筑摆件：白色大理石，中央洋葱形穹顶，四角四座宣礼塔，正面中轴大拱门与白色台基；只要建筑本体和底座，不需要水池和周围景观；整体放在一块薄的墨色石质底座上，最长边约 200 mm；优先把轮廓和比例做对，细部可以简化，一眼认得出即可；单位 mm。”</strong>
+      <br /><sub>one wish → a ~20 cm-wide Taj Mahal architectural model</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="screenshots/wishes/colosseum.png" alt="Colosseum" width="100%" />
+      <br /><strong>“帮我做一件意大利罗马斗兽场（Colosseum, Rome）的桌面建筑摆件：椭圆平面，外圈下层三层连续拱券，加顶层实墙，一侧上沿残缺，米白色洞石；只要建筑本体和底座，不需要周围景观；整体放在一块薄的墨色石质底座上，最长边约 200 mm；优先把轮廓和比例做对，细部可以简化，一眼认得出即可；单位 mm。”</strong>
+      <br /><sub>one wish → a ~20 cm-wide Colosseum architectural model</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="screenshots/wishes/sydney-opera-house.png" alt="Sydney Opera House" width="100%" />
+      <br /><strong>“帮我做一件澳大利亚悉尼歌剧院（Sydney Opera House）的桌面建筑摆件：三组白色贝壳屋顶叠在基座上，壳片大小和朝向有节奏变化，像从海港扬起的白帆；基座和玻璃幕墙可以简化；只要建筑本体和底座，不需要海港和周围景观；整体放在一块薄的墨色石质底座上，最长边约 200 mm；优先把轮廓和比例做对，一眼认得出即可；单位 mm。”</strong>
+      <br /><sub>one wish → a ~20 cm-wide Sydney Opera House architectural model</sub>
     </td>
   </tr>
   <tr>
