@@ -10,88 +10,90 @@ Fourteen to start — no 3D software, no dimensions, no follow-up: copy one of t
   <tr>
     <td align="center" width="50%">
       <img src="screenshots/wishes/lego-2x4.png" alt="LEGO 2×4 brick" width="100%" />
-      <br /><strong>“帮我拼一个 LEGO 2×4 积木，尽量逼真，单位 mm。”</strong>
+      <br /><strong>“Build me a LEGO 2×4 brick, as realistic as possible. Use mm for all dimensions.”</strong>
       <br /><sub>one wish → a 31.8 mm LEGO 2×4 brick</sub>
     </td>
     <td align="center" width="50%">
       <img src="screenshots/wishes/mochi-dino.png" alt="Mochi baby dino" width="100%" />
-      <br /><strong>“帮我捏一只圆润的小恐龙玩具，哑光塑料，单位 mm。”</strong>
+      <br /><strong>“Sculpt me a chubby little toy dinosaur in matte plastic. Use mm for all dimensions.”</strong>
       <br /><sub>one wish → a palm-sized matte toy</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="50%">
       <img src="screenshots/wishes/teddy-bear.png" alt="Cream plush teddy bear" width="100%" />
-      <br /><strong>“帮我做一只奶油色泰迪熊玩偶：坐姿，圆耳朵、圆肚皮、短手短脚，短毛绒质感，深棕色鼻子和眼睛，像真实毛绒玩具，单位 mm。”</strong>
+      <br /><strong>“Make me a cream-colored plush teddy bear in a sitting pose, with round ears, a round belly, short arms and legs, a short-pile plush finish, and a dark brown nose and eyes, like a real plush toy. Use mm for all dimensions.”</strong>
       <br /><sub>one wish → a sitting cream teddy bear</sub>
     </td>
     <td align="center" width="50%">
       <img src="screenshots/wishes/cream-bunny.png" alt="Cream plush bunny" width="100%" />
-      <br /><strong>“帮我做一只奶油白小兔玩偶：坐姿，长耳朵、圆肚皮、短手短脚，短毛绒质感，粉色鼻子，像真实毛绒玩具，单位 mm。”</strong>
+      <br /><strong>“Make me a cream-white plush bunny in a sitting pose, with long ears, a round belly, short arms and legs, a short-pile plush finish, and a pink nose, like a real plush toy. Use mm for all dimensions.”</strong>
       <br /><sub>one wish → a long-eared cream bunny</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="50%">
       <img src="screenshots/wishes/temple-of-heaven.png" alt="Temple of Heaven, Beijing" width="100%" />
-      <br /><strong>“帮我做一件北京天坛祈年殿（Temple of Heaven, Beijing）的桌面建筑摆件：三重圆檐攒尖顶，蓝琉璃瓦，鎏金宝顶，朱红柱身，汉白玉三层台基；只要建筑本体和底座，不需要周围景观；整体放在一块薄的墨色石质底座上，最长边约 200 mm；优先把轮廓和比例做对，细部可以简化，一眼认得出即可；单位 mm。”</strong>
+      <br /><strong>“Make me a tabletop architectural model of the Hall of Prayer for Good Harvests at the Temple of Heaven in Beijing: a triple-eaved circular roof in blue glazed tiles, a gilded finial, vermilion columns, and a three-tier white marble terrace. Just the building and its base; no surrounding landscape. Set it on a thin ink-black stone base, about 200 mm along its longest side. Get the silhouette and proportions right first; the details can be simplified—it only needs to be recognizable at a glance. Use mm for all dimensions.”</strong>
       <br /><sub>one wish → a ~20 cm-wide Temple of Heaven architectural model</sub>
     </td>
     <td align="center" width="50%">
       <img src="screenshots/wishes/taj-mahal.png" alt="Taj Mahal" width="100%" />
-      <br /><strong>“帮我做一件印度泰姬陵（Taj Mahal, Agra）的桌面建筑摆件：白色大理石，中央洋葱形穹顶，四角四座宣礼塔，正面中轴大拱门与白色台基；只要建筑本体和底座，不需要水池和周围景观；整体放在一块薄的墨色石质底座上，最长边约 200 mm；优先把轮廓和比例做对，细部可以简化，一眼认得出即可；单位 mm。”</strong>
+      <br /><strong>“Make me a tabletop architectural model of the Taj Mahal in Agra, India: white marble, a central onion dome, four minarets at the corners, a great central arch on the main facade, and a white plinth. Just the building and its base; no reflecting pool or surrounding landscape. Set it on a thin ink-black stone base, about 200 mm along its longest side. Get the silhouette and proportions right first; the details can be simplified—it only needs to be recognizable at a glance. Use mm for all dimensions.”</strong>
       <br /><sub>one wish → a ~20 cm-wide Taj Mahal architectural model</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="50%">
       <img src="screenshots/wishes/colosseum.png" alt="Colosseum" width="100%" />
-      <br /><strong>“帮我做一件意大利罗马斗兽场（Colosseum, Rome）的桌面建筑摆件：椭圆平面，外圈下层三层连续拱券，加顶层实墙，一侧上沿残缺，米白色洞石；只要建筑本体和底座，不需要周围景观；整体放在一块薄的墨色石质底座上，最长边约 200 mm；优先把轮廓和比例做对，细部可以简化，一眼认得出即可；单位 mm。”</strong>
+      <br /><strong>“Make me a tabletop architectural model of the Colosseum in Rome, Italy: an elliptical plan, three continuous arcaded stories on the outer ring with a solid top story above, one side of the upper rim left broken, in cream travertine. Just the building and its base; no surrounding landscape. Set it on a thin ink-black stone base, about 200 mm along its longest side. Get the silhouette and proportions right first; the details can be simplified—it only needs to be recognizable at a glance. Use mm for all dimensions.”</strong>
       <br /><sub>one wish → a ~20 cm-wide Colosseum architectural model</sub>
     </td>
     <td align="center" width="50%">
       <img src="screenshots/wishes/sydney-opera-house.png" alt="Sydney Opera House" width="100%" />
-      <br /><strong>“帮我做一件澳大利亚悉尼歌剧院（Sydney Opera House）的桌面建筑摆件：三组白色贝壳屋顶叠在基座上，壳片大小和朝向有节奏变化，像从海港扬起的白帆；基座和玻璃幕墙可以简化；只要建筑本体和底座，不需要海港和周围景观；整体放在一块薄的墨色石质底座上，最长边约 200 mm；优先把轮廓和比例做对，一眼认得出即可；单位 mm。”</strong>
+      <br /><strong>“Make me a tabletop architectural model of the Sydney Opera House in Sydney, Australia: three groups of white shell roofs layered over a podium, with rhythmic variation in the shells' size and orientation, like white sails rising from the harbor. The podium and glass curtain walls can be simplified. Just the building and its base; no harbor or surrounding landscape. Set it on a thin ink-black stone base, about 200 mm along its longest side. Get the silhouette and proportions right first—it only needs to be recognizable at a glance. Use mm for all dimensions.”</strong>
       <br /><sub>one wish → a ~20 cm-wide Sydney Opera House architectural model</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="50%">
       <img src="screenshots/wishes/giza-pyramids.png" alt="Pyramids of Giza" width="100%" />
-      <br /><strong>“帮我做一件埃及吉萨金字塔群（Pyramids of Giza）的桌面建筑摆件：三座金字塔按大小错落排列，暖沙色石灰岩，其中一座顶部保留浅色石灰岩饰面，前方可配一座小型狮身人面像；只要金字塔群和底座，不需要沙漠、骆驼和周围景观；整体放在一块薄的墨色石质底座上，最长边约 200 mm；优先把轮廓和比例做对，细部可以简化，一眼认得出即可；单位 mm。”</strong>
+      <br /><strong>“Make me a tabletop architectural model of the Pyramids of Giza in Egypt: three pyramids of different sizes grouped together, in warm sand-colored limestone, one of them with pale limestone casing at the top, and optionally a small Sphinx in front. Just the pyramids and their base; no desert, camels, or surrounding landscape. Set it on a thin ink-black stone base, about 200 mm along its longest side. Get the silhouette and proportions right first; the details can be simplified—it only needs to be recognizable at a glance. Use mm for all dimensions.”</strong>
       <br /><sub>one wish → a ~20 cm-wide Giza pyramids architectural model</sub>
     </td>
     <td align="center" width="50%">
       <img src="screenshots/wishes/empire-state-building.png" alt="Empire State Building" width="100%" />
-      <br /><strong>“帮我做一件美国纽约帝国大厦（Empire State Building）的桌面建筑摆件：装饰艺术风格的阶梯退台、竖向石材线条、塔冠和细长天线，浅灰石灰岩立面配深色窗带；只要建筑本体和底座，不需要周围城市；整体放在一块薄的墨色石质底座上，高约 200 mm；优先把轮廓和比例做对，细部可以简化，一眼认得出即可；单位 mm。”</strong>
+      <br /><strong>“Make me a tabletop architectural model of the Empire State Building in New York, USA: Art Deco stepped setbacks, vertical stone piers, a crown, and a slender antenna, with a pale gray limestone facade and dark window bands. Just the building and its base; no surrounding city. Set it on a thin ink-black stone base, about 200 mm tall. Get the silhouette and proportions right first; the details can be simplified—it only needs to be recognizable at a glance. Use mm for all dimensions.”</strong>
       <br /><sub>one wish → a ~20 cm-tall Empire State Building architectural model</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="50%">
       <img src="screenshots/wishes/machu-picchu.png" alt="Machu Picchu" width="100%" />
-      <br /><strong>“帮我做一件秘鲁马丘比丘（Machu Picchu）的桌面景观建筑摆件：以经典明信片视角表现山脊上的石砌梯田、石墙遗址群和守望者小屋，背景带华纳比丘峰的山体轮廓；灰绿色山体、灰色石构、绿色梯田草坡；只要遗址和山体，不需要天空、云、人物或羊驼；整体放在一块薄的墨色石质底座上，最长边约 200 mm；优先把山脊、梯田和遗址群的轮廓与比例做对，细部可以简化，一眼认得出即可；单位 mm。”</strong>
+      <br /><strong>“Make me a tabletop landscape model of Machu Picchu in Peru: from the classic postcard viewpoint, stone terraces, clusters of stone-wall ruins, and the Guardian's Hut on the ridge, with the massif of Huayna Picchu behind. Use gray-green for the mountains, gray for the stonework, and green for the terrace slopes. Just the ruins and the mountain; no sky, clouds, people, or llamas. Set it on a thin ink-black stone base, about 200 mm along its longest side. Get the outlines and proportions of the ridge, terraces, and ruins right first; the details can be simplified—it only needs to be recognizable at a glance. Use mm for all dimensions.”</strong>
       <br /><sub>one wish → a ~20 cm-wide Machu Picchu citadel landscape model</sub>
     </td>
     <td align="center" width="50%">
       <img src="screenshots/wishes/chichen-itza.png" alt="Chichen Itza" width="100%" />
-      <br /><strong>“帮我做一件墨西哥奇琴伊察的玛雅金字塔——库库尔坎金字塔（El Castillo, Chichen Itza）的桌面建筑摆件：九层阶梯方台，四面中央各有一条宽阔台阶，顶部是库库尔坎神庙，暖灰米色石灰岩；只要金字塔本体和底座，不需要丛林、球场和周围景观；整体放在一块薄的墨色石质底座上，最长边约 200 mm；优先把轮廓和比例做对，细部可以简化，一眼认得出即可；单位 mm。”</strong>
+      <br /><strong>“Make me a tabletop architectural model of El Castillo, the Maya pyramid at Chichen Itza in Mexico: nine stepped terraces on a square plan, a wide staircase centered on each of the four sides, and the Temple of Kukulcán on top, in warm gray-beige limestone. Just the pyramid and its base; no jungle, ball court, or surrounding landscape. Set it on a thin ink-black stone base, about 200 mm along its longest side. Get the silhouette and proportions right first; the details can be simplified—it only needs to be recognizable at a glance. Use mm for all dimensions.”</strong>
       <br /><sub>one wish → a ~20 cm-wide Chichen Itza Maya pyramid model</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="50%">
       <img src="screenshots/wishes/m8-bolt.png" alt="M8×30 hex bolt" width="100%" />
-      <br /><strong>“帮我做一个 M8×30 的不锈钢六角螺栓，带螺纹，单位 mm。”</strong>
+      <br /><strong>“Make me an M8×30 stainless-steel hex bolt, with threads. Use mm for all dimensions.”</strong>
       <br /><sub>one wish → a threaded M8×30 bolt</sub>
     </td>
     <td align="center" width="50%">
       <img src="screenshots/wishes/tidal-vessel.png" alt="Tidal Vessel" width="100%" />
-      <br /><strong>“帮我做一只《潮汐瓶》——瓶身轮廓用 Tidal Vessel 的剪影，白瓷釉面，墨色底座和铜环，单位 mm。”</strong>
+      <br /><strong>“Make me a Tidal Vessel: use the Tidal Vessel silhouette for the body, with a white porcelain glaze, an ink-black base, and a brass ring. Use mm for all dimensions.”</strong>
       <br /><sub>the silhouette-first reference vase</sub>
     </td>
   </tr>
 </table>
+
+> *Note on the images: the gallery renders were generated from the original Chinese wish prompts; the English prompts above are idiomatic translations of those wishes. The images were not regenerated for this edition.*
 
 **Wish mode** is Tim 3D Studio's one-sentence quick start. You write a plain-language wish — no dimensions checklist, no follow-up questions — and the agent reads the live document, chooses the kernel, builds the object, checks it, renders it and exports it. The point is not that it can make a cube. The point is that a sentence can become a *finished* object: a watertight solid, a clean 3/4 render and a GLB.
 
