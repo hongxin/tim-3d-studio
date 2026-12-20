@@ -85,6 +85,30 @@ Tim 3D Studio 是原生 [DeepSeek Harness](https://github.com/deepseek-ai/deepse
   </tr>
   <tr>
     <td align="center" width="50%">
+      <img src="docs/screenshots/wishes/giza-pyramids.png" alt="吉萨金字塔群" width="100%" />
+      <br /><strong>“帮我做一件埃及吉萨金字塔群（Pyramids of Giza）的桌面建筑摆件：三座金字塔按大小错落排列，暖沙色石灰岩，其中一座顶部保留浅色石灰岩饰面，前方可配一座小型狮身人面像；只要金字塔群和底座，不需要沙漠、骆驼和周围景观；整体放在一块薄的墨色石质底座上，最长边约 200 mm；优先把轮廓和比例做对，细部可以简化，一眼认得出即可；单位 mm。”</strong>
+      <br /><sub>一次许愿 → 一件约 20 cm 宽的吉萨金字塔群建筑摆件</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/wishes/empire-state-building.png" alt="帝国大厦" width="100%" />
+      <br /><strong>“帮我做一件美国纽约帝国大厦（Empire State Building）的桌面建筑摆件：装饰艺术风格的阶梯退台、竖向石材线条、塔冠和细长天线，浅灰石灰岩立面配深色窗带；只要建筑本体和底座，不需要周围城市；整体放在一块薄的墨色石质底座上，高约 200 mm；优先把轮廓和比例做对，细部可以简化，一眼认得出即可；单位 mm。”</strong>
+      <br /><sub>一次许愿 → 一件约 20 cm 高的帝国大厦建筑摆件</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/wishes/machu-picchu.png" alt="马丘比丘" width="100%" />
+      <br /><strong>“帮我做一件秘鲁马丘比丘（Machu Picchu）的桌面景观建筑摆件：以经典明信片视角表现山脊上的石砌梯田、石墙遗址群和守望者小屋，背景带华纳比丘峰的山体轮廓；灰绿色山体、灰色石构、绿色梯田草坡；只要遗址和山体，不需要天空、云、人物或羊驼；整体放在一块薄的墨色石质底座上，最长边约 200 mm；优先把山脊、梯田和遗址群的轮廓与比例做对，细部可以简化，一眼认得出即可；单位 mm。”</strong>
+      <br /><sub>一次许愿 → 一件约 20 cm 宽的马丘比丘遗址景观摆件</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/wishes/chichen-itza.png" alt="奇琴伊察玛雅金字塔" width="100%" />
+      <br /><strong>“帮我做一件墨西哥奇琴伊察的玛雅金字塔——库库尔坎金字塔（El Castillo, Chichen Itza）的桌面建筑摆件：九层阶梯方台，四面中央各有一条宽阔台阶，顶部是库库尔坎神庙，暖灰米色石灰岩；只要金字塔本体和底座，不需要丛林、球场和周围景观；整体放在一块薄的墨色石质底座上，最长边约 200 mm；优先把轮廓和比例做对，细部可以简化，一眼认得出即可；单位 mm。”</strong>
+      <br /><sub>一次许愿 → 一件约 20 cm 宽的奇琴伊察玛雅金字塔摆件</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
       <img src="docs/screenshots/wishes/m8-bolt.png" alt="M8×30 六角螺栓" width="100%" />
       <br /><strong>“帮我做一个 M8×30 的不锈钢六角螺栓，带螺纹，单位 mm。”</strong>
       <br /><sub>一次许愿 → 一根带螺纹的 M8×30 螺栓</sub>
