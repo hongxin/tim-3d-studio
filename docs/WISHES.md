@@ -1,10 +1,14 @@
 # Wish it. Hold it.
 
-*Six short wishes. Seven objects. One silhouette-first reference.*
+*A growing gallery of 3D wishes — and the field report that taught us to wish better.*
+
+**Wish mode** is Tim 3D Studio's quick start: one plain-language wish becomes a validated 3D model, a clean 3/4 render and a GLB. No 3D software, no dimension checklist, no follow-up questions. The agent reads the live document, chooses the kernel, builds and checks the object, renders it and exports it; it ends with a short report and the file paths.
+
+Start with the [gallery](#wish-gallery), use the [five rules](#five-rules-for-a-better-wish), and [try a wish](#try-it). The [Tidal Vessel case study](#case-study-the-tidal-vessel) and the [field report](#field-report-six-wishes-and-one-reference) are the evidence.
 
 ## Wish gallery
 
-Fourteen to start — no 3D software, no dimensions, no follow-up: copy one of these sentences into Chat; the agent chooses the kernel, builds the object, checks it and exports it. All but the Tidal Vessel are one-shot wish results; the Tidal Vessel is the silhouette-first reference. **This gallery grows** — more wishes will be added.
+Every card is a wish you can copy. All but the Tidal Vessel are one-shot wish results; the Tidal Vessel is the silhouette-first reference. The gallery keeps growing.
 
 <table>
   <tr>
@@ -93,114 +97,95 @@ Fourteen to start — no 3D software, no dimensions, no follow-up: copy one of t
   </tr>
 </table>
 
-> *Note on the images: the gallery renders were generated from the original Chinese wish prompts; the English prompts above are idiomatic translations of those wishes. The images were not regenerated for this edition.*
+> *Note on the images and prompts: the object renders on this page were generated from the original Chinese wish prompts; the English prompts on this page are idiomatic translations of those wishes. The images were not regenerated for this edition.*
 
-**Wish mode** is Tim 3D Studio's one-sentence quick start. You write a plain-language wish — no dimensions checklist, no follow-up questions — and the agent reads the live document, chooses the kernel, builds the object, checks it, renders it and exports it. The point is not that it can make a cube. The point is that a sentence can become a *finished* object: a watertight solid, a clean 3/4 render and a GLB.
+## Five rules for a better wish
 
-This page is the field report from seven objects: six wish-mode results and the Tidal Vessel reference. It shows the prompts, the results, the checks, and what the runs taught us about making the quick start better.
+These are the lessons from the first six wish-mode runs and the Tidal Vessel reference; the case study and field report below hold the evidence.
 
-## The silhouette-first vase
+1. **Say what the object is, not how to model it.** Name the object, the few features that make it recognizable, the material and the size. The agent chooses the kernel—Sculta for watertight solids, NURBS for exact revolved or lofted surfaces, SubD for smooth shapes that stay editable—so describe the boundary you need rather than naming the tool. If the result must be a closed solid, such as a toy, a print or a mechanical part, say so.
+2. **Name the finish, and make the render prove it.** If the wish says glazed, glossy, matte, chrome or fuzzy, the 3/4 render has to show it. The first vase had a low-roughness material but read flat gray and matte on screen; the render was the test that caught it. Look at the image, not only at the parameters.
+3. **Ask for the whole deliverable.** A finished wish means a validated object, a clean 2048 px 3/4 render and a GLB. If you need STEP, STL, 3DM, another view or a different resolution, ask for it up front.
+4. **Use one anchor, then commit.** Keep research short: one published dimension sheet, one built-in study, one iconic view. State what you assumed. The LEGO brick used one dimension reference; the landmark wishes lean on one recognizable view; the dino took a few prototypes to settle. More references rarely make a better wish.
+5. **Start from the silhouette, and give it a story.** For a vase, a landmark or anything that has to be recognized, the outline is the design. Take a contour—the built-in Tidal Vessel profile, a building's familiar profile—and let the surface follow; add a base, ring or podium only when the design calls for it. A name and a one-line concept keep the choices coherent.
 
-The Tidal Vessel is the project's reference for a good vase wish, and the answer to the generic vase. It starts from a **silhouette**, not a lathe bulb: a single contour is extracted from the study, kept as one quiet curve, and revolved into an exact rational NURBS surface. The result is a white vessel whose shoulder holds the last of the water and whose foot narrows where the sand gives way. It rests on an ink-black Sculta plinth with a brass ring.
+One habit the later wishes added: **draw a boundary.** Decide the scale, the base and what to leave out before you write—for example, “a 200 mm tabletop model on a thin ink-black base, no surrounding landscape.” The landmark wishes in the gallery all make that choice; the constraint is what makes the silhouette read.
 
-Read it as a story: **the last line the ebb leaves on wet sand**. The full body is the wet sand; the ink plinth is the sand at dusk; the brass ring is the last light. The vase is not decoration on top of a model — the contour is the design.
+## Case study: the Tidal Vessel
+
+The Tidal Vessel is the project's reference for a vase wish—and the answer to the generic vase. It starts from a silhouette, not a lathe bulb. The outer contour from the built-in Tidal Vessel study is an 18-point radius/height line; it becomes the profile of an exact rational NURBS surface. An ink-black Sculta plinth and a brass ring finish the object. The NURBS source stays editable; the plinth and ring are watertight Sculta solids.
+
+Read it as a story: **the last line the ebb leaves on wet sand**. The body is the wet sand; the ink plinth is the sand at dusk; the brass ring is the last light. The contour is the design, not decoration on top of a model.
 
 <img src="assets/wishes/tidal-vessel-contour.svg" alt="Tidal Vessel outline: the extracted outer silhouette, inner wall, ink plinth and brass ring" width="46%" />
 
-**Why this shape.** The built-in Tidal Vessel study (Aurora Canopy, Tidal Vessel, Solar Sail) is the reference for the silhouette-first workflow. Its outer contour is an 18-point radius/height line; the body is an exact NURBS revolve. The wish mode should reuse that workflow — extract the contour, fit or revolve the surface to it, then build the solid base and ring — rather than inventing a random round-bellied profile.
+*The extracted contour, its inner wall, and the ink-and-brass base elements. The finished vase is the last card in the gallery above.*
 
-The first pass at a "white ceramic vase" in the same session made a generic lathe bulb, and its render read flat gray and matte. It is kept below as a before/after note, not as the result. The fix is not a colour tweak; it is the silhouette and the story.
+The first pass at a white ceramic vase in the same session was a symmetric lathe bulb. It had a glossy material, but the render read flat gray and matte, and there was no silhouette to recognize. It is shown here as a counterexample for rules 2 and 5, not as a result.
 
-![The first generic vase pass](screenshots/wishes/vase-first-pass.png)
+<img src="screenshots/wishes/vase-first-pass.png" alt="The first generic vase pass" width="46%" />
 
-*First pass: a symmetric lathe bulb, 1024 px, gray rather than white porcelain. The Tidal Vessel above is the reference the quick start should reach for when a vase has no supplied silhouette.*
+*First pass: a symmetric lathe bulb (1024 px), gray rather than white porcelain. The Tidal Vessel is the reference to reach for when a vase has no supplied silhouette.*
 
-## The seven objects
+The same move works for the landmarks in the gallery: choose the one profile that says the building's name, then let the details serve it.
 
-| # | Wish | Kernel | Approx. size | Check | Delivered |
-| --- | --- | --- | --- | --- | --- |
-| 1 | 象牙白骰子 <br> *“帮我建个象牙白骰子，圆润一点，单位 mm。”* | Sculta | 16 × 16 × 16 mm | 1/1 watertight, WT=ok, NM=0 | PNG, GLB, STEP, STL |
-| 2 | 塑料魔方 <br> *“帮我建个塑料魔方，尽量逼真，单位 mm。”* | Sculta | 57 × 57 × 57 mm | 80/80 watertight, WT=ok, NM=0 | PNG, GLB, STEP, STL |
-| 3 | 白色陶瓷马克杯 <br> *“帮我做个白色陶瓷马克杯，350 ml，单位 mm。”* | Sculta | 119.65 × 83 × 95 mm, 350 ml | 1/1 watertight, WT=ok, NM=0 | PNG, GLB, STEP, STL |
-| 4 | LEGO 2×4 积木 <br> *“帮我拼一个 LEGO 2×4 积木，尽量逼真，单位 mm。”* | Sculta | 31.8 × 15.8 × 9.6 mm | 1/1 watertight, WT=ok, NM=0 | PNG, GLB, STEP, STL |
-| 5 | 潮汐瓶 Tidal Vessel <br> *“帮我做一只《潮汐瓶》…用项目自带的 Tidal Vessel 轮廓线…”* | NURBS + Sculta | 177 mm tall | exact NURBS; base/ring watertight | PNG, 3DM, GLB |
-| 6 | Q 版小恐龙“麻薯” <br> *“帮我捏一只圆润的小恐龙玩具，哑光塑料，单位 mm。”* | Sculta | 60 × 128 × 105 mm | 31/31 watertight, WT=ok, NM=0 | PNG, GLB |
-| 7 | M8×30 六角螺栓 <br> *“帮我做一个 M8×30 的不锈钢六角螺栓，带螺纹，单位 mm。”* | Sculta | 35.3 mm tall, M8×30 | 1/1 watertight, WT=ok, NM=0 | PNG, GLB, STEP, STL |
+## Field report: six wishes and one reference
 
-The six wish-mode objects were produced by the same quick-start instructions; the Tidal Vessel is the project's built-in reference study for the silhouette-first vase. The six wish runs held one-shot delivery: no follow-up questions, a render and a GLB in every case.
+These six wish-mode runs and the Tidal Vessel reference are the original evidence behind the rules. The six wishes were one-shot: no follow-up questions, a validated object plus a render and a GLB in every case. The earliest die, cube and mug runs predate the 2048 px hero default; the later LEGO, dino and Tidal Vessel renders meet it. The reference's method is the case study above.
 
-## The objects
+| Object | Kernel | Size | Check | Delivered |
+| --- | --- | --- | --- | --- |
+| Ivory die | Sculta | 16 × 16 × 16 mm | 1/1 watertight, WT=ok, NM=0 | PNG, GLB, STEP, STL |
+| Rubik's cube | Sculta | 57 × 57 × 57 mm | 80/80 watertight, WT=ok, NM=0 | 2 PNGs, GLB, STEP, STL |
+| White ceramic mug | Sculta | 119.65 × 83 × 95 mm; 350 ml | 1/1 watertight, WT=ok, NM=0 | PNG, GLB, STEP, STL, `.sculta` source, spec README |
+| LEGO 2×4 brick | Sculta | 31.8 × 15.8 × 9.6 mm | 1/1 watertight, WT=ok, NM=0 | 2 PNGs, GLB, STEP, STL |
+| Mochi baby dino | Sculta | 60 × 128 × 105 mm | 31/31 watertight, WT=ok, NM=0 | PNG, GLB |
+| M8×30 hex bolt | Sculta | 35.3 mm tall; M8×30 | 1/1 watertight, WT=ok, NM=0 | PNG, GLB, STEP, STL |
+| Tidal Vessel (reference) | NURBS + Sculta | 177 mm tall | exact NURBS; base/ring watertight | PNG, 3DM, GLB |
 
-### 1 · Ivory die
+*WT=ok, NM=0: watertight, with no non-manifold edges. A count such as 31/31 is passing solids over total solids.*
 
-![Ivory die](screenshots/wishes/ivory-die.png)
+The first three wishes are here; the prompts for the LEGO, dino and bolt runs are in the gallery above.
 
-A 16 mm die with R3.0 mm rounded edges, six standard faces (opposite pips sum to seven) and recessed spherical pips. Single closed Sculta solid, 3,704.91 mm³, WT=ok, NM=0. Delivered with PNG, GLB, STEP and STL.
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="screenshots/wishes/ivory-die.png" alt="Ivory die" width="100%" />
+      <br /><strong>“Make me an ivory-white die with rounded edges. Use mm for all dimensions.”</strong>
+      <br /><sub>Ivory die</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="screenshots/wishes/rubiks-cube.png" alt="Rubik's cube" width="100%" />
+      <br /><strong>“Make me a plastic Rubik's cube, as realistic as possible. Use mm for all dimensions.”</strong>
+      <br /><sub>Rubik's cube</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="screenshots/wishes/mug.png" alt="White ceramic mug" width="100%" />
+      <br /><strong>“Make me a white ceramic mug, 350 ml. Use mm for all dimensions.”</strong>
+      <br /><sub>White ceramic mug</sub>
+    </td>
+  </tr>
+</table>
 
-### 2 · Rubik's cube
+**What the runs showed**
 
-![Rubik's cube](screenshots/wishes/rubiks-cube.png)
-
-A 57 mm three-layer cube built as 80 separate watertight Sculta solids — 26 rounded cubies and 54 rounded stickers in 7 materials — scrambled with a legal sequence. Each cubie has a 1.05 mm bevel; the stickers are six colours. All 80 solids are WT=ok and NM=0. Delivered with a 3/4 render, four-view render, GLB, STEP and STL.
-
-### 3 · White ceramic mug
-
-![White ceramic mug](screenshots/wishes/mug.png)
-
-A hollow 350 ml mug, 119.65 × 83 × 95 mm including the handle, with a rolled lip, a C-shaped handle and a recessed foot. Single Sculta solid with one open handle loop (genus 1), 32,364 triangles, WT=ok, NM=0. Delivered with PNG, GLB, STEP, STL, the parametric `.sculta` source and a short spec README.
-
-### 4 · LEGO 2×4 brick
-
-![LEGO 2×4 brick](screenshots/wishes/lego-2x4.png)
-
-A 31.8 × 15.8 × 9.6 mm classic brick: eight Ø4.8 × 1.8 mm studs, rounded vertical and top edges, three underside tubes and eight ejector-pin recesses. The stud tops carry a small embossed LEGO relief. One closed Sculta solid, 18,114 triangles, 1,958.8 mm³, WT=ok, NM=0. The 31.8 × 15.8 × 9.6 body follows the [Bartneck 3001 dimensions](https://www.bartneck.de/2019/04/21/lego-brick-dimensions-and-measurements/); the total height including the relief is 11.49 mm. Delivered with 3/4 and underside 2048 px renders, GLB, STEP and STL.
+- **Closed solids, three ways.** The ivory die is one rounded solid with standard opposite-face pips; the mug is a hollow body whose handle makes one open loop (genus 1); the cube is 80 separate watertight solids—26 rounded cubies and 54 stickers in seven materials, scrambled with a legal sequence—so the layers and colors stay crisp.
+- **A published brick.** The LEGO body follows the [Bartneck 3001 dimensions](https://www.bartneck.de/2019/04/21/lego-brick-dimensions-and-measurements/); the studs, underside tubes and ejector-pin recesses are modeled, and the embossed relief brings the total height to 11.49 mm.
+- **An organic toy, still a solid.** The dino's fused body and its plates, eyes, teeth, cheeks and toes stay separate named solids, in eight materials.
+- **A real thread.** The M8×30 is a coarse-threaded A2-70 bolt: 13 mm across the flats, a 45° tip chamfer and a 0.15 mm engraving.
 
 *LEGO is a trademark of the LEGO Group. This is an independent technical study, not affiliated with or endorsed by the LEGO Group.*
 
-### 5 · Tidal Vessel
+## How this page was made
 
-![Tidal Vessel](screenshots/wishes/tidal-vessel.png)
-
-The reference study: an exact rational NURBS body revolved from the extracted silhouette, with an ink-black Sculta plinth and a brass ring. The surface is an 18-point profile / 9-column control net; the body is 177 mm tall. The NURBS source remains editable; the base and ring are watertight Sculta solids. See the silhouette above for the contour that drives the design.
-
-### 6 · Mochi baby dino
-
-![Mochi baby dino](screenshots/wishes/mochi-dino.png)
-
-A 60 × 128 × 105 mm palm-sized toy: a sage-green matte body, cream belly and toes, six amber back plates, pink cheeks, and glossy black eyes with highlights. 31 named Sculta solids in 8 materials; the fused body is one watertight solid and all 31 pass WT=ok, NM=0. 116,980 triangles in total, 42,752 in the body. Delivered with a 2048 px 3/4 render and a GLB.
-
-### 7 · M8×30 hex bolt
-
-![M8×30 hex bolt](screenshots/wishes/m8-bolt.png)
-
-A stainless A2-70 hex bolt: M8 coarse thread (1.25 mm pitch, 8.0 mm major / 6.47 mm minor diameter), 13 mm across flats head, 5.3 mm high, 30 mm thread length, 45° tip chamfer and a 0.15 mm “A2-70” engraving. Total height 35.3 mm; one closed solid, 1,955.48 mm³, WT=ok, NM=0. Delivered with PNG, GLB, STEP and STL.
-
-## What the wave changed
-
-The runs were as useful for what failed as for what passed. We tightened the wish quick start around five things:
-
-1. **Kernel boundary.** Sculta is for watertight solids, mechanical parts and print-ready toys; NURBS is for exact revolved/lofted surfaces; SubD is for smooth organic surfaces kept as editable cages. A closed organic toy is a solid: use Sculta or bake the SubD into a watertight Sculta solid. The dino is the example: it is a watertight toy, so it is Sculta, not an open SubD sheet.
-2. **A named finish is an acceptance test.** If the wish says 釉面 / glazed / glossy / chrome, the delivered PNG must visibly show it. The first vase failed this: the material had low roughness, but the render read matte gray. Check the rendered image, not just the material numbers.
-3. **2048 px for the default hero.** The quick start now asks for one 2048 px 3/4 render. A lower-resolution hero must be called out. The older die/cube/mug runs predate this rule; the LEGO, dino and Tidal Vessel renders are 2048 px.
-4. **Keep research short.** The LEGO run pulled a measurement PDF and LDraw subparts; the dino rebuilt several prototypes. The anchors in the instructions are usually enough. Use at most one quick reference and state the assumption; do not stall on external layouts.
-5. **Silhouette first for vessels, with a story.** A vase is not a generic lathe bulb. Use the built-in Tidal Vessel contour (or a supplied silhouette), form the NURBS around it, add the plinth and ring when the design calls for them, and give the piece a name and a one-line concept.
-
-The quick start now says all five. The examples in this page are the evidence for them.
+The wishes were run through the isolated `tim3d-wish` development profile with the plugin's wish-mode instructions. The dimensions, part counts, validation results and export lists come from the agents' `tim3d_studio` inspect output and the run reports. Most images are the final 3/4 renders from each run; the plush pair used a Cycles fur finishing pass, and the Tidal Vessel contour is from the built-in study. No geometry was edited after the runs; images were cropped or resized for this page.
 
 ## Try it
 
-Wish mode lives in the plugin's embedded `tim-3d-modeling` skill. Install the plugin, open a session with a 3D Studio, and write a wish:
+Wish mode lives in the plugin's embedded `tim-3d-modeling` skill. Install the plugin, open a session with a 3D Studio, and paste a wish. The [README](../README.md#quick-start) covers installation; the [plugin detail](DETAIL.md) covers the tool surface.
 
-> **帮我做一只《潮汐瓶》——瓶身轮廓用 Tidal Vessel 的剪影，白瓷釉面，墨色底座和铜环，单位 mm。**
+A wish has room for four things—and for what to leave out:
 
-or, for a different shape:
+> **Make me a [object] with [the few features that make it recognizable], in [material and finish], about [size]. Leave out [anything that would distract]. Use mm for all dimensions.**
 
-> **帮我捏一只圆润的小恐龙玩具，哑光塑料，单位 mm。**
-
-The agent will inspect the current document, choose the kernel, build and validate the object, render a 3/4 image and export a GLB. It will finish with a short report and the file paths. See the [README](../README.md#quick-start) for installation and the [plugin detail](DETAIL.md) for the complete tool surface.
-
-## How this page was made
-
-The wishes were run through the isolated `tim3d-wish` development profile with the plugin's wish-mode instructions. The dimensions, part counts, validation results and export lists come from the agent’s `tim3d_studio` inspect output and the run reports. Renders are the agents' own 3/4 studio PNGs; the LEGO dimensions cite the Bartneck 3001 measurements; the Tidal Vessel is the project's built-in study. The first generic vase pass is shown for the finish rule, not as a result. No result was edited after the run except cropping/resizing for this page.
-
-*If you build something from a wish, share it with `#Tim3DStudio` and [open an issue](https://github.com/hongxin/tim-3d-studio/issues) with the render.*
+Copy a line from the gallery, or fill in the frame. If you build something from a wish, share it with `#Tim3DStudio` and [open an issue](https://github.com/hongxin/tim-3d-studio/issues) with the render.
