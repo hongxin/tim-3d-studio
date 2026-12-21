@@ -52,7 +52,7 @@ export const WISH_CATEGORY_SPECS: Record<WishCategory, WishCategorySpec> = {
     ],
     promptTemplate:
       'Make me a [object] with [2-4 defining features]. Material and finish: [material / finish]. Approximate size: [dimensions or longest edge] in mm. Exclude: [things not wanted]. Use mm for all dimensions.',
-    deliverables: ['one 2048×2048 3/4 studio PNG', 'one 2048×2048 labeled multi-view (quad) PNG', 'one GLB'],
+    deliverables: ['one 2048×2048 3/4 studio PNG', 'one 2048×2048 labeled multi-view (F/R/T/ISO quad or F/R/B/L turnaround) PNG', 'one GLB'],
     acceptance: [
       'The silhouette and proportions read correctly in the 3/4 view.',
       'Any named finish (glaze, polish, chrome, matte, plush) is visible in the render.',
@@ -72,7 +72,7 @@ export const WISH_CATEGORY_SPECS: Record<WishCategory, WishCategorySpec> = {
     ],
     promptTemplate:
       'Make me a tabletop architectural model of [subject] ([location]): [two to four silhouette-defining features], [material and finish]. Just the building and its base; no [surrounding landscape / sky / people]. Set it on a thin ink-black stone base, about [200] mm along the longest side. Get the silhouette and proportions right first; details can be simplified—it only needs to be recognizable at a glance. Use mm for all dimensions.',
-    deliverables: ['one 2048×2048 3/4 studio PNG', 'one 2048×2048 labeled multi-view (quad) PNG', 'one GLB'],
+    deliverables: ['one 2048×2048 3/4 studio PNG', 'one 2048×2048 labeled multi-view (F/R/T/ISO quad or F/R/B/L turnaround) PNG', 'one GLB'],
     acceptance: [
       'A standard 3/4 view still reads as the landmark without the prompt.',
       'The base, overall dimensions and exclusions match the wish.',
@@ -92,7 +92,7 @@ export const WISH_CATEGORY_SPECS: Record<WishCategory, WishCategorySpec> = {
     ],
     promptTemplate:
       'Make me a plush toy of [animal / character] in a [sitting / standing] pose: [silhouette and limb proportions], [ears, face and tail], [fur / pile texture and colors]. About [size] mm [tall / long]. The main body must be one closed watertight solid; keep the eyes, nose and trim as separate named parts. Exclude: [clothing / accessories / other props]. Use mm for all dimensions.',
-    deliverables: ['one 2048×2048 3/4 studio PNG', 'one 2048×2048 labeled multi-view (quad) PNG', 'one GLB'],
+    deliverables: ['one 2048×2048 3/4 studio PNG', 'one 2048×2048 labeled multi-view (F/R/T/ISO quad or F/R/B/L turnaround) PNG', 'one GLB'],
     acceptance: [
       'The main body is one connected closed solid and the toy reads as the requested animal.',
       'The requested surface effect is visible; if fur or fuzz is render-only, say so explicitly.',
@@ -112,7 +112,7 @@ export const WISH_CATEGORY_SPECS: Record<WishCategory, WishCategorySpec> = {
     ],
     promptTemplate:
       'Make me a [part] for [function]: [key design features], [material], [nominal dimensions and tolerances], [thread / clearance requirements]. It must be a watertight closed solid with clean mating faces. Use mm for all dimensions.',
-    deliverables: ['one 2048×2048 3/4 studio PNG', 'one 2048×2048 labeled multi-view (quad) PNG', 'one GLB', 'STEP or STL when useful'],
+    deliverables: ['one 2048×2048 3/4 studio PNG', 'one 2048×2048 labeled multi-view (F/R/T/ISO quad or F/R/B/L turnaround) PNG', 'one GLB', 'STEP or STL when useful'],
     acceptance: [
       'Dimensions, tolerances, threads and mating features match the brief.',
       'Every part is a watertight, single-component solid unless a multi-shell part is explicitly requested.',
@@ -132,7 +132,7 @@ export const WISH_CATEGORY_SPECS: Record<WishCategory, WishCategorySpec> = {
     ],
     promptTemplate:
       'Make me a [vase / bowl / vessel] using [reference silhouette / the built-in Tidal Vessel study]: [profile and proportions], [finish], [base or ring if wanted], about [size] mm [tall / wide]. Start from the silhouette and keep the profile continuous. Use mm for all dimensions.',
-    deliverables: ['one 2048×2048 3/4 studio PNG', 'one 2048×2048 labeled multi-view (quad) PNG', 'one GLB', '3DM when the exact NURBS source matters'],
+    deliverables: ['one 2048×2048 3/4 studio PNG', 'one 2048×2048 labeled multi-view (F/R/T/ISO quad or F/R/B/L turnaround) PNG', 'one GLB', '3DM when the exact NURBS source matters'],
     acceptance: [
       'The silhouette works in the 3/4 view and the named finish is visible.',
       'Open NURBS sheets are intentional; a closed printable deliverable needs a bake or solid base.',
@@ -236,7 +236,7 @@ Some wishes intentionally use a separate finishing step — for example procedur
 - \`finishStage="external"\` means the hero render contains an external finishing step that is not present in the GLB. Add a \`finishNote\` naming the tool and effect.
 - \`finishStage="mixed"\` means some visual evidence is Studio-native and some is external; describe it in \`finishNote\`.
 - Pass \`renderPath\`, \`multiviewPath\` and \`exportPath\` when the files exist. WishCheck records their existence, size and freshness relative to the document; a missing or stale file is called out rather than silently accepted.
-- Render the multi-view sheet separately from the 3/4 hero: use a labeled quad view (front/right/top/iso), 2048 px, and pass its path as \`multiviewPath\`. Eval dataset v1.1 requires it; the two paths must differ.
+- Render the multi-view sheet separately from the 3/4 hero: use a labeled quad view (front/right/top/iso) or the four-side turnaround (front/right/back/left) at 2048 px, and pass its path as \`multiviewPath\`. Eval dataset v1.1 requires the separate multi-view file; the two paths must differ. The turnaround adds the true back/left coverage that the F/R/T/ISO quad lacks.
 
 A better hero image is never evidence that the GLB contains that finishing step. If the user wants the finish inside the downloadable asset, that is a separate modeling task (or a future first-class finish stage).
 

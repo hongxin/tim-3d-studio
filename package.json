@@ -94,6 +94,7 @@
     "prepare": "node scripts/build.mjs"
   },
   "dependencies": {
+    "fflate": "0.8.4",
     "rhino3dm": "9.2.0",
     "sculta-3d": "0.4.7",
     "three": "^0.187.0"

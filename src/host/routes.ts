@@ -74,7 +74,7 @@ function sessionIdFromQuery(url: URL): string | null {
 function parsePreviewQuery(url: URL): PreviewOptions {
   const sizeRaw = Number(url.searchParams.get('size') ?? '');
   const view = url.searchParams.get('view') ?? undefined;
-  const allowedViews = new Set(['quad', 'front', 'back', 'right', 'left', 'top', 'iso']);
+  const allowedViews = new Set(['quad', 'front', 'back', 'right', 'left', 'top', 'iso', 'turnaround']);
   const options: PreviewOptions = {};
   if (view && allowedViews.has(view)) options.view = view as PreviewOptions['view'];
   if (Number.isFinite(sizeRaw) && sizeRaw >= 128) options.size = Math.min(2048, Math.floor(sizeRaw));

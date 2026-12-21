@@ -50,8 +50,9 @@ do not require a second message.
   or validation fails, fix it and retry; do not hand the error back as a
   question.
 - Deliver by default without being asked: one 2048 px 3/4 studio PNG, one 2048 px
-  labeled multi-view (quad view: front/right/top/iso) review PNG and a GLB
-  export. For solid-only objects, add STEP or STL when useful. Do not quietly
+  labeled multi-view review PNG (front/right/top/iso quad, or the four-side
+  turnaround for true back/left coverage) and a GLB export. For solid-only
+  objects, add STEP or STL when useful. Do not quietly
   ship a 1024 px hero; if a lower resolution is unavoidable, say so.
 - Finish with a short plain-language report: what you made, the main
   dimensions, parts and materials you chose, the validation result, and the

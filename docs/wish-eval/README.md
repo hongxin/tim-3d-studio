@@ -59,7 +59,7 @@ Anchors for prompts that do not state a size (for example the original teddy, bu
 
 1. Freeze the environment: repo commit, installed plugin/package version, DSH version, model/provider and date. Use an isolated profile/session per case.
 2. Give the agent exactly the case `prompt` (do not add the expected dimensions or the manual review sheet). One run may be one session or a parallel batch, but record the isolation method.
-3. Let the agent finish the model and the default 2048 px 3/4 PNG + GLB. Render a separate 2048 px labeled quad review sheet (`view=quad`, labels on); if the run did not produce one, render it from the final session before WishCheck. If an external finishing step is used (for example Cycles fur), record its `finishStage` and `finishNote`.
+3. Let the agent finish the model and the default 2048 px 3/4 PNG + GLB. Render a separate 2048 px labeled review sheet before WishCheck if the run did not produce one. Use the F/R/T/ISO quad (`view=quad`) or, for true back/left coverage, the 2×2 F/R/B/L turnaround (`view=turnaround`), with labels on. If an external finishing step is used (for example Cycles fur), record its `finishStage` and `finishNote`.
 4. Run WishCheck against the resulting session. Prefer an evaluator-run check after the agent finishes so target dimensions do not leak into the modeling prompt. Supply `caseId`, the exact `prompt`, category, expected unit/size/tolerance, finish stage, and the render, multi-view and export paths. Write the manifest as `<caseId>.wishcheck.json`.
 5. Review the 3/4 render and the multi-view sheet (side/top/back for complex objects) against that case's `manualAcceptance`; mark the visual result separately.
 6. Put all manifests in one directory and run the CLI aggregation command above. Keep the dataset, manifests, renders, multi-view sheets and export files with the run record.
@@ -68,6 +68,8 @@ Example for one case (fill in the session and file paths; values come from `wish
 
 ```bash
 node bin/tim3d.mjs render <session> --view quad --labels --size 2048 --out ./runs/G01/g01-quad.png
+# optional stronger sheet with true back/left views:
+node bin/tim3d.mjs render <session> --view turnaround --labels --size 2048 --out ./runs/G01/g01-turnaround.png
 node bin/tim3d.mjs check <session> \
   --category general --case-id G01-ivory-die \
   --prompt "帮我建个象牙白骰子，圆润一点，单位 mm。" \

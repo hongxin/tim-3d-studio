@@ -129,7 +129,7 @@ For solid-only scenes, GLB export uses Sculta's native scene GLB so groups and s
 
 `src/core/wish/eval.ts` validates the versioned Wish evaluation dataset, matches WishCheck manifests by case id and evaluates the automated requirements. The `tim3d eval` CLI reads the dataset and a manifest directory; it does not start an agent or make a visual judgment.
 
-PNG previews insert visible NURBS/SubD tessellations into the Sculta scene and render the full scene through Sculta's studio renderer. The interactive viewport uses a separate Three.js renderer over the same snapshot.
+PNG previews insert visible NURBS/SubD tessellations into the Sculta scene and render the full scene through Sculta's studio renderer. The `turnaround` preview renders Sculta's front/right/back/left single views and composes them into a labeled 2×2 sheet with the in-repo 8-bit PNG helper. The interactive viewport uses a separate Three.js renderer over the same snapshot.
 
 ## Diagnostics: DDG and exact craft analysis
 

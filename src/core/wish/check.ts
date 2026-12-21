@@ -405,7 +405,7 @@ export function buildWishCheck(input: WishCheckInput): WishCheckReport {
       multiviewFile
       && ((renderFile && multiviewFile.path === renderFile.path) || (exportFile && multiviewFile.path === exportFile.path))
     ) {
-      add('deliverables.multiview', 'Multi-view deliverable', 'fail', 'Multi-view path overlaps with the hero render or export path; supply a separate F/R/T/ISO review sheet.');
+      add('deliverables.multiview', 'Multi-view deliverable', 'fail', 'Multi-view path overlaps with the hero render or export path; supply a separate labeled review sheet (F/R/T/ISO quad or F/R/B/L turnaround).');
     } else {
       fileCheck('deliverables.multiview', 'Multi-view deliverable', multiviewFile);
     }

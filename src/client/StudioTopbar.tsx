@@ -36,6 +36,7 @@ export interface StudioTopbarProps {
   onCycleCurvature(): void;
   onToggleInspector(): void;
   onExport(format: string): Promise<void>;
+  onExportTurnaround(): Promise<void>;
 }
 
 export function StudioTopbar({
@@ -62,6 +63,7 @@ export function StudioTopbar({
   onCycleCurvature,
   onToggleInspector,
   onExport,
+  onExportTurnaround,
 }: StudioTopbarProps) {
   const { items: exportItems, hasVisibleGeometry, solidDisabledReason } = buildExportMenu(t, snapshot);
   const curvatureLabel = t(
@@ -196,6 +198,16 @@ export function StudioTopbar({
                   <span>{t(item.labelKey)}</span>
                 </button>
               ))}
+              <button
+                type="button"
+                role="menuitem"
+                className="tim3d-menu-item"
+                disabled={!hasVisibleGeometry || exporting !== null}
+                onClick={() => void onExportTurnaround()}
+              >
+                <Icon name="view" size={14} />
+                <span>{t('export.turnaround')}</span>
+              </button>
               {solidDisabledReason ? (
                 <div className="tim3d-menu-note" role="note">{t('export.note.solid')}</div>
               ) : null}

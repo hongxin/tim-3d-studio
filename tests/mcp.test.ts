@@ -188,6 +188,9 @@ test('MCP stdio bridge serves the shared tim3d tools and speaks standard MCP', {
     const nurbs = tools.find((tool) => tool.name === 'tim3d_nurbs')!;
     assert.ok(Array.isArray(nurbs.inputSchema.required));
     assert.ok((nurbs.inputSchema.required as string[]).includes('action'));
+    const studioTool = tools.find((tool) => tool.name === 'tim3d_studio')!;
+    const studioView = ((studioTool.inputSchema.properties ?? {}) as Record<string, { enum?: string[] }>).view;
+    assert.ok(studioView?.enum?.includes('turnaround'));
 
     const created = await client.request('tools/call', {
       name: 'tim3d_nurbs',

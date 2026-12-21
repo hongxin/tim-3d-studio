@@ -23,6 +23,10 @@ Wish reliability.
 - Add editable native base-part group membership: `tim3d_studio(action="setSolidGroup")` assigns a named Sculta base part to a group path (or root), and `renameGroup` rewrites a group prefix while preserving descendant paths. CLI commands `group` and `rename-group` mirror both operations.
 - Expose group membership in the Studio Inspector: selected solids have a Group selector and New group form; eligible Assembly group rows rename inline. Instance-node groups stay code-managed and are not offered for inline rename.
 - Cover group editing with service, Studio-action, GLB, MCP, CLI and browser UI smoke tests, and document the remaining instance/pivot/freeform limits.
+- Add `view="turnaround"` previews: a 2×2 labeled front/right/back/left review sheet with true back and left visibility, exposed through the Studio tool, CLI `--view turnaround`, the export route and a new Studio export-menu item.
+- Add a dependency-light 8-bit PNG decoder/encoder/compositor for review sheets (`fflate` direct runtime dependency) and include the `-turnaround` download filename suffix.
+- Accept the turnaround alongside the F/R/T/ISO quad in category defaults, Wish guides and the evaluation runbook; keep WishCheck's evidence checks file-level and document the content-validation gap.
+- Add PNG, service, CLI and browser export-menu coverage for the turnaround.
 
 ## [0.3.0] - 2026-12-19
 

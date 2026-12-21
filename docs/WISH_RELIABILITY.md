@@ -4,7 +4,7 @@
 
 The Wish gallery proved that the geometry kernels can build complex, varied objects. It also showed where the product stops: specification defaults live in long, hand-written prompts; acceptance is mostly a watertight check plus a look at one render; the final hero image often needs an external render step; and assembled results are flat lists of named parts rather than structured, editable objects.
 
-The first slice addressed specification defaults, acceptance, and the SubD/NURBS bridges. The second slice adds a versioned evaluation set, an evidence harness, and a concrete finish/deliverable-evidence contract. The third slice started integrating Sculta's native assembly structure. The fourth slice adds an explicit multi-view evidence gate. The fifth slice adds whole-part transforms for NURBS and SubD. The sixth slice records the first full fresh 14-case baseline and exposes a hidden size anchor and workspace-level benchmark visibility. The seventh slice adds editable base-part group membership through the service, tools, CLI and Inspector; instance membership, group pivots and freeform repetition remain open.
+The first slice addressed specification defaults, acceptance, and the SubD/NURBS bridges. The second slice adds a versioned evaluation set, an evidence harness, and a concrete finish/deliverable-evidence contract. The third slice started integrating Sculta's native assembly structure. The fourth slice adds an explicit multi-view evidence gate. The fifth slice adds whole-part transforms for NURBS and SubD. The sixth slice records the first full fresh 14-case baseline and exposes a hidden size anchor and workspace-level benchmark visibility. The seventh slice adds editable base-part group membership through the service, tools, CLI and Inspector. The eighth slice adds a four-side front/right/back/left turnaround review sheet; instance membership, group pivots, freeform repetition and benchmark clean-room isolation remain open.
 
 ## First slice shipped
 
@@ -95,7 +95,7 @@ The finish contract now has a separate multi-view review file in addition to the
 - Default Wish deliverables now include the labeled multi-view PNG. The Workflow/Wish guides and eval runbook instruct producing it separately from the 3/4 render.
 - The 13 historical gallery sessions were re-audited against v1.1 with new labeled quad sheets; the automated score did not change (10 pass, 3 pass-with-warnings, 1 missing).
 
-The gate verifies file evidence, not image content: the quad preset does not include a true back/left view, and silhouette comparison is still future work.
+The gate verifies file evidence, not image content: the quad preset does not include a true back/left view, and silhouette comparison is still future work. The eighth slice below adds a separate four-side turnaround; content validation remains open.
 
 
 ## Fifth slice shipped: freeform object transforms
@@ -124,13 +124,24 @@ The native Sculta scene now has first-class editing surfaces instead of only rea
 
 Still limited to Sculta base parts: instance-node membership, group pivot editing in the Inspector, freeform grouping/instancing, and 3DM group hierarchy remain open. The benchmark's hidden size anchor and clean-room isolation also remain planned work.
 
+## Eighth slice shipped: four-side turnaround review sheets
+
+The preview renderer now supports `view="turnaround"`, a 2×2 review sheet of the front, right, back and left views:
+
+- [Sculta's single-view previews](https://github.com/wrong-nebula/sculta) are rendered into four labeled panels and composed into one PNG with a dependency-light 8-bit PNG reader/writer. The sheet is 2048×2048 for a 2048 request and includes true back and left coverage that the F/R/T/ISO quad lacks.
+- `tim3d_studio(action="render", view="turnaround", labels=true)` and `tim3d_studio(action="export", format="png", view="turnaround", ...)` work in preview/export paths; CLI uses `--view turnaround`; the browser export menu adds a "PNG · turnaround review" item and downloads with a `-turnaround` filename suffix.
+- The Wish guide, category defaults and eval runbook now accept the turnaround as multi-view evidence alongside the quad. WishCheck still performs file-level evidence checks; this slice improves the camera coverage of that evidence, not its semantic validation.
+- Coverage includes PNG round-trip/composition tests, service and CLI turnaround tests, schema checks, and a browser export-menu check.
+
+Remaining visual-evidence work: verify that a multi-view sheet truly contains distinct usable views, add silhouette comparison, and require a named turnaround in a future dataset version once a clean-room baseline is run.
+
 ## Planned next slices
 
 These are intentionally outside the current slice:
 
 1. **Repair the benchmark contract and run it clean-room.** The first full fresh run is recorded, but P02 shows that a size anchor not present in the prompt is a hidden gate; P01 needed extra budget; and agents could read the repository. Version the size contract (v2), isolate the workspace, and re-run the affected cases before treating the baseline as clean. Record tool-turn/time/token effort separately as now done.
 2. **Freeform assembly and instance semantics.** Whole-part NURBS/SubD transforms now exist and base-part group membership is editable through the service, tools, CLI and Inspector. Remaining work is freeform repetition/instancing, instance-node and group-pivot editing, 3DM hierarchy, and deciding whether `minVisibleSolids` should count instance copies as separate solids. The native Sculta group/instance/pattern surface already exists.
-3. **Visual evidence depth.** The v1.1 gate adds a labeled F/R/T/ISO review sheet. Remaining work is a true back/left turnaround, content-level validation that the sheet actually contains multiple views, and optional silhouette comparison.
+3. **Visual evidence depth.** The v1.1 gate adds a labeled F/R/T/ISO review sheet, and the preview renderer now provides a true back/left F/R/B/L turnaround. Remaining work is content-level validation that the sheet actually contains multiple views, requiring a named turnaround in a future dataset version, and optional silhouette comparison.
 4. **Kernel limits that remain real.** NURBS surfaces are still untrimmed tensor-product patches. Sculta boolean approximation can still occur and is surfaced as a warning, not repaired. The Viewport still has the z-fighting limit for coincident decal shells. These are known boundaries, not regressions.
 5. **A first-class native finish stage (optional strategic bet).** Current contract labels external finishing rather than embedding it. If Studio-native hero parity becomes a product goal, integrate a finish/material stage rather than hiding external work in a companion script.
 

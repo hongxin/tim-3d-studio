@@ -25,7 +25,7 @@ Tim 3D Studio 是原生 [DeepSeek Harness](https://github.com/deepseek-ai/deepse
 | **8** 种导出格式 | GLB、精确 Rhino `.3dm`、STEP、STL、OBJ、3MF、SVG 与 PNG |
 | **1** 份共享文档 | 你与 Agent 共用一条修订记录和一条撤销历史 |
 | **0** 次导出/导入往返 | Agent 与你的视口编辑同一份实时文档 |
-| **179** 个测试 | CI 执行类型检查、单元/集成测试与生产构建（v0.3.0） |
+| **183** 个测试 | CI 执行类型检查、单元/集成测试与生产构建（v0.3.0） |
 | **0** 次运行期网络请求 | DSH 工具、造型台与所有几何内核都在本地运行 |
 
 **快速链接：** [许愿模式](docs/WISHES.zh.md) · [快速开始](#quick-start) · [试一试](#try-it) · [为什么它不一样](#why-it-is-different) · [选择你的几何](#pick-your-geometry) · [NURBS](#nurbs-the-main-extension) · [对比 Sculta](#tim-3d-studio-and-sculta) · [Agent 工具与 MCP](#for-agents-and-other-clients) · [文档](#documentation)
@@ -296,7 +296,7 @@ Sculta 依据其 GPL-3.0-or-later 许可证使用。Sculta 的版权仍归其作
 | `tim3d_solid` | 执行一段事务式 Sculta-Pipe 程序：水密实体、CSG、倒角、壳体、管道、齿轮、螺纹与材质。`strict` 模式会回滚非水密结果。 |
 | `tim3d_nurbs` | 创建精确有理 NURBS 曲面（`grid`、`loft`、`sweep`、`revolve`），检查、编辑控制点/权重/节点/材质、对整个曲面应用仿射变换、删除、烘焙为 Sculta 实体，或执行只读的解析工艺分析。 |
 | `tim3d_subd` | 创建、检查、编辑或删除语义化 Catmull–Clark/Loop 控制笼：控制点、整体仿射变换、显示级别、锐边、半锐边、角点、控制笼细分、环线插入与极限探测；闭合控制笼可直接烘焙，开放控制笼按厚度烘焙为 Sculta 实体。 |
-| `tim3d_studio` | 检查实时场景（含装配分组/实例）、修改基础实体的分组归属（`setSolidGroup` / `renameGroup`）、加载语法参考（含 `wish` 与 `assembly`）、渲染、导出、执行带收尾与文件证据的只读 WishCheck 验收、撤销/重做或重置。 |
+| `tim3d_studio` | 检查实时场景（含装配分组/实例）、修改基础实体的分组归属（`setSolidGroup` / `renameGroup`）、加载语法参考（含 `wish` 与 `assembly`）、渲染（含 2×2 的前/右/后/左四向环绕复核图）、导出、执行带收尾与文件证据的只读 WishCheck 验收、撤销/重做或重置。 |
 | `tim3d_ddg` | 对 Sculta 部件、焊接后的 NURBS 网格与派生的 SubD 网格执行只读的网格与离散微分几何（DDG）诊断：拓扑、质量、曲率、Laplace 残差、接缝、边界到曲面关系，以及可选的包含采样。 |
 | `tim3d_fit` | 把实时 NURBS 曲面或 SubD 控制笼拟合到正交轮廓目标；默认只试算，`apply=true` 才提交。 |
 
@@ -353,6 +353,7 @@ node bin/tim3d.mjs group cli-vessel lid --group case/cover
 node bin/tim3d.mjs rename-group cli-vessel case/cover case/lid
 node bin/tim3d.mjs export cli-vessel --format step --out ./vessel.step
 node bin/tim3d.mjs render cli-vessel --out ./vessel.png --view iso --size 1600
+node bin/tim3d.mjs render cli-vessel --out ./vessel-turnaround.png --view turnaround --labels --size 2048
 node bin/tim3d.mjs sessions
 ```
 
@@ -387,7 +388,7 @@ node bin/tim3d.mjs sessions
 ```bash
 npm ci
 npm run typecheck
-npm test          # 本发行版共 179 个单元/集成测试
+npm test          # 本发行版共 183 个单元/集成测试
 npm run build
 npm run test:ui   # 用 Playwright 驱动真实 StudioView 与 /tim3d/* 协议
 npm run studio    # 构建并启动开发用 QA 服务
@@ -408,7 +409,7 @@ npm run studio    # 构建并启动开发用 QA 服务
 - SubD 是带派生预览的语义化控制笼，尚不是完整的生产级 SubD 内核。界面内的控制点与锐边编辑、开放带标签控制笼的极限预览，以及部分边界/标签交互仍不完整；`tim3d_subd` 可以编辑控制点与标签。派生网格本身不是 Sculta 实体；请用 `tim3d_subd(action="bake")`，或在导出仅含实体的格式时隐藏它。
 - Coons 曲面、直纹面与升阶已在 NURBS 内核中实现，但尚未通过 `tim3d_nurbs` 工具暴露。
 - 烘焙使用离散化。很厚或强烈扭曲的片体可能自交；省略厚度时默认烘焙会尝试更小的厚度阶梯，但显式厚度不会静默改小，除非设置 `autoThickness=true`。
-- WishCheck 与 `tim3d eval` 是文档/证据门禁。多视角证据是文件级的：校验证据文件与路径是否重叠，不验证图像中是否真的包含这些视图。它不能判断模型是否像目标、相机构图是否好，或渲染收尾（例如 Cycles 程序化毛发）是否真的存在于 GLB 中。评测工具只校验 manifest，不运行建模会话，也不能替代人工审阅。
+- WishCheck 与 `tim3d eval` 是文档/证据门禁。多视角证据是文件级的：校验证据文件与路径是否重叠，不验证图像中是否真的包含这些视图。预览渲染器可产出 F/R/T/ISO 四视图与真正带背面/左侧的 F/R/B/L 四向环绕图，但内容校验仍由人工完成。它不能判断模型是否像目标、相机构图是否好，或渲染收尾（例如 Cycles 程序化毛发）是否真的存在于 GLB 中。评测工具只校验 manifest，不运行建模会话，也不能替代人工审阅。
 - 装配信息与命名基础实体分开统计：实例副本出现在装配计数和边界中，但不计入 `minVisibleSolids`。GLB 只在没有可见 NURBS/SubD 源时保留 Sculta 原生分组/共享网格层级；混合场景会平铺并警告。NURBS/SubD 变换是可撤销的源编辑，不是 Sculta 场景节点。基础实体的分组归属可通过工具、CLI 与检查器编辑；实例节点归属、分组 pivot 编辑、自由曲面重复/归属与 3DM 分组尚未进入装配树。
 - DDG 诊断运行在派生三角形网格上，结果依赖离散精度。NURBS 工艺分析是精确曲率/接缝的路径。
 - 轮廓拟合是在给定目标附近的局部优化。在一次运行中，轮廓边集合、可见性符号与最近目标分配会被固定；它不是渲染器，也不恢复任意拓扑。

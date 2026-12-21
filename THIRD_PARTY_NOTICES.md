@@ -13,6 +13,7 @@ GPL-3.0-or-later license applies to the combined work.
 | `sculta-3d` | 0.4.7 | GPL-3.0-or-later | Headless polyhedral modeling, strict Sculta-Pipe transactions, watertight solids, STEP/STL/OBJ/3MF/SVG export, and studio PNG previews. |
 | `rhino3dm` | 9.2.0 | MIT (OpenNURBS) | OpenNURBS WebAssembly bindings used to write exact NURBS surfaces and solid/subdivision meshes to Rhino `.3dm`. |
 | `three` | 0.187.0 | MIT | WebGL viewport rendering, ray picking, control-net overlays and curvature shading. Included in the built browser client bundle. |
+| `fflate` | 0.8.4 | MIT | Browser-safe zlib compression used by the review-sheet PNG decoder/encoder. |
 | `@deepseek-ai/dsh-tools` | 0.2.2-rc.5 | MIT | DSH tool-definition API used by the host plugin and MCP bridge. Declared as a peer dependency and provided by the DeepSeek Harness host; also a development dependency for this repository's tests. |
 
 ### Sculta
@@ -30,6 +31,14 @@ Sculta provides the solid kernel and Sculta-Pipe language used by
 several export formats. Sculta is not vendored; it is consumed through the
 published npm package. See [docs/PROVENANCE.md](docs/PROVENANCE.md) for the
 provenance and GPL compliance record.
+
+### fflate
+
+`fflate` 0.8.4, copyright (c) 2026 Arjun Barrett, is distributed under the MIT
+License. Project: <https://github.com/101arrowz/fflate>. It supplies the synchronous
+zlib-compatible compression used by the browser-safe PNG compositor for
+multi-view review sheets. The package is a direct runtime dependency but not
+loaded by the Studio's WebGL viewport.
 
 ### OpenNURBS / rhino3dm
 

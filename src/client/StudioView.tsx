@@ -713,6 +713,30 @@ export default function StudioView(props: StudioViewProps) {
     [exporting, showToast],
   );
 
+  const exportTurnaround = useCallback(
+    async (): Promise<void> => {
+      setOpenMenu(null);
+      if (exporting !== null) return;
+      setExporting('png-turnaround');
+      try {
+        await downloadStudioExport(sessionRef.current, 'png', {
+          view: 'turnaround',
+          size: 2048,
+          labels: true,
+        });
+        showToast('success', tRef.current('toast.exported'));
+      } catch (error) {
+        showToast(
+          'error',
+          `${tRef.current('export.failed')}: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      } finally {
+        setExporting(null);
+      }
+    },
+    [exporting, showToast],
+  );
+
   const inspectorCallbacks: Omit<InspectorCallbacks, 'snapshot' | 'selectedPartId' | 'selectedPoint' | 'tab' | 't' | 'onTabChange' | 'onClose'> = {
     onSelectPart: selectPart,
     onSelectPoint: selectPoint,
@@ -776,6 +800,7 @@ export default function StudioView(props: StudioViewProps) {
                 onCycleCurvature={cycleCurvature}
                 onToggleInspector={() => setInspectorOpen((open) => !open)}
                 onExport={exportFile}
+                onExportTurnaround={exportTurnaround}
               />
             ) : null}
 

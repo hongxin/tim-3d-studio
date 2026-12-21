@@ -230,8 +230,8 @@ function previewOptions(args: CliArguments): PreviewOptions {
   const options: PreviewOptions = {};
   const view = optionString(args.options, 'view');
   if (view) {
-    if (!['quad', 'front', 'back', 'right', 'left', 'top', 'iso'].includes(view)) {
-      throw new Error(`Unknown view "${view}" (use quad, front, back, right, left, top, or iso)`);
+    if (!['quad', 'turnaround', 'front', 'back', 'right', 'left', 'top', 'iso'].includes(view)) {
+      throw new Error(`Unknown view "${view}" (use quad, turnaround, front, back, right, left, top, or iso)`);
     }
     options.view = view as PreviewOptions['view'];
   }
@@ -593,6 +593,7 @@ function printHelp(): void {
 Usage:
   tim3d demo <${DEMOS.join('|')}> [--session <id>] [--format <fmt>] [--out <file>]
   tim3d export <session> --format <fmt> [--out <file>] [--view <view>] [--size <px>]
+  tim3d render <session> [--out <file>] [--view <view>] [--size <px>] [--labels] [--transparent]
   tim3d bake <session> <surface|subd> [--thickness <u>] [--name <solid>] [--keep-source] [--auto-thickness]
   tim3d group <session> <part> --group <path>   (--group "" for the scene root)
   tim3d rename-group <session> <from> <to>
@@ -613,7 +614,7 @@ Usage:
 Formats:
   glb   Three.js / Blender scene, all visible NURBS tessellated + solids
   3dm   Rhino / OpenNURBS, exact NURBS surfaces + solid meshes
-  png   Sculta studio render (--view quad|iso|front|top|... and --size)
+  png   Sculta studio render (--view quad|turnaround|iso|front|top|... and --size)
   step  analytic B-Rep solids (Sculta solids only)
   stl   3D-print triangle mesh (Sculta solids only)
   obj   3mf  svg   additional Sculta exports
@@ -623,6 +624,7 @@ Examples:
   tim3d demo aurora --format glb --out ./aurora.glb
   tim3d demo sail --session review --format png --out ./review.png --view iso --size 1600
   tim3d export cli-vessel --format 3dm --out ./vessel.3dm
+  tim3d render cli-vessel --out ./vessel-turnaround.png --view turnaround --labels --size 2048
   tim3d inspect cli-vessel
   tim3d bake cli-vessel tidal_vessel
   tim3d group cli-vessel rim --group "bike/wheels"
@@ -639,7 +641,7 @@ Data:
   bake turns a NURBS sheet or SubD cage into a Sculta solid; the source is hidden
   by default (pass --keep-source to retain it). check is the read-only WishCheck
   acceptance report; --out writes its JSON manifest. --multiview records a separate
-  multi-view review sheet (for example a labeled quad render). eval validates the versioned
+  multi-view review sheet (labeled quad or F/R/B/L turnaround). eval validates the versioned
   Wish evaluation dataset and aggregates matching manifests; --json makes either
   command machine-readable. Hiding or baking visible freeform sources unlocks
   STEP/STL/OBJ/3MF/SVG.`);

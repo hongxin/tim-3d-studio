@@ -2705,10 +2705,13 @@ export class StudioCore {
     const session = this.getSession(sessionId);
     const { bytes, warnings } = await this.exportBytesNamed(sessionId, format, options);
     const title = sanitizeFilePart(session.doc.title || 'form');
+    const viewSuffix = format === 'png' && options.view && options.view !== 'iso'
+      ? `-${sanitizeFilePart(options.view)}`
+      : '';
     return {
       bytes,
       format,
-      filename: `${title}-r${session.doc.revision}${FORMAT_EXT[format]}`,
+      filename: `${title}-r${session.doc.revision}${viewSuffix}${FORMAT_EXT[format]}`,
       mime: FORMAT_MIME[format],
       warnings: warnings.map(redactLocalPaths),
     };

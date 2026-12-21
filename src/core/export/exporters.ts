@@ -13,9 +13,10 @@ import { decodeMeshView } from '../snapshot.js';
 import type { StudioSnapshot } from '../../shared/contract.js';
 import { Tim3dError } from '../errors.js';
 import { base64ToBytes } from '../encoding.js';
+import { composePngGrid } from '../image/png.js';
 
 export interface PreviewOptions {
-  view?: 'quad' | 'front' | 'back' | 'right' | 'left' | 'top' | 'iso';
+  view?: 'quad' | 'front' | 'back' | 'right' | 'left' | 'top' | 'iso' | 'turnaround';
   size?: number;
   transparent?: boolean;
   labels?: boolean;
@@ -231,6 +232,26 @@ export function renderScultaPreview(
       }
     }
     if (!hasParts) throw new Tim3dError('Nothing to render: add solids, NURBS surfaces or SubD surfaces first');
+    if (options.view === 'turnaround') {
+      const requestedSize = options.size ?? 1024;
+      const panelSize = Math.floor(requestedSize / 2);
+      if (!Number.isFinite(panelSize) || panelSize < 16) {
+        throw new Tim3dError('Turnaround preview size must be at least 32 px');
+      }
+      const panels = (['front', 'right', 'back', 'left'] as const).map((view) =>
+        session.exportViewPngBytes({
+          scene: true,
+          view,
+          size: panelSize,
+          transparent: options.transparent === true,
+          labels: options.labels === true,
+        }),
+      );
+      return {
+        png: composePngGrid(panels, 2, { alpha: options.transparent === true }),
+        warnings,
+      };
+    }
     const png = session.exportViewPngBytes({
       scene: true,
       view: options.view ?? 'iso',

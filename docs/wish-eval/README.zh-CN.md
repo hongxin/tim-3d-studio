@@ -57,7 +57,7 @@ node bin/tim3d.mjs eval docs/wish-eval/wishes.v1.1.json --manifests ./wishcheck-
 
 1. 冻结环境：记录仓库 commit、安装的插件/包版本、DSH 版本、模型/供应方与日期；每个 case 使用隔离 profile/会话。
 2. 把 case 的 `prompt` 原样交给 Agent（不要附带预期尺寸或人工验收单）。可以逐条运行或并行批量，但要记录隔离方式。
-3. 让 Agent 完成模型，产出默认 2048 px 3/4 PNG + GLB。另出一张独立的 2048 px 带标签四视图（`view=quad`，开启 labels）作为复核图；如果本次运行没有生成，就在最终会话上补渲染后再跑 WishCheck。如果用了外部收尾（例如 Cycles 毛发），记录 `finishStage` 与 `finishNote`。
+3. 让 Agent 完成模型，产出默认 2048 px 3/4 PNG + GLB。如果本次运行没有生成复核图，就在最终会话上补渲染后再跑 WishCheck：可用 2048 px 带标签的 F/R/T/ISO 四视图（`view=quad`），或为得到真正的背面/左侧覆盖而使用 2×2 的 F/R/B/L 四向环绕图（`view=turnaround`），都要开启 labels。如果用了外部收尾（例如 Cycles 毛发），记录 `finishStage` 与 `finishNote`。
 4. 对结果会话运行 WishCheck。最好由评测方在 Agent 结束后单独运行，避免目标尺寸泄漏进建模 prompt。传入 `caseId`、原样 `prompt`、category、预期单位/尺寸/容差、finish stage 和 render/multi-view/export 路径；把 manifest 写为 `<caseId>.wishcheck.json`。
 5. 对照该 case 的 `manualAcceptance` 逐项检查 3/4 渲染与多视角图（复杂对象加看侧面/顶部/背面），并单独记录视觉结论。
 6. 把 manifest 放进一个目录，运行上面的汇总命令。数据集、manifest、渲染、多视角图与导出文件都随运行记录保存。
@@ -66,6 +66,8 @@ node bin/tim3d.mjs eval docs/wish-eval/wishes.v1.1.json --manifests ./wishcheck-
 
 ```bash
 node bin/tim3d.mjs render <session> --view quad --labels --size 2048 --out ./runs/G01/g01-quad.png
+# 可选：带真正背面/左侧视角的更强复核图
+node bin/tim3d.mjs render <session> --view turnaround --labels --size 2048 --out ./runs/G01/g01-turnaround.png
 node bin/tim3d.mjs check <session> \
   --category general --case-id G01-ivory-die \
   --prompt "帮我建个象牙白骰子，圆润一点，单位 mm。" \
