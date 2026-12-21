@@ -17,6 +17,7 @@ test('pack:runtime excludes benchmark material and repo sources', () => {
     for (const [file, content] of Object.entries({
       'package.json': JSON.stringify({ name: 'tim-runtime-fixture', version: '0.0.1', license: 'MIT' }),
       'lib/index.js': 'export {};\n',
+      'lib/index.js.map': '{"sources":["src/private.ts"],"sourcesContent":["secret source"]}\n',
       'bin/tim3d.mjs': '#!/usr/bin/env node\n',
       'cordis.patch.yml': '[]\n',
       'locale/en.json': '{}\n',
@@ -42,10 +43,12 @@ test('pack:runtime excludes benchmark material and repo sources', () => {
       { cwd: root, encoding: 'utf8' },
     );
     assert.equal(result.status, 0, result.stderr || result.stdout);
-    const report = JSON.parse(result.stdout) as { tarball: string; files: string[] };
+    const report = JSON.parse(result.stdout) as { tarball: string; files: string[]; excludedSourceMaps: number };
     assert.ok(fs.existsSync(report.tarball));
     assert.ok(report.files.includes('lib/index.js'));
     assert.ok(report.files.includes('package.json'));
+    assert.equal(report.excludedSourceMaps, 1);
+    assert.ok(!report.files.includes('lib/index.js.map'));
     for (const forbidden of ['docs/', 'src/', 'scripts/', 'tests/', '.qa/']) {
       assert.ok(!report.files.some((file) => file.startsWith(forbidden)), `${forbidden} leaked into ${report.tarball}`);
     }

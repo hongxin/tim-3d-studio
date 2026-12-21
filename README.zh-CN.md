@@ -160,7 +160,7 @@ dsh plugin --profile web add "$PWD"
 
 如果不想保留本地检出，也可以直接执行 `dsh plugin --profile web add github:hongxin/tim-3d-studio`。pnpm 会要求你允许该包的 `prepare` 构建脚本；使用发行包可以省去这项额外授权。
 
-如果需要在隔离环境中运行、且不能向代理提供文档或基准材料，可以执行 `npm run pack:runtime -- --out <dir>`。它只生成包含 `lib/`、`bin/`、`locale/`、声明文件和 `cordis.patch.yml` 的运行时压缩包，不包含 `docs/`、`src/`、`scripts/` 与 `tests/`。Wish 基准使用该压缩包的方法见[洁净室说明](docs/wish-eval/clean-room.zh-CN.md)。
+如果需要在隔离环境中运行、且不能向代理提供文档或基准材料，可以执行 `npm run pack:runtime -- --out <dir>`。它只生成包含 `lib/`、`bin/`、`locale/`、声明文件和 `cordis.patch.yml` 的运行时压缩包，不包含 `docs/`、`src/`、`scripts/` 与 `tests/`，并剥离会嵌入源码文本和本地路径的 source map。Wish 基准使用该压缩包的方法见[洁净室说明](docs/wish-eval/clean-room.zh-CN.md)。
 
 **方案 C — 在 DSH 界面安装。** 打开 **Plugins → Add plugin**，选择本地检出目录。
 

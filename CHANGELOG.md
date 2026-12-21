@@ -46,6 +46,7 @@ Wish reliability.
 - Add `moveInstances` to the service, Studio actions, tool, CLI (`tim3d move-instances`) and Inspector: move the instance nodes directly in a source group, with replay plus exported-node-path verification, no-op and non-literal-expression rejection, undo/redo, base-part/descendant preservation, and root support from the tool and CLI.
 - Add an Inspector Move instances button and inline target field for groups with direct instance nodes, with bilingual labels and a new icon; keep inline rename restricted to instance-free groups.
 - Cover instance membership with source-scanner, service, MCP tool, CLI, GLB and real-browser UI tests; document that non-literal `group=` expressions, instance-group rename, group transforms and freeform membership remain open.
+- Strip source maps from runtime-only benchmark packages so source text, guide prose and local paths are not shipped; test the exclusion and document it in the clean-room protocol.
 
 ## [0.3.0] - 2026-12-19
 

@@ -41,6 +41,20 @@ export function runtimePackageJson(pkg) {
   return result;
 }
 
+/** Source maps embed source text, notes and local paths; omit them from a blind benchmark package. */
+export function removeRuntimeSourceMaps(directory) {
+  let removed = 0;
+  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+    const full = path.join(directory, entry.name);
+    if (entry.isDirectory()) removed += removeRuntimeSourceMaps(full);
+    else if (entry.isFile() && entry.name.endsWith('.map')) {
+      fs.rmSync(full);
+      removed++;
+    }
+  }
+  return removed;
+}
+
 function fail(message) {
   console.error(`pack-runtime: ${message}`);
   process.exit(1);
@@ -79,6 +93,7 @@ export function packRuntime({ root, outDir }) {
       if (!fs.existsSync(source)) fail(`runtime input is missing: ${entry}`);
       fs.cpSync(source, path.join(staging, entry), { recursive: true });
     }
+    const excludedSourceMaps = removeRuntimeSourceMaps(path.join(staging, 'lib'));
     const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
     fs.writeFileSync(path.join(staging, 'package.json'), `${JSON.stringify(runtimePackageJson(pkg), null, 2)}\n`);
     const packed = spawnSync(
@@ -111,6 +126,7 @@ export function packRuntime({ root, outDir }) {
       size: result.size,
       unpackedSize: result.unpackedSize,
       shasum: result.shasum,
+      excludedSourceMaps,
     };
   } finally {
     fs.rmSync(staging, { recursive: true, force: true });
@@ -123,5 +139,9 @@ if (invoked) {
   const { root, outDir, json } = parseArgs(process.argv.slice(2));
   const result = packRuntime({ root, outDir });
   if (json) console.log(JSON.stringify(result, null, 2));
-  else console.log(`${result.tarball}\n${result.files.length} files, ${result.size} compressed bytes; runtime-only`);
+  else {
+    console.log(
+      `${result.tarball}\n${result.files.length} files, ${result.size} compressed bytes; runtime-only; source maps excluded: ${result.excludedSourceMaps}`,
+    );
+  }
 }

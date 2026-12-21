@@ -4,7 +4,7 @@ The [fresh v1.1 baseline](baseline-v1.1-fresh.md) was not a blind benchmark: the
 
 ## Isolation layers
 
-1. **Runtime-only plugin.** `npm run pack:runtime -- --out <dir>` writes a tarball containing `lib/`, `bin/`, `locale/`, the notices and `cordis.patch.yml`. Its package file list is verified to exclude `docs/`, `src/`, `scripts/`, `tests/` and `.qa/`.
+1. **Runtime-only plugin.** `npm run pack:runtime -- --out <dir>` writes a tarball containing `lib/`, `bin/`, `locale/`, the notices and `cordis.patch.yml`. Source maps are stripped because they embed source text, notes and local paths. Its package file list is verified to exclude `docs/`, `src/`, `scripts/`, `tests/` and `.qa/`.
 2. **Temporary home and profile.** Use a fresh directory outside the checkout for `DSH_HOME`, `HOME`, the DSH profile and every case workspace. The profile installs the runtime tarball; it does not reuse the user's Web profile or the repository's development profile.
 3. **Separate case directories.** Each case gets its own `work/`, `state/` and `exports/` directories. The evaluator runs the checkout CLI only after the agent exits and never places expected targets in the agent workspace.
 4. **Temporary credentials.** Copy `~/.dsh/.credentials.yaml` to the temporary `DSH_HOME`, set mode `0600`, and delete the temporary root after the run. Never commit that file or print its contents.

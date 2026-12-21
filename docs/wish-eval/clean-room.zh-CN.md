@@ -4,7 +4,7 @@
 
 ## 隔离层
 
-1. **仅运行时插件。** `npm run pack:runtime -- --out <dir>` 生成仅包含 `lib/`、`bin/`、`locale/`、声明文件和 `cordis.patch.yml` 的压缩包；其文件列表会验证排除了 `docs/`、`src/`、`scripts/`、`tests/` 与 `.qa/`。
+1. **仅运行时插件。** `npm run pack:runtime -- --out <dir>` 生成仅包含 `lib/`、`bin/`、`locale/`、声明文件和 `cordis.patch.yml` 的压缩包；source map 会剥离，因为它们会嵌入源码文本、注释与本地路径。其文件列表会验证排除了 `docs/`、`src/`、`scripts/`、`tests/` 与 `.qa/`。
 2. **临时 home 与 profile。** 在仓库外新建 `DSH_HOME`、`HOME`、DSH profile 和每个 case 的工作区。Profile 安装运行时压缩包，不复用用户的 Web profile 或仓库里的开发 profile。
 3. **独立 case 目录。** 每个 case 有自己的 `work/`、`state/` 和 `exports/`。评估方只在代理退出后运行仓库 CLI；期望目标值从不进入代理工作区。
 4. **临时凭据。** 把 `~/.dsh/.credentials.yaml` 复制到临时 `DSH_HOME`，权限设为 `0600`，运行后删除整个临时根目录。绝不提交该文件或打印其内容。

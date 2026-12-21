@@ -160,7 +160,7 @@ dsh plugin --profile web add "$PWD"
 
 If you prefer a GitHub source install without a local checkout, `dsh plugin --profile web add github:hongxin/tim-3d-studio` works too. pnpm will ask you to allow the package's `prepare` build script; the tarball avoids that extra permission.
 
-For an isolated agent run that must not receive docs or benchmark material, `npm run pack:runtime -- --out <dir>` writes a runtime-only tarball containing `lib/`, `bin/`, `locale/`, the notices and `cordis.patch.yml`; it excludes `docs/`, `src/`, `scripts/` and `tests/`. The [clean-room notes](docs/wish-eval/clean-room.md) describe how the Wish baseline uses it.
+For an isolated agent run that must not receive docs or benchmark material, `npm run pack:runtime -- --out <dir>` writes a runtime-only tarball containing `lib/`, `bin/`, `locale/`, the notices and `cordis.patch.yml`; it excludes `docs/`, `src/`, `scripts/` and `tests/`, and strips source maps that would embed source text and local paths. The [clean-room notes](docs/wish-eval/clean-room.md) describe how the Wish baseline uses it.
 
 **Option C — from the DSH UI.** Go to **Plugins → Add plugin** and select the local checkout directory.
 
