@@ -25,13 +25,14 @@ node bin/tim3d.mjs eval docs/wish-eval/wishes.v2.json --manifests ./wishcheck-ma
 - 可见实体数量下限与仅实体就绪状态符合 case 期望（v1 统计命名基础 Sculta 实体；实例副本记录在装配信息里，不加入该数量）；
 - finish stage 已声明（external/mixed 需要 `finishNote`）；
 - render、multi-view 与 export 文件存在、非空，且相对于文档修订是新鲜的；multi-view 路径必须不同于主渲染路径。
+- 在能读取文件的主机上，提供的复核图 PNG 会被检查是否为方形 2×2、四个非空面板和类似标签的标记；不匹配会记为 WARN（在 v2 中为建议性）。
 
 没有 manifest 的 case 记为 `missing`；重复/畸形 manifest 记为 `invalid`。没有 FAIL 但有 WARN 的 manifest 记为 `pass-with-warnings`。
 
 ## 未自动化的部分
 
 - **建模本身。** 基准 prompt 仍需在隔离的 DSH profile/会话中运行；评测工具不调用 LLM。
-- **视觉验收。** 像不像、构图、细节可读性和毛绒收尾是否可信仍要人工看；每个 case 的 `manualAcceptance` 就是验收单。
+- **视觉验收。** 像不像、构图、细节可读性、复核图实际的相机/标签身份和毛绒收尾是否可信仍要人工看；每个 case 的 `manualAcceptance` 就是验收单。
 - **成本。** 工具轮数、墙钟时间与人工后处理不在 WishCheck 中。请在运行记录里单独填写（例如取自 DSH 会话日志）。manifest 是产物门禁，不是完整的成本记录。
 
 ## Cases

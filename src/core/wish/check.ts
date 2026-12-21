@@ -14,6 +14,7 @@ import type { SceneDocument, Unit } from '../document.js';
 import { nowIso } from '../document.js';
 import type { Vec3 } from '../math.js';
 import { getWishCategorySpec, isWishFinishStage, type WishCategory, type WishFinishStage } from './categories.js';
+import type { ReviewSheetAnalysis } from './review-sheet.js';
 
 export type WishCheckStatus = 'pass' | 'warn' | 'fail' | 'info';
 
@@ -30,6 +31,8 @@ export interface WishFileEvidence {
   exists: boolean | null;
   bytes?: number;
   mtimeMs?: number;
+  /** Optional heuristic structure report for a multi-view review PNG. */
+  reviewSheet?: ReviewSheetAnalysis;
 }
 
 export interface WishFinishRecord {
@@ -411,6 +414,31 @@ export function buildWishCheck(input: WishCheckInput): WishCheckReport {
     }
   } else {
     add('deliverables.evidence', 'Deliverable files', 'info', 'No renderPath/multiviewPath/exportPath supplied; file existence and freshness were not verified.');
+  }
+  if (multiviewFile?.reviewSheet) {
+    const sheet = multiviewFile.reviewSheet;
+    if (sheet.status === 'structured') {
+      add(
+        'deliverables.multiview-content',
+        'Multi-view content',
+        'pass',
+        `Heuristic review-sheet check passed: ${sheet.width}×${sheet.height}; ${sheet.nonBlankPanels}/4 non-blank panels, ${sheet.labelLikePanels}/4 label-like marks. Camera views and label semantics still require manual review.`,
+      );
+    } else {
+      add(
+        'deliverables.multiview-content',
+        'Multi-view content',
+        'warn',
+        `Heuristic review-sheet check: ${sheet.status === 'unreadable' ? 'file could not be decoded' : `${sheet.width}×${sheet.height}`} — ${sheet.reasons.join('; ') || 'no readable 2×2 review-sheet structure'}. Confirm that the expected four labeled camera views are present.`,
+      );
+    }
+  } else if (multiviewFile?.exists === true) {
+    add(
+      'deliverables.multiview-content',
+      'Multi-view content',
+      'info',
+      'Review-sheet content was not inspected (the host cannot read the file or it exceeds the inspection limit).',
+    );
   }
 
   const summary = {

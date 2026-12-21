@@ -37,7 +37,7 @@ node bin/tim3d.mjs eval docs/wish-eval/wishes.v2.json \
 
 它移除了自动基准契约中的隐藏尺寸门禁，同时不改变 prompt 和任何视觉/证据要求，并保留参考尺寸供人工审阅。
 
-它**不是**洁净室基线：仍使用同一批 v1.1 会话，代理可以读取仓库；也没有解决 P01 的超时/恢复成本、完成人工验收，或验证多视角图像内容。这些仍在 [WISH_RELIABILITY.zh.md](../WISH_RELIABILITY.zh.md) 中列为后续工作。
+它**不是**洁净室基线：仍使用同一批 v1.1 会话，代理可以读取仓库；也没有解决 P01 的超时/恢复成本、完成人工验收，或验证多视角图像内容（WISH_RELIABILITY 中记录了后来加入的建议性复核图结构检查）。这些仍在 [WISH_RELIABILITY.zh.md](../WISH_RELIABILITY.zh.md) 中列为后续工作。
 
 ## 下一步
 

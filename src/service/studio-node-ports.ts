@@ -109,6 +109,13 @@ export function createNodeStudioPorts(paths: NodeStudioPaths): StudioPorts {
           return { exists: false };
         }
       },
+      read(target) {
+        try {
+          return new Uint8Array(fs.readFileSync(target));
+        } catch {
+          return undefined;
+        }
+      },
     },
     engines: {
       sculta: nodeScultaEngine,

@@ -89,8 +89,8 @@ test('Wish eval aggregates a complete manifest set and reports missing cases', a
     const multiviewPath = path.join(dir, 'multiview.png');
     const exportPath = path.join(dir, 'export.glb');
     fs.writeFileSync(renderPath, 'render');
-    fs.writeFileSync(multiviewPath, 'multiview');
     fs.writeFileSync(exportPath, 'export');
+    await service.exportToFile('s', 'png', multiviewPath, { view: 'quad', size: 512, labels: true });
     const check = await service.wishCheck('s', {
       category: 'general',
       caseId: 'EV-1',

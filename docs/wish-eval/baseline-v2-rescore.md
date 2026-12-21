@@ -37,7 +37,7 @@ Future v2 runs should omit `expectedMaxDimension` for reference-only anchors (or
 
 It removes the hidden size gate from the automated benchmark contract while keeping the prompts and every visual/evidence requirement unchanged. It also keeps the reference sizes visible for manual review instead of silently deleting them.
 
-It is **not** a clean-room baseline: the same v1.1 sessions were used, and those agents could read the repository. It also does not resolve P01's timeout/resume cost, does not complete manual acceptance review, and does not validate the semantic content of multi-view images. Those remain open in [WISH_RELIABILITY.md](../WISH_RELIABILITY.md).
+It is **not** a clean-room baseline: the same v1.1 sessions were used, and those agents could read the repository. It also does not resolve P01's timeout/resume cost, does not complete manual acceptance review, and does not validate the semantic content of multi-view images (a later advisory structural review-sheet check is noted in WISH_RELIABILITY). Those remain open in [WISH_RELIABILITY.md](../WISH_RELIABILITY.md).
 
 ## Next
 

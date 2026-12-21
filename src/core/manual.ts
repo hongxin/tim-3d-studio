@@ -63,7 +63,12 @@ do not require a second message.
 - Before finishing, run \`tim3d_studio(action="check", category=..., prompt=...,\n  finishStage=..., finishNote=..., renderPath=..., exportPath=...)\` (WishCheck).
   Treat FAIL as unfinished; include every WARN and its cause in the report. The
   check also says whether the scene is ready for solid-only formats and whether
-  the declared render/export files exist and are fresh.
+  the declared render/export files exist and are fresh. When the host can read
+  a supplied multi-view PNG, WishCheck also runs a structural review-sheet
+  check: a readable square 2×2 sheet with four non-blank panels and label-like
+  marks in each panel. A
+  mismatch is a WARN, not a required gate yet; the camera views and labels
+  still need visual review.
 - Ask only if the object is truly ambiguous and a wrong guess would be
   unusable. Otherwise choose the common interpretation and move on.
 - Do not reset or replace existing geometry in the document unless the user

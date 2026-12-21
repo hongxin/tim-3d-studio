@@ -27,13 +27,14 @@ It checks the dataset schema, matches manifests by `caseId`, and verifies the au
 - minimum visible solids and solid-only readiness match the case expectations (v1 counts named base Sculta solids; instanced copies are reported under assembly facts, not added to that count);
 - the finish stage was declared (external/mixed finishes need a `finishNote`);
 - render, multi-view and export files exist, are non-empty, and are fresh relative to the document revision; the multi-view path must differ from the hero render path.
+- where the host can read files, a supplied review-sheet PNG is checked for a square 2×2 structure with four non-blank panels and label-like marks; a mismatch adds a WARN (advisory in v2).
 
 A case with no manifest is `missing`; duplicate or malformed case data is `invalid`. A manifest with no FAIL but with WARN items is `pass-with-warnings`.
 
 ## What is not automated
 
 - **Modeling.** The benchmark prompts still have to be run in an isolated DSH profile/session. The harness does not call an LLM.
-- **Visual acceptance.** Likeness, composition, readability of details and whether a plush finish is convincing remain manual. The `manualAcceptance` list in each case is the review sheet.
+- **Visual acceptance.** Likeness, composition, readability of details, the actual camera/label identity of a review sheet, and whether a plush finish is convincing remain manual. The `manualAcceptance` list in each case is the review sheet.
 - **Cost.** Tool turns, wall time and human post-processing are not in WishCheck. Record them alongside the run (for example from the DSH session log or a run sheet). The check manifest is the artifact gate, not the complete cost record.
 
 ## Cases

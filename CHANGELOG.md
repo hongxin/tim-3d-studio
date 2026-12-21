@@ -31,6 +31,7 @@ Wish reliability.
 - Extend `tim3d eval` to skip enforcement for reference-only anchors, record `dimensionAnchor` in outcomes, and list those anchors in the summary. Re-score the existing 14 fresh-session manifests under v2 to 14/14 automated pass, with P02 changing from fail to pass-with-warnings.
 - Record the v2 rescore and its limits (no new model run, still not clean-room) in English and Chinese reports.
 - Carry native Sculta group paths into `.3dm` as flat path-named Rhino groups; add every Sculta solid mesh to its own and ancestor groups, with OpenNURBS round-trip coverage.
+- Add an optional file-read evidence path and heuristic review-sheet diagnostics to WishCheck: square 2×2 PNG structure, four non-blank panels and label-like marks in each panel. Mismatches produce an advisory WARN, and the diagnostics are recorded in `finish.multiview.reviewSheet`.
 
 ## [0.3.0] - 2026-12-19
 

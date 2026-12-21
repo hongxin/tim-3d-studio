@@ -54,6 +54,11 @@ export interface StudioFileHost {
    * unverified instead of guessing.
    */
   stat?(path: string): { exists: boolean; bytes?: number; mtimeMs?: number };
+  /**
+   * Optional read-only bytes for evidence content checks (currently review-sheet
+   * PNG structure). Hosts without filesystem access may omit it.
+   */
+  read?(path: string): Uint8Array | undefined;
 }
 
 export interface StudioEngineHost {

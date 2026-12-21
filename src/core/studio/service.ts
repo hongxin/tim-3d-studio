@@ -90,6 +90,7 @@ import { parseGlb } from '../geometry/glb.js';
 import { hexToRgba } from '../color.js';
 import { bytesToBase64, utf8ToBytes } from '../encoding.js';
 import { buildWishCheck, formatWishCheckReport, type WishCheckReport, type WishFileEvidence } from '../wish/check.js';
+import { analyzeReviewSheetPng } from '../wish/review-sheet.js';
 import { isWishCategory, isWishFinishStage, WISH_CATEGORY_IDS, WISH_FINISH_STAGES, type WishCategory } from '../wish/categories.js';
 import type { StudioPorts } from '../../ports/studio.js';
 import type {
@@ -2324,19 +2325,39 @@ export class StudioCore {
     const snapshot = await this.getSnapshot(sessionId);
     const hasSculta = session.doc.sculta.blocks.length > 0 || Object.keys(session.doc.sculta.assets).length > 0;
     const runtimeError = hasSculta && !session.runtime ? (session.lastError ?? 'The Sculta layer is unavailable') : undefined;
-    const fileEvidence = (rawPath: string | undefined): WishFileEvidence | undefined => {
+    const fileEvidence = (
+      rawPath: string | undefined,
+      options: { reviewSheet?: boolean } = {},
+    ): WishFileEvidence | undefined => {
       if (rawPath === undefined || String(rawPath).trim() === '') return undefined;
       const resolved = this.ports.files.resolveUserPath(String(rawPath).trim(), '');
       const stat = this.ports.files.stat?.(resolved.path);
-      return {
+      const evidence: WishFileEvidence = {
         path: resolved.path,
         exists: stat ? stat.exists : null,
         ...(stat?.bytes !== undefined ? { bytes: stat.bytes } : {}),
         ...(stat?.mtimeMs !== undefined ? { mtimeMs: stat.mtimeMs } : {}),
       };
+      const reviewSheetLimit = 32 * 1024 * 1024;
+      if (
+        options.reviewSheet
+        && stat?.exists === true
+        && stat.bytes !== undefined
+        && stat.bytes > 0
+        && stat.bytes <= reviewSheetLimit
+        && this.ports.files.read
+      ) {
+        try {
+          const bytes = this.ports.files.read(resolved.path);
+          if (bytes) evidence.reviewSheet = analyzeReviewSheetPng(bytes);
+        } catch {
+          // Optional content inspection must not destabilize the file evidence.
+        }
+      }
+      return evidence;
     };
     const renderFile = fileEvidence(options.renderPath);
-    const multiviewFile = fileEvidence(options.multiviewPath);
+    const multiviewFile = fileEvidence(options.multiviewPath, { reviewSheet: true });
     const exportFile = fileEvidence(options.exportPath);
     const report = buildWishCheck({
       doc: session.doc,

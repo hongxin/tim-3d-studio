@@ -25,7 +25,7 @@ Tim 3D Studio is a native [DeepSeek Harness](https://github.com/deepseek-ai/deep
 | **8** export formats | GLB, exact Rhino `.3dm`, STEP, STL, OBJ, 3MF, SVG and PNG |
 | **1** shared document | one revision log and one undo history for you and your agent |
 | **0** export/import hops | the agent and your viewport edit the same live document |
-| **185** tests | typecheck, unit/integration suite and production build in CI (v0.3.0) |
+| **189** tests | typecheck, unit/integration suite and production build in CI (v0.3.0) |
 | **0** runtime network calls | DSH tools, the Studio and all geometry kernels run locally |
 
 **Quick links:** [Wish it](docs/WISHES.md) · [Install](#quick-start) · [Try it](#try-it) · [Why it is different](#why-it-is-different) · [Pick your geometry](#pick-your-geometry) · [NURBS](#nurbs-the-main-extension) · [Compare with Sculta](#tim-3d-studio-and-sculta) · [Agent tools and MCP](#for-agents-and-other-clients) · [Documentation](#documentation)
@@ -374,7 +374,7 @@ Run `node bin/tim3d.mjs help` for the full command list. State defaults to `~/.t
 ```bash
 npm ci
 npm run typecheck
-npm test          # 185 unit/integration tests at this release
+npm test          # 189 unit/integration tests at this release
 npm run build
 npm run test:ui   # Playwright against the real StudioView + /tim3d/* protocol
 npm run studio    # build and serve the development QA harness
@@ -393,7 +393,7 @@ Issues and pull requests are welcome. Read [Contributing](CONTRIBUTING.md) for t
 - SubD is a semantic cage with a derived preview, not a complete production SubD kernel. UI cage-point and crease-tag editing, open tagged-cage limit previews and some boundary/tag interactions remain incomplete; `tim3d_subd` can edit cage points and tags. The derived mesh is not a Sculta solid by itself; use `tim3d_subd(action="bake")`, or hide it for solid-only exports.
 - Coons patches, ruled surfaces and degree elevation exist in the NURBS kernel but are not exposed through the `tim3d_nurbs` tool yet.
 - Baking uses tessellation. A thick, strongly twisted sheet can self-intersect; the default bake retries a decreasing thickness ladder when thickness is omitted, but an explicit thickness still fails rather than silently changing unless `autoThickness=true`.
-- WishCheck and `tim3d eval` are document/evidence gates. The multi-view evidence is file-level: it checks the evidence file and path overlap, not that the image actually contains the named views. The preview renderer can produce both the F/R/T/ISO quad and the true back/left F/R/B/L turnaround, but content validation is still manual. These gates cannot judge whether the model looks like the subject, whether the camera composition is good, or whether a rendered finish (for example procedural Cycles fur) is actually present in the GLB. The eval harness validates manifests; it does not run modeling sessions or replace manual review.
+- WishCheck and `tim3d eval` are document/evidence gates. On hosts that can read files, WishCheck now opens a supplied multi-view PNG and applies a structural review-sheet check: readable square 2×2 PNG, four non-blank panels, label-like marks at each panel's upper-left corner. A mismatch adds a WARN; this is a heuristic, not semantic verification of the camera views or labels, and v2 does not yet make it a required gate. The preview renderer can produce both the F/R/T/ISO quad and the true back/left F/R/B/L turnaround. These gates cannot judge whether the model looks like the subject, whether the camera composition is good, or whether a rendered finish (for example procedural Cycles fur) is actually present in the GLB. The eval harness validates manifests; it does not run modeling sessions or replace manual review.
 - Assembly facts are reported separately from named base solids: instance node copies appear in assembly counts and bounds, not in the `minVisibleSolids` count. GLB preserves native Sculta group/shared-mesh hierarchy only while no NURBS/SubD source is visible; mixed exports flatten and warn. NURBS/SubD transforms are undoable source edits and are not Sculta scene nodes. Base-part group membership is editable through the tool, CLI and Inspector. 3DM export mirrors group paths as flat path-named Rhino groups with ancestor membership for solid meshes. Instance-node membership, group pivot editing and freeform repetition/membership are not yet part of the group tree.
 - DDG diagnostics run on derived triangle meshes and are tessellation-dependent. The NURBS craft analysis is the exact-curvature/seam path.
 - Silhouette fitting is a local optimizer around supplied targets. Silhouette edge sets, visibility signs and nearest-target assignments are held fixed for a run; it is not a renderer and does not recover arbitrary topology.

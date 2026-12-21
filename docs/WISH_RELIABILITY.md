@@ -4,7 +4,7 @@
 
 The Wish gallery proved that the geometry kernels can build complex, varied objects. It also showed where the product stops: specification defaults live in long, hand-written prompts; acceptance is mostly a watertight check plus a look at one render; the final hero image often needs an external render step; and assembled results are flat lists of named parts rather than structured, editable objects.
 
-The first slice addressed specification defaults, acceptance, and the SubD/NURBS bridges. The second slice adds a versioned evaluation set, an evidence harness, and a concrete finish/deliverable-evidence contract. The third slice started integrating Sculta's native assembly structure. The fourth slice adds an explicit multi-view evidence gate. The fifth slice adds whole-part transforms for NURBS and SubD. The sixth slice records the first full fresh 14-case baseline and exposes a hidden size anchor and workspace-level benchmark visibility. The seventh slice adds editable base-part group membership through the service, tools, CLI and Inspector. The eighth slice adds a four-side front/right/back/left turnaround review sheet. The ninth slice versions the size-anchor contract and re-scores the fresh baseline without the hidden P02 gate. The tenth slice carries native group paths into 3DM as flat Rhino groups with ancestor membership; instance membership, group pivots, freeform repetition and clean-room isolation remain open.
+The first slice addressed specification defaults, acceptance, and the SubD/NURBS bridges. The second slice adds a versioned evaluation set, an evidence harness, and a concrete finish/deliverable-evidence contract. The third slice started integrating Sculta's native assembly structure. The fourth slice adds an explicit multi-view evidence gate. The fifth slice adds whole-part transforms for NURBS and SubD. The sixth slice records the first full fresh 14-case baseline and exposes a hidden size anchor and workspace-level benchmark visibility. The seventh slice adds editable base-part group membership through the service, tools, CLI and Inspector. The eighth slice adds a four-side front/right/back/left turnaround review sheet. The ninth slice versions the size-anchor contract and re-scores the fresh baseline without the hidden P02 gate. The tenth slice carries native group paths into 3DM as flat Rhino groups with ancestor membership. The eleventh slice adds a structural review-sheet check for multi-view evidence; instance membership, group pivots, freeform repetition and clean-room isolation remain open.
 
 ## First slice shipped
 
@@ -95,7 +95,7 @@ The finish contract now has a separate multi-view review file in addition to the
 - Default Wish deliverables now include the labeled multi-view PNG. The Workflow/Wish guides and eval runbook instruct producing it separately from the 3/4 render.
 - The 13 historical gallery sessions were re-audited against v1.1 with new labeled quad sheets; the automated score did not change (10 pass, 3 pass-with-warnings, 1 missing).
 
-The gate verifies file evidence, not image content: the quad preset does not include a true back/left view, and silhouette comparison is still future work. The eighth slice below adds a separate four-side turnaround; content validation remains open.
+The gate verifies file evidence, not image content: the quad preset does not include a true back/left view, and silhouette comparison is still future work. The eighth slice below adds a separate four-side turnaround; the eleventh slice adds a structural review-sheet check, while semantic view/label validation remains open.
 
 
 ## Fifth slice shipped: freeform object transforms
@@ -130,10 +130,10 @@ The preview renderer now supports `view="turnaround"`, a 2×2 review sheet of th
 
 - [Sculta's single-view previews](https://github.com/wrong-nebula/sculta) are rendered into four labeled panels and composed into one PNG with a dependency-light 8-bit PNG reader/writer. The sheet is 2048×2048 for a 2048 request and includes true back and left coverage that the F/R/T/ISO quad lacks.
 - `tim3d_studio(action="render", view="turnaround", labels=true)` and `tim3d_studio(action="export", format="png", view="turnaround", ...)` work in preview/export paths; CLI uses `--view turnaround`; the browser export menu adds a "PNG · turnaround review" item and downloads with a `-turnaround` filename suffix.
-- The Wish guide, category defaults and eval runbook now accept the turnaround as multi-view evidence alongside the quad. WishCheck still performs file-level evidence checks; this slice improves the camera coverage of that evidence, not its semantic validation.
+- The Wish guide, category defaults and eval runbook now accept the turnaround as multi-view evidence alongside the quad. At that point WishCheck performed file-level evidence checks only; this slice improves the camera coverage of that evidence, not its semantic validation. The eleventh slice adds structural review-sheet diagnostics.
 - Coverage includes PNG round-trip/composition tests, service and CLI turnaround tests, schema checks, and a browser export-menu check.
 
-Remaining visual-evidence work: verify that a multi-view sheet truly contains distinct usable views, add silhouette comparison, and require a named turnaround in a future dataset version once a clean-room baseline is run.
+The eleventh slice adds a structural review-sheet check; semantic verification of the actual views and labels, silhouette comparison, and requiring a named turnaround in a future dataset version remain open.
 
 ## Ninth slice shipped: version 2 size-anchor contract
 
@@ -158,13 +158,23 @@ The `.3dm` export now carries the native Sculta grouping into Rhino:
 
 Instance-node membership editing, group pivot editing, freeform grouping/instancing, and a nested Rhino layer tree remain open.
 
+## Eleventh slice shipped: review-sheet structure check
+
+WishCheck now performs a content-level structural check on a supplied multi-view PNG when the host can read the file:
+
+- It reads the image through the optional file port, decodes it with the in-repo 8-bit PNG helper, and records a `finish.multiview.reviewSheet` report.
+- The check requires a square, even-dimensioned, half-splittable image at least 512 px on an edge, four non-blank panels and label-like marks near each panel's upper-left corner. A structured sheet records PASS; a mismatch records a WARN (`deliverables.multiview-content`), which is advisory in the current contract.
+- Panel thumbnail distinctness is recorded for diagnostics but is not required, so a rotationally symmetric object with four legitimate, visually similar views still passes the structure check.
+- The check still does not prove that the panels are specifically F/R/T/ISO or F/R/B/L views or that labels are semantically correct; that remains a manual visual review. Hosts without file reads report the content as uninspected.
+- Tests cover labeled turnaround sheets, labeled single views, blank/malformed images, and the end-to-end WishCheck evidence section.
+
 ## Planned next slices
 
 These are intentionally outside the current slice:
 
 1. **Run the benchmark clean-room.** The size contract is corrected in dataset v2 and the old fresh manifests have been re-scored, but the sessions could read the repository and P01 still needed a timeout/resume. Future runs should use a repository-free workspace and record isolation before treating the baseline as clean. Record tool-turn/time/token effort separately as now done.
 2. **Freeform assembly and instance semantics.** Whole-part NURBS/SubD transforms now exist, base-part group membership is editable through the service, tools, CLI and Inspector, and 3DM carries flat path-named Rhino groups with ancestor membership. Remaining work is freeform repetition/instancing, instance-node and group-pivot editing, a nested Rhino layer tree, and deciding whether `minVisibleSolids` should count instance copies as separate solids. The native Sculta group/instance/pattern surface already exists.
-3. **Visual evidence depth.** The v1.1 gate adds a labeled F/R/T/ISO review sheet, and the preview renderer now provides a true back/left F/R/B/L turnaround. Remaining work is content-level validation that the sheet actually contains multiple views, requiring a named turnaround in a future dataset version, and optional silhouette comparison.
+3. **Visual evidence depth.** The v1.1 gate adds a labeled F/R/T/ISO review sheet, the preview renderer now provides a true back/left F/R/B/L turnaround, and WishCheck performs a structural review-sheet check. Remaining work is semantic verification of view identity and label correctness, requiring a named turnaround in a future dataset version, and optional silhouette comparison.
 4. **Kernel limits that remain real.** NURBS surfaces are still untrimmed tensor-product patches. Sculta boolean approximation can still occur and is surfaced as a warning, not repaired. The Viewport still has the z-fighting limit for coincident decal shells. These are known boundaries, not regressions.
 5. **A first-class native finish stage (optional strategic bet).** Current contract labels external finishing rather than embedding it. If Studio-native hero parity becomes a product goal, integrate a finish/material stage rather than hiding external work in a companion script.
 
