@@ -7,7 +7,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { StudioService } from '../src/service/studio-service.js';
-import { decodePng, type PngImage } from '../src/core/image/png.js';
+import { decodePng, readPngTextChunk, type PngImage } from '../src/core/image/png.js';
+import { REVIEW_SHEET_PLAN_KEYWORD, readReviewSheetPlan } from '../src/core/image/review-sheet-plan.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -120,9 +121,12 @@ test('turnaround: the CLI renders a turnaround review PNG', async () => {
       },
     );
     assert.match(stdout, /Exported PNG/);
-    const image = decodePng(fs.readFileSync(target));
+    const bytes = fs.readFileSync(target);
+    const image = decodePng(bytes);
     assert.equal(image.width, 256);
     assert.equal(image.height, 256);
+    assert.ok(readPngTextChunk(bytes, REVIEW_SHEET_PLAN_KEYWORD));
+    assert.equal(readReviewSheetPlan(bytes).status, 'verified');
   } finally {
     ctx.service.dispose();
     fs.rmSync(ctx.dir, { recursive: true, force: true });

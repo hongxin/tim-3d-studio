@@ -41,6 +41,8 @@ test('WishCheck: an empty landmark is blocked and a watertight box passes the do
     assert.match(guide, /Tim 3D Wish contract/);
     assert.match(guide, /landmark — Landmark/);
     assert.match(guide, /requires at least one Sculta solid/);
+    assert.match(guide, /labeled turnaround \(F\/R\/B\/L\) review PNG/);
+    assert.match(guide, /view plan/);
     const empty = await ctx.service.wishCheck('s1', { category: 'landmark' });
     assert.equal(empty.report.summary.ok, false);
     assert.equal(empty.report.summary.verdict, 'blocked');
@@ -59,6 +61,7 @@ test('WishCheck: an empty landmark is blocked and a watertight box passes the do
     assert.equal(pass.report.summary.verdict, 'ready');
     assert.equal(pass.report.summary.fail, 0);
     assert.equal(pass.report.categoryContract.requiresSolid, true);
+    assert.ok(pass.report.categoryContract.expectedDeliverables.some((item) => item.includes('labeled turnaround (F/R/B/L)')));
     assert.equal(pass.report.deliverables.solidOnlyReady, true);
     assert.equal(pass.report.scene.bounds?.longestEdge, 20);
     assert.equal(pass.report.prompt, 'Make a 20 mm cube');

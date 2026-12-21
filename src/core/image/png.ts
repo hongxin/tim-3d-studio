@@ -56,6 +56,111 @@ function concatBytes(chunks: readonly Uint8Array[]): Uint8Array {
   return out;
 }
 
+interface PngChunkRange {
+  type: string;
+  start: number;
+  dataStart: number;
+  dataEnd: number;
+  end: number;
+}
+
+function pngChunkRanges(bytes: Uint8Array): PngChunkRange[] {
+  if (bytes.length < 8 || PNG_SIGNATURE.some((value, index) => bytes[index] !== value)) {
+    throw new Tim3dError('Invalid PNG: missing signature');
+  }
+  const chunks: PngChunkRange[] = [];
+  let offset = 8;
+  while (offset + 12 <= bytes.length) {
+    const length = readU32(bytes, offset);
+    if (offset + 12 + length > bytes.length) throw new Tim3dError('Invalid PNG: truncated chunk');
+    const type = String.fromCharCode(
+      bytes[offset + 4]!,
+      bytes[offset + 5]!,
+      bytes[offset + 6]!,
+      bytes[offset + 7]!,
+    );
+    const dataStart = offset + 8;
+    const dataEnd = dataStart + length;
+    chunks.push({ type, start: offset, dataStart, dataEnd, end: dataEnd + 4 });
+    offset = dataEnd + 4;
+    if (type === 'IEND') break;
+  }
+  return chunks;
+}
+
+function latin1FromBytes(bytes: Uint8Array, start: number, end: number): string {
+  let value = '';
+  for (let index = start; index < end; index++) value += String.fromCharCode(bytes[index]!);
+  return value;
+}
+
+function makePngChunk(type: string, data: Uint8Array): Uint8Array {
+  const chunk = new Uint8Array(12 + data.length);
+  writeU32(chunk, 0, data.length);
+  for (let i = 0; i < 4; i++) chunk[4 + i] = type.charCodeAt(i);
+  chunk.set(data, 8);
+  writeU32(chunk, 8 + data.length, crc32(chunk.subarray(4, 8 + data.length)));
+  return chunk;
+}
+
+/** Read a PNG `tEXt` chunk by keyword. */
+export function readPngTextChunk(bytes: Uint8Array, keyword: string): string | undefined {
+  for (const chunk of pngChunkRanges(bytes)) {
+    if (chunk.type !== 'tEXt') continue;
+    let separator = -1;
+    for (let index = chunk.dataStart; index < chunk.dataEnd; index++) {
+      if (bytes[index] === 0) {
+        separator = index;
+        break;
+      }
+    }
+    if (separator < 0) continue;
+    if (latin1FromBytes(bytes, chunk.dataStart, separator) === keyword) {
+      return latin1FromBytes(bytes, separator + 1, chunk.dataEnd);
+    }
+  }
+  return undefined;
+}
+
+/** Insert or replace a PNG `tEXt` chunk, keeping the image chunks untouched. */
+export function addPngTextChunk(bytes: Uint8Array, keyword: string, text: string): Uint8Array {
+  if (keyword.length < 1 || keyword.length > 79) throw new Tim3dError('PNG text keyword must be 1-79 characters');
+  for (let index = 0; index < keyword.length; index++) {
+    const code = keyword.charCodeAt(index);
+    if (code < 32 || code > 126) throw new Tim3dError('PNG text keyword must be ASCII');
+  }
+  for (let index = 0; index < text.length; index++) {
+    if (text.charCodeAt(index) > 255) throw new Tim3dError('PNG tEXt values must be Latin-1');
+  }
+  const data = new Uint8Array(keyword.length + 1 + text.length);
+  for (let index = 0; index < keyword.length; index++) data[index] = keyword.charCodeAt(index);
+  data[keyword.length] = 0;
+  for (let index = 0; index < text.length; index++) data[keyword.length + 1 + index] = text.charCodeAt(index);
+  const replacement = makePngChunk('tEXt', data);
+  const chunks = pngChunkRanges(bytes);
+  const parts: Uint8Array[] = [Uint8Array.from(PNG_SIGNATURE)];
+  let inserted = false;
+  for (const chunk of chunks) {
+    if (chunk.type === 'tEXt') {
+      let separator = -1;
+      for (let index = chunk.dataStart; index < chunk.dataEnd; index++) {
+        if (bytes[index] === 0) {
+          separator = index;
+          break;
+        }
+      }
+      if (separator >= 0 && latin1FromBytes(bytes, chunk.dataStart, separator) === keyword) continue;
+    }
+    if (!inserted && chunk.type === 'IDAT') {
+      parts.push(replacement);
+      inserted = true;
+    }
+    parts.push(bytes.subarray(chunk.start, chunk.end));
+  }
+  if (!inserted) parts.push(replacement);
+  return concatBytes(parts);
+}
+
 function paeth(left: number, up: number, upLeft: number): number {
   const p = left + up - upLeft;
   const pa = Math.abs(p - left);

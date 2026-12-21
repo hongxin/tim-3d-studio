@@ -95,11 +95,11 @@ Run the command from the case `work/` directory. Use a process timeout and recor
 After exit, the evaluator renders the saved Tim 3D session with the checkout CLI:
 
 - a 2048 px iso hero;
-- a separate labeled 2048 px quad (or turnaround) review sheet;
+- a separate labeled 2048 px F/R/B/L turnaround review sheet (the renderer embeds its view plan);
 - a GLB export;
 - `tim3d check` with the case category, prompt, `finishStage=studio`, and the expected size only when `maxDimensionRequired` is true.
 
-Use the existing v2 contract (`wishes.v2.json`); do not inject reference-only size anchors.
+Use the current v2.1 contract (`wishes.v2.1.json`), which requires a verified labeled turnaround plan; do not inject reference-only size anchors.
 
 ## Limits of this protocol
 

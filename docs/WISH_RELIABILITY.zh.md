@@ -4,7 +4,7 @@
 
 许愿画廊已经证明了几何内核能做出复杂、多样的对象。它也暴露了产品还缺什么：规格默认值藏在冗长的手写 prompt 里；验收基本只有水密检查和一张 3/4 渲染图；最终主视觉往往需要 Studio 之外的渲染；装配结果仍是一张有名字的零件清单，而不是结构化、可编辑的对象。
 
-第一切片解决了规格默认值、验收以及 SubD/NURBS 桥接。第二切片补上版本化评测集、证据汇总工具，以及明确的收尾与交付物证据契约。第三切片开始整合 Sculta 原生装配结构。第四切片加入显式多视角证据门禁。第五切片为 NURBS 与 SubD 加入整体变换。第六切片记录第一次完整的 14 例全新基准，并暴露隐藏尺寸锚点与工作区级基准可见性问题。第七切片让基础实体的分组归属可通过服务、工具、CLI 与检查器编辑。第八切片加入前/右/后/左四向环绕复核图。第九切片升级尺寸锚点契约，并在不运行新模型的情况下重评分旧基线、移除隐藏的 P02 门禁。第十切片把原生分组路径带入 3DM，写成带祖先归属的扁平 Rhino 分组。第十一切片新增多视角复核图的结构检查。第十二切片加入仅运行时打包与单 case 无仓库 pilot。第十三切片暴露分组原点，并让分组 pivot 可通过服务、工具、CLI 与检查器编辑；完整 14 case 洁净室基线、实例归属与自由曲面重复仍未完成。
+第一切片解决了规格默认值、验收以及 SubD/NURBS 桥接。第二切片补上版本化评测集、证据汇总工具，以及明确的收尾与交付物证据契约。第三切片开始整合 Sculta 原生装配结构。第四切片加入显式多视角证据门禁。第五切片为 NURBS 与 SubD 加入整体变换。第六切片记录第一次完整的 14 例全新基准，并暴露隐藏尺寸锚点与工作区级基准可见性问题。第七切片让基础实体的分组归属可通过服务、工具、CLI 与检查器编辑。第八切片加入前/右/后/左四向环绕复核图。第九切片升级尺寸锚点契约，并在不运行新模型的情况下重评分旧基线、移除隐藏的 P02 门禁。第十切片把原生分组路径带入 3DM，写成带祖先归属的扁平 Rhino 分组。第十一切片新增多视角复核图的结构检查。第十二切片加入仅运行时打包与单 case 无仓库 pilot。第十三切片暴露分组原点，并让分组 pivot 可通过服务、工具、CLI 与检查器编辑。第十四切片在 Studio 复核图中内嵌可验证的视图计划，在 WishCheck 中验证它，并在数据集 v2.1 中要求具名 turnaround；完整 14 case 洁净室基线、实例归属与自由曲面重复仍未完成。
 
 ## 第一切片已交付
 
@@ -71,7 +71,7 @@ WishCheck 现在可以记录可选的 `caseId` 与收尾证据：
 - `renderPath` 与 `exportPath` 会记录存在性、字节数、mtime 以及相对于当前文档的新鲜度。缺失或空文件失败；过期文件警告。实时文档始终不被修改。
 - 参考指南与许愿契约明确区分：带 Cycles 毛发的 hero 图不能证明 GLB 含毛发。
 
-固定基准位于 [`docs/wish-eval/wishes.v2.json`](wish-eval/wishes.v2.json)（v1.1 与 v1 保留归档），运行手册在 [docs/wish-eval/README.zh-CN.md](wish-eval/README.zh-CN.md)。它包含覆盖五类的 14 个 case，含尺寸锚点、最少实体门禁、收尾/证据要求与人工验收清单。manifest 汇总工具是 CLI 的 `tim3d eval`：校验数据集、按 `caseId` 匹配 manifest、检查自动门禁，并给出 pass / pass-with-warnings / fail / missing / invalid。它不运行 LLM，也不能替代视觉审阅。第一次完整的 14 例全新运行记录在 [`docs/wish-eval/baseline-v1.1-fresh.zh-CN.md`](wish-eval/baseline-v1.1-fresh.zh-CN.md)：旧契约下为 **12 pass、1 pass-with-warnings、1 fail**（P02 未通过其 prompt 中没有的 455 mm 尺寸锚点），P01 需要超时后恢复，且工作区没有读取隔离。数据集 v2 移除了这一隐藏尺寸门禁；用 v2 重评分同一批 manifest 的结果为 **12 pass、2 pass-with-warnings、0 fail、automatedPass 14**，见 [v2 重评分](wish-eval/baseline-v2-rescore.zh-CN.md)。[基准审计](wish-eval/baseline-v1.zh-CN.md)仍作为 13 个历史会话加 M02 的混合报告保留。该审计还暴露了多连通警告过宽；分组细节现在按 info 报告。
+固定基准位于 [`docs/wish-eval/wishes.v2.1.json`](wish-eval/wishes.v2.1.json)（v2、v1.1 与 v1 保留归档），运行手册在 [docs/wish-eval/README.zh-CN.md](wish-eval/README.zh-CN.md)。它包含覆盖五类的 14 个 case，含尺寸锚点、最少实体门禁、收尾/证据要求与人工验收清单。manifest 汇总工具是 CLI 的 `tim3d eval`：校验数据集、按 `caseId` 匹配 manifest、检查自动门禁，并给出 pass / pass-with-warnings / fail / missing / invalid。它不运行 LLM，也不能替代视觉审阅。第一次完整的 14 例全新运行记录在 [`docs/wish-eval/baseline-v1.1-fresh.zh-CN.md`](wish-eval/baseline-v1.1-fresh.zh-CN.md)：旧契约下为 **12 pass、1 pass-with-warnings、1 fail**（P02 未通过其 prompt 中没有的 455 mm 尺寸锚点），P01 需要超时后恢复，且工作区没有读取隔离。数据集 v2 移除了这一隐藏尺寸门禁；用 v2 重评分同一批 manifest 的结果为 **12 pass、2 pass-with-warnings、0 fail、automatedPass 14**，见 [v2 重评分](wish-eval/baseline-v2-rescore.zh-CN.md)。数据集 v2.1 新增运行时签章的 turnaround 视图计划要求；目前尚未记录完整的 v2.1 洁净室运行，旧 manifest 也不含内嵌计划。[基准审计](wish-eval/baseline-v1.zh-CN.md)仍作为 13 个历史会话加 M02 的混合报告保留。该审计还暴露了多连通警告过宽；分组细节现在按 info 报告。
 
 
 ## 第三切片已交付：原生装配表面
@@ -189,13 +189,25 @@ Sculta 本来就有 `group()`、`inst()`、`array`/`pattern_linear`/`pattern_rad
 
 这一切片补齐了分组 pivot 编辑与只读分组原点证据。真正的实例节点归属编辑（修改已有 `inst()` 调用的 `group=`）、分组变换与自由曲面重复仍未完成。
 
+## 第十四切片已交付：视图计划与必填 turnaround 证据
+
+复核图证据现在自带视角语义，评测也能要求更强的 turnaround 图：
+
+- 预览渲染器会为每张带标签或不带标签的 quad/turnaround 复核 PNG 写入一个 PNG `tEXt` 视图计划：schema、复核图类型、规范的视角顺序与标签、标签/透明标志、图像尺寸、文档 id/修订/单位、yaw，以及 SHA-256 摘要。摘要覆盖规范计划字段与解码后的 RGBA 像素，因此替换或编辑图像会使内嵌计划失效。单视图 PNG 与普通渲染不写入计划。
+- `analyzeReviewSheetPng` 现在记录 `viewPlanStatus`（`verified` / `invalid` / `missing`）与解析出的计划。WishCheck 新增 `deliverables.multiview-viewplan` 检查项：验证通过记为 pass；身份、修订或标签不符记为 warn；无效计划记为 warn；无计划则回退旧的纯结构启发式并记 info。结构与视图计划检查彼此独立。
+- 数据集 v2.1 保留 v2 的全部 prompt、类别、锚点、容差与人工验收条目，但设置 `requirements.requireTurnaroundEvidence`。`tim3d eval` 现在要求 manifest 含已验证的 F/R/B/L turnaround 计划才通过 case：规范视角与标签、标签已渲染、无 yaw、文档 id/修订/单位匹配、文件新鲜且通过四面板结构检查。quad 或无计划图会以“缺少必需 turnaround”失败。
+- 默认许愿交付与指南现在明确要求带标签的 F/R/B/L turnaround，而不再写“quad 或 turnaround 均可”。旧 v2 数据集仍接受 quad；新默认与 v2.1 让更强的证据成为常规路径。
+- 覆盖包括 SHA-256 向量、PNG tEXt 插入/替换、quad/turnaround 签章计划、像素绑定篡改检测、JSON 计划篡改检测、WishCheck 计划检查、v2.1 数据集校验，以及使用真实生成图完成的 v2.1 端到端通过与失败测试。
+
+这验证了 Studio 渲染复核图的视角顺序、标签映射、文档修订与像素身份。它不是对任意截图的 OCR：无计划的外部图片仍需人工审阅，轮廓对比也仍未完成。完整的 v2.1 洁净室基线尚未运行。
+
 ## 后续计划
 
 以下内容有意留到后续：
 
-1. **做完整洁净室基准运行。** 尺寸契约已在数据集 v2 中修正，运行时包已存在，G02 也完成了无仓库 pilot。完整 14 case 基线仍需要全新会话、逐 case 临时根目录、可用的内层 shell 后端，并显式处理 P01 已知的超时/恢复。工具轮数/耗时/token 投入继续单独记录。
+1. **做完整洁净室基准运行。** 尺寸契约已在数据集 v2 中修正，数据集 v2.1 现在还要求可验证的 turnaround 计划，运行时包已存在，G02 也完成了无仓库 pilot。完整 14 case 基线仍需要全新会话、逐 case 临时根目录、可用的内层 shell 后端，并显式处理 P01 已知的超时/恢复。工具轮数/耗时/token 投入继续单独记录。
 2. **自由曲面装配与实例语义。** NURBS/SubD 的整体变换已存在，基础实体分组归属与分组 pivot 可通过服务、工具、CLI 与检查器编辑，3DM 也已携带带祖先归属的扁平路径 Rhino 分组；剩余工作是自由曲面重复/实例化、实例节点归属编辑、分组变换、Rhino 嵌套图层树，以及决定 `minVisibleSolids` 是否应把实例副本算作独立实体。原生 Sculta 分组/实例/阵列表面已存在。
-3. **视觉证据深度。** v1.1 门禁要求一张带标签的 F/R/T/ISO 复核图，预览渲染器现在也提供真正背/左覆盖的 F/R/B/L turnaround，WishCheck 也执行结构化复核图检查。后续需要真正验证相机视角与标签语义、在未来数据集版本中要求明确的 turnaround，以及可选的轮廓对比。
+3. **视觉证据深度。** Studio 复核图携带可验证、像素绑定的视图计划，WishCheck 会记录它，数据集 v2.1 要求具名 F/R/B/L turnaround。剩余工作是验证任意外部图片/截图的视角与标签（超出 Studio 来源）、标签 OCR，以及可选的轮廓对比。旧 v1.1/v2 基线无法满足 v2.1 计划门禁，需要重新运行。
 4. **仍然真实的内核边界。** NURBS 仍是未裁剪张量积片体；Sculta 仍可能发生布尔近似，目前只作为警告暴露，不自动修复；视口对共面贴花壳仍有 z-fighting 限制。这些是已知边界，不是回归。
 5. **一等原生收尾阶段（可选战略投入）。** 当前契约只标注外部收尾，而不把它纳入 Studio。如果 Studio 原生 hero 质量成为产品目标，应集成材料/收尾阶段，而不是把外部步骤藏在伴随脚本里。
 

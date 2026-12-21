@@ -153,7 +153,7 @@ Agent 的推荐循环是 `tim3d_studio(action="inspect")` → 用合适的内核
 
 ## 验证与许可
 
-- 190 个单元/集成测试；CI 跑 typecheck、测试和生产构建。最近的 CI 是绿的。
+- 199 个单元/集成测试；CI 跑 typecheck、测试和生产构建。最近的 CI 是绿的。
 - 插件运行时不发外部网络请求；Sculta、OpenNURBS/rhino3dm 和 NURBS 内核都在本地。
 - GPL-3.0-or-later。实体层基于 Sculta；版权和许可证属于 Sculta 作者，Tim 3D Studio 不重新许可 Sculta。
 - [Provenance](https://github.com/hongxin/tim-3d-studio/blob/main/docs/PROVENANCE.md) 记录了来源和许可。

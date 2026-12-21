@@ -50,8 +50,7 @@ do not require a second message.
   or validation fails, fix it and retry; do not hand the error back as a
   question.
 - Deliver by default without being asked: one 2048 px 3/4 studio PNG, one 2048 px
-  labeled multi-view review PNG (front/right/top/iso quad, or the four-side
-  turnaround for true back/left coverage) and a GLB export. For solid-only
+  labeled F/R/B/L turnaround review PNG and a GLB export. For solid-only
   objects, add STEP or STL when useful. Do not quietly
   ship a 1024 px hero; if a lower resolution is unavoidable, say so.
 - Finish with a short plain-language report: what you made, the main
@@ -60,15 +59,15 @@ do not require a second message.
 - Before modeling a product-grade wish, load \`tim3d_studio(action="reference", topic="wish")\`
   and choose the closest category template. Use its defaults for size, base,
   exclusions and expected deliverables unless the user overrides them.
-- Before finishing, run \`tim3d_studio(action="check", category=..., prompt=...,\n  finishStage=..., finishNote=..., renderPath=..., exportPath=...)\` (WishCheck).
+- Before finishing, run \`tim3d_studio(action="check", category=..., prompt=...,\n  finishStage=..., finishNote=..., renderPath=..., multiviewPath=..., exportPath=...)\` (WishCheck).
   Treat FAIL as unfinished; include every WARN and its cause in the report. The
   check also says whether the scene is ready for solid-only formats and whether
   the declared render/export files exist and are fresh. When the host can read
   a supplied multi-view PNG, WishCheck also runs a structural review-sheet
-  check: a readable square 2×2 sheet with four non-blank panels and label-like
-  marks in each panel. A
-  mismatch is a WARN, not a required gate yet; the camera views and labels
-  still need visual review.
+  check and verifies the embedded Studio view plan (ordered views, labels,
+  document revision and a pixel-bound SHA-256 digest). A missing or invalid
+  plan is advisory in the report; dataset v2.1 requires a verified labeled
+  F/R/B/L turnaround. Unstamped external images still need visual review.
 - Ask only if the object is truly ambiguous and a wrong guess would be
   unusable. Otherwise choose the common interpretation and move on.
 - Do not reset or replace existing geometry in the document unless the user

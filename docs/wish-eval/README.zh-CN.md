@@ -1,10 +1,11 @@
-# 许愿评测 · v2
+# 许愿评测 · v2.1
 
 *一个固定、版本化的许愿契约基准。交付物是许愿集合、尺寸目标与人工验收条目；评测工具负责验证每个 case 的 WishCheck 证据。*
 
 ## 文件
 
-- [`wishes.v2.json`](wishes.v2.json) —— 当前 14 例数据集：保留 v1.1 的 prompt 与必需多视角证据，同时把 prompt 未指定尺度、来自画廊的尺寸标为参考值（`G04`、`P01`、`P02`、`V01`）；其他尺寸锚点仍为必需。
+- [`wishes.v2.1.json`](wishes.v2.1.json) —— 当前 14 例数据集：沿用 v2 的 prompt 与尺寸锚点，并要求带标签的 F/R/B/L 四向环绕图与内嵌、可验证的 Studio 视图计划。旧 v2 继续作为早期 manifest 的归档契约。
+- [`wishes.v2.json`](wishes.v2.json) —— 上一版 14 例数据集：保留 v1.1 的 prompt 与多视角证据（quad 或 turnaround 均可），同时把 prompt 未指定尺度、来自画廊的尺寸标为参考值（`G04`、`P01`、`P02`、`V01`）。保留用于归档 manifest。
 - [`wishes.v1.1.json`](wishes.v1.1.json) —— 全新 v1.1 基线使用的上一版 14 例数据集；当时全部画廊锚点均为必需。保留用于归档 manifest。
 - [`wishes.v1.json`](wishes.v1.json) —— 原始 v1 数据集（prompt 相同，无多视角要求）。保留用于更早的归档 manifest。发布后的版本不要原地修改；增加门禁用新的 minor 版本，改 prompt 或尺寸锚点时用新的 major 版本（例如 v3）。
 - [`baseline-v1.zh-CN.md`](baseline-v1.zh-CN.md) —— 混合基线：13 个历史画廊会话加一次 fresh M02 齿轮运行，用当前 CLI 重新渲染并检查；它不是完整的 14 例全新基线。
@@ -17,7 +18,7 @@
 ## 已自动化的部分
 
 ```bash
-node bin/tim3d.mjs eval docs/wish-eval/wishes.v2.json --manifests ./wishcheck-manifests --json
+node bin/tim3d.mjs eval docs/wish-eval/wishes.v2.1.json --manifests ./wishcheck-manifests --json
 ```
 
 会校验数据集 schema，按 `caseId` 匹配 manifest，并检查 manifest 中记录的门禁：
@@ -27,14 +28,26 @@ node bin/tim3d.mjs eval docs/wish-eval/wishes.v2.json --manifests ./wishcheck-ma
 - 可见实体数量下限与仅实体就绪状态符合 case 期望（v1 统计命名基础 Sculta 实体；实例副本记录在装配信息里，不加入该数量）；
 - finish stage 已声明（external/mixed 需要 `finishNote`）；
 - render、multi-view 与 export 文件存在、非空，且相对于文档修订是新鲜的；multi-view 路径必须不同于主渲染路径。
-- 在能读取文件的主机上，提供的复核图 PNG 会被检查是否为方形 2×2、四个非空面板和类似标签的标记；不匹配会记为 WARN（在 v2 中为建议性）。
+- 在能读取文件的主机上，提供的复核图 PNG 会被检查是否为方形 2×2、四个非空面板和类似标签的标记；不匹配会记为 WARN。
+- v2.1 进一步要求 **可验证的 F/R/B/L turnaround 视图计划**：有序视角、规范标签文本、匹配的文档 id/修订/单位、`labelsRendered=true`、无 yaw 旋转，以及把计划与解码像素绑定的 SHA-256 摘要。quad、无计划 PNG 或过期计划都会使该 case 失败。
 
 没有 manifest 的 case 记为 `missing`；重复/畸形 manifest 记为 `invalid`。没有 FAIL 但有 WARN 的 manifest 记为 `pass-with-warnings`。
+
+## 复核图视图计划
+
+Studio 的 quad/turnaround 复核渲染（且仅这两种 sheet 视图）带有 PNG `tEXt` 块，key 为 `tim3d.review-sheet`。JSON 使用 schema `tim3d.review-sheet/1`：
+
+- `kind`：`quad` 或 `turnaround`；`layout`：`2x2`；按行优先的 `views` 与对应的可见 `labels`——quad 为 `front/right/top/iso` 与 `F/R/T/ISO`，turnaround 为 `front/right/back/left` 与 `FRONT/RIGHT/BACK/LEFT`；
+- `labelsRendered`、`transparent`、`width`、`height`；
+- 渲染时的 `documentId`、`revision`、`unit` 与 `yawDeg`；
+- `sha256`：覆盖去掉 `sha256` 的规范计划字段 JSON（UTF-8），再接解码后的 RGBA 像素缓冲区。
+
+`analyzeReviewSheetPng` 用 `verified`、`invalid` 或 `missing` 报告 `viewPlanStatus`。缺少计划时只剩结构启发式；计划无效（规范视角/标签、图像尺寸、摘要或结构不符）会追加 WARN。数据集 v2.1 要求 `verified`、来自当前文档修订、`yawDeg=0` 且通过四面板结构检查的带标签 turnaround。这把渲染器声明的视角顺序与标签绑定到像素；它不做标签 OCR，也不能验证任意外部生成的图片。
 
 ## 未自动化的部分
 
 - **建模本身。** 基准 prompt 仍需在隔离的 DSH profile/会话中运行；[洁净室协议](clean-room.zh-CN.md)描述了仅运行时包与临时环境。评测工具不调用 LLM。
-- **视觉验收。** 像不像、构图、细节可读性、复核图实际的相机/标签身份和毛绒收尾是否可信仍要人工看；每个 case 的 `manualAcceptance` 就是验收单。
+- **视觉验收。** 像不像、构图、细节可读性与毛绒收尾是否可信仍要人工看。Studio 复核图带有可被 WishCheck 验证的内嵌视图计划；任意重新标注的外部图片或截图仍无法验证，标签像素也不做 OCR。每个 case 的 `manualAcceptance` 就是验收单。
 - **成本。** 工具轮数、墙钟时间与人工后处理不在 WishCheck 中。请在运行记录里单独填写（例如取自 DSH 会话日志）。manifest 是产物门禁，不是完整的成本记录。
 
 ## Cases
@@ -62,29 +75,27 @@ node bin/tim3d.mjs eval docs/wish-eval/wishes.v2.json --manifests ./wishcheck-ma
 
 1. 冻结环境：记录仓库 commit、安装的插件/包版本、DSH 版本、模型/供应方与日期；每个 case 使用隔离 profile/会话。
 2. 把 case 的 `prompt` 原样交给 Agent（不要附带预期尺寸或人工验收单）。可以逐条运行或并行批量，但要记录隔离方式。
-3. 让 Agent 完成模型，产出默认 2048 px 3/4 PNG + GLB。如果本次运行没有生成复核图，就在最终会话上补渲染后再跑 WishCheck：可用 2048 px 带标签的 F/R/T/ISO 四视图（`view=quad`），或为得到真正的背面/左侧覆盖而使用 2×2 的 F/R/B/L 四向环绕图（`view=turnaround`），都要开启 labels。如果用了外部收尾（例如 Cycles 毛发），记录 `finishStage` 与 `finishNote`。
+3. 让 Agent 完成模型，产出默认 2048 px 3/4 PNG + GLB。如果本次运行没有生成复核图，就在最终会话上补渲染后再跑 WishCheck：使用 2048 px 带标签的 F/R/B/L 四向环绕图（`--view turnaround --labels --size 2048`）。Studio 会自动嵌入视图计划。旧数据集 v2 仍接受带标签的 F/R/T/ISO quad 或 turnaround；v2.1 只接受 turnaround。如果用了外部收尾（例如 Cycles 毛发），记录 `finishStage` 与 `finishNote`。
 4. 对结果会话运行 WishCheck。最好由评测方在 Agent 结束后单独运行，避免目标尺寸泄漏进建模 prompt。传入 `caseId`、原样 `prompt`、category、预期单位、finish stage 和 render/multi-view/export 路径。只有 `maxDimensionRequired` 为 true 的必需锚点才传入 `expectedMaxDimension` 与容差；为 false 的参考锚点应省略目标，或只把结果当作参考信息而不是门禁。把 manifest 写为 `<caseId>.wishcheck.json`。
 5. 对照该 case 的 `manualAcceptance` 逐项检查 3/4 渲染与多视角图（复杂对象加看侧面/顶部/背面），并单独记录视觉结论。
 6. 把 manifest 放进一个目录，运行上面的汇总命令。数据集、manifest、渲染、多视角图与导出文件都随运行记录保存。
 
-单个 case 示例（替换 session 与文件路径；数值来自 `wishes.v2.json`）：
+单个 case 示例（替换 session 与文件路径；数值来自 `wishes.v2.1.json`）：
 
 ```bash
-node bin/tim3d.mjs render <session> --view quad --labels --size 2048 --out ./runs/G01/g01-quad.png
-# 可选：带真正背面/左侧视角的更强复核图
 node bin/tim3d.mjs render <session> --view turnaround --labels --size 2048 --out ./runs/G01/g01-turnaround.png
 node bin/tim3d.mjs check <session> \
   --category general --case-id G01-ivory-die \
   --prompt "帮我建个象牙白骰子，圆润一点，单位 mm。" \
   --expected-unit mm --expected-max 16 --tolerance 15 \
   --finish-stage studio \
-  --render ./runs/G01/render/g01.png --multiview ./runs/G01/g01-quad.png \
+  --render ./runs/G01/render/g01.png --multiview ./runs/G01/g01-turnaround.png \
   --export ./runs/G01/export/g01.glb \
   --out ./wishcheck-manifests/G01-ivory-die.wishcheck.json
-node bin/tim3d.mjs eval docs/wish-eval/wishes.v2.json --manifests ./wishcheck-manifests
+node bin/tim3d.mjs eval docs/wish-eval/wishes.v2.1.json --manifests ./wishcheck-manifests
 ```
 
-如果由建模 Agent 自己调用 `tim3d_studio(action="check")`，同样要传入 `caseId`、`prompt`、目标、finish stage 与证据路径（包括独立的 `multiviewPath`）；评测工具无法补回未被记录的元数据。
+如果由建模 Agent 自己调用 `tim3d_studio(action="check")`，同样要传入 `caseId`、`prompt`、目标、finish stage 与证据路径（包括独立的 `multiviewPath`）；评测工具无法补回未被记录的元数据。**目前尚未运行完整的 v2.1 洁净室基线**：现有 v1.1 与 v2 manifest 早于内嵌视图计划，不能通过 v2.1 的 turnaround 计划门禁。旧基线仍可读取；v2.1 需要重新运行 14 个 case。
 
 ## 结果解释
 

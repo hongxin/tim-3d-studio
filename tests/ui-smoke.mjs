@@ -412,7 +412,9 @@ async function main() {
     for (const format of ['STEP', 'STL', 'OBJ', '3MF', 'SVG']) {
       assert.equal(await page.getByRole('menuitem', { name: new RegExp(format) }).isDisabled(), true, `${format} must be disabled with visible NURBS`);
     }
-    assert.equal(await page.getByRole('menuitem', { name: /turnaround/i }).isEnabled(), true);
+    const turnaroundItem = page.getByRole('menuitem', { name: /turnaround/i });
+    assert.equal(await turnaroundItem.isEnabled(), true);
+    assert.match(await turnaroundItem.innerText(), /view plan/i);
     assert.match(await page.locator('.tim3d-menu-note').innerText(), /no visible NURBS\/SubD/i);
     await page.waitForTimeout(220);
     await page.screenshot({ path: path.join(artifactsDir, '03-export-menu-light.png') });

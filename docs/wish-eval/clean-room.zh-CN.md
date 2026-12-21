@@ -95,11 +95,11 @@ env -i \
 代理退出后，评估方用仓库检出 CLI 渲染保存下来的 Tim 3D 会话：
 
 - 2048 px 的 iso 主图；
-- 单独的 2048 px 带标签 quad（或 turnaround）复核图；
+- 单独的 2048 px 带标签 F/R/B/L turnaround 复核图（渲染器会自动嵌入视图计划）；
 - GLB 导出；
 - 以 case 类别、prompt、`finishStage=studio` 运行的 `tim3d check`；仅当 `maxDimensionRequired` 为 true 时传入期望尺寸。
 
-使用现有 v2 契约（`wishes.v2.json`），不要注入仅作参考的尺寸锚点。
+使用当前 v2.1 契约（`wishes.v2.1.json`），它要求可验证的带标签 turnaround 视图计划；不要注入仅作参考的尺寸锚点。
 
 ## 协议的限制
 

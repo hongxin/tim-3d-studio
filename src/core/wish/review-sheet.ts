@@ -9,6 +9,11 @@
  */
 
 import { decodePng } from '../image/png.js';
+import {
+  readReviewSheetPlan,
+  type ReviewSheetPlanStatus,
+  type ReviewSheetViewPlan,
+} from '../image/review-sheet-plan.js';
 
 export type ReviewSheetStatus = 'structured' | 'unstructured' | 'unreadable';
 
@@ -22,6 +27,10 @@ export interface ReviewSheetAnalysis {
   labelLikePanels: number;
   distinctPanels: number;
   reasons: string[];
+  /** Embedded renderer view plan, if the PNG was produced by Tim 3D Studio. */
+  viewPlan?: ReviewSheetViewPlan;
+  viewPlanStatus: ReviewSheetPlanStatus;
+  viewPlanReasons: string[];
 }
 
 const MIN_EDGE = 512;
@@ -87,6 +96,7 @@ export function analyzeReviewSheetPng(bytes: Uint8Array): ReviewSheetAnalysis {
   try {
     decoded = decodePng(bytes);
   } catch (error) {
+    const reason = `not a readable PNG (${error instanceof Error ? error.message : String(error)})`;
     return {
       status: 'unreadable',
       format: 'unknown',
@@ -94,10 +104,18 @@ export function analyzeReviewSheetPng(bytes: Uint8Array): ReviewSheetAnalysis {
       nonBlankPanels: 0,
       labelLikePanels: 0,
       distinctPanels: 0,
-      reasons: [`not a readable PNG (${error instanceof Error ? error.message : String(error)})`],
+      reasons: [reason],
+      viewPlanStatus: 'missing',
+      viewPlanReasons: ['review-sheet PNG could not be decoded'],
     };
   }
   const { width, height, rgba } = decoded;
+  const planInspection = readReviewSheetPlan(bytes, decoded);
+  const planFields = {
+    ...(planInspection.plan ? { viewPlan: planInspection.plan } : {}),
+    viewPlanStatus: planInspection.status,
+    viewPlanReasons: planInspection.reasons,
+  };
   const reasons: string[] = [];
   if (width !== height) reasons.push(`image is ${width}×${height}; a 2×2 review sheet should be square`);
   if (width % 2 !== 0 || height % 2 !== 0) {
@@ -117,6 +135,7 @@ export function analyzeReviewSheetPng(bytes: Uint8Array): ReviewSheetAnalysis {
       labelLikePanels: 0,
       distinctPanels: 0,
       reasons,
+      ...planFields,
     };
   }
   const panelWidth = Math.floor(width / 2);
@@ -171,5 +190,6 @@ export function analyzeReviewSheetPng(bytes: Uint8Array): ReviewSheetAnalysis {
     labelLikePanels,
     distinctPanels,
     reasons,
+    ...planFields,
   };
 }

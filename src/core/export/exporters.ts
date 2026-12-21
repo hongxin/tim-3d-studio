@@ -14,6 +14,7 @@ import type { StudioSnapshot } from '../../shared/contract.js';
 import { Tim3dError } from '../errors.js';
 import { base64ToBytes } from '../encoding.js';
 import { composePngGrid } from '../image/png.js';
+import { stampReviewSheetPlan } from '../image/review-sheet-plan.js';
 
 export interface PreviewOptions {
   view?: 'quad' | 'front' | 'back' | 'right' | 'left' | 'top' | 'iso' | 'turnaround';
@@ -232,6 +233,23 @@ export function renderScultaPreview(
       }
     }
     if (!hasParts) throw new Tim3dError('Nothing to render: add solids, NURBS surfaces or SubD surfaces first');
+    const sheetYawDeg = options.yawDeg !== undefined && Number.isFinite(options.yawDeg) ? options.yawDeg : 0;
+    const stampSheet = (kind: 'quad' | 'turnaround', png: Uint8Array): Uint8Array => {
+      try {
+        return stampReviewSheetPlan(png, {
+          kind,
+          labelsRendered: options.labels === true,
+          transparent: options.transparent === true,
+          yawDeg: sheetYawDeg,
+          documentId: doc.id,
+          revision: doc.revision,
+          unit: doc.unit,
+        }).bytes;
+      } catch (error) {
+        warnings.push(`Review-sheet view plan was not embedded: ${error instanceof Error ? error.message : String(error)}`);
+        return png;
+      }
+    };
     if (options.view === 'turnaround') {
       const requestedSize = options.size ?? 1024;
       const panelSize = Math.floor(requestedSize / 2);
@@ -248,17 +266,18 @@ export function renderScultaPreview(
         }),
       );
       return {
-        png: composePngGrid(panels, 2, { alpha: options.transparent === true }),
+        png: stampSheet('turnaround', composePngGrid(panels, 2, { alpha: options.transparent === true })),
         warnings,
       };
     }
-    const png = session.exportViewPngBytes({
+    const rawPng = session.exportViewPngBytes({
       scene: true,
       view: options.view ?? 'iso',
       size: options.size ?? 1024,
       transparent: options.transparent === true,
       labels: options.labels === true,
     });
+    const png = options.view === 'quad' ? stampSheet('quad', rawPng) : rawPng;
     return { png, warnings };
   } finally {
     session.free();

@@ -648,7 +648,7 @@ Examples:
   tim3d rename-group cli-vessel "bike/wheels" "bike/rims"
   tim3d group-pivot cli-vessel "bike/wheels" --pivot base
   tim3d check cli-vessel --category vessel --expected-unit mm --render ./hero.png --multiview ./quad.png --out ./wishcheck.json
-  tim3d eval docs/wish-eval/wishes.v2.json --manifests ./wishcheck-manifests
+  tim3d eval docs/wish-eval/wishes.v2.1.json --manifests ./wishcheck-manifests
   tim3d export cli-vessel --format step --out ./vessel.step
   tim3d sessions
 
@@ -659,10 +659,12 @@ Data:
   bake turns a NURBS sheet or SubD cage into a Sculta solid; the source is hidden
   by default (pass --keep-source to retain it). check is the read-only WishCheck
   acceptance report; --out writes its JSON manifest. --multiview records a separate
-  multi-view review sheet (labeled quad or F/R/B/L turnaround). eval validates the versioned
-  Wish evaluation dataset and aggregates matching manifests; --json makes either
-  command machine-readable. Hiding or baking visible freeform sources unlocks
-  STEP/STL/OBJ/3MF/SVG.`);
+  review sheet (prefer the labeled F/R/B/L turnaround; legacy v2 also accepted
+  a quad). Studio stamps sheets with an embedded view plan and the check verifies
+  it when it can read the PNG. eval validates the versioned Wish evaluation dataset
+  and aggregates matching manifests; v2.1 requires a verified labeled turnaround.
+  --json makes either command machine-readable. Hiding or baking visible freeform
+  sources unlocks STEP/STL/OBJ/3MF/SVG.`);
 }
 
 export async function main(argv: string[]): Promise<void> {

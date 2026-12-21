@@ -21,6 +21,8 @@ export interface WishEvalRequirements {
   requirePromptMatch: boolean;
   requireRenderEvidence: boolean;
   requireMultiviewEvidence: boolean;
+  /** Require a verified, labeled turnaround plan rather than any labeled multi-view sheet. */
+  requireTurnaroundEvidence: boolean;
   requireExportEvidence: boolean;
   requireFreshEvidence: boolean;
 }
@@ -116,6 +118,7 @@ const DEFAULT_REQUIREMENTS: WishEvalRequirements = {
   requirePromptMatch: true,
   requireRenderEvidence: true,
   requireMultiviewEvidence: false,
+  requireTurnaroundEvidence: false,
   requireExportEvidence: true,
   requireFreshEvidence: true,
 };
@@ -150,6 +153,7 @@ function parseRequirements(value: unknown): WishEvalRequirements {
     requirePromptMatch: bool(value.requirePromptMatch, 'requirements.requirePromptMatch', DEFAULT_REQUIREMENTS.requirePromptMatch),
     requireRenderEvidence: bool(value.requireRenderEvidence, 'requirements.requireRenderEvidence', DEFAULT_REQUIREMENTS.requireRenderEvidence),
     requireMultiviewEvidence: bool(value.requireMultiviewEvidence, 'requirements.requireMultiviewEvidence', DEFAULT_REQUIREMENTS.requireMultiviewEvidence),
+    requireTurnaroundEvidence: bool(value.requireTurnaroundEvidence, 'requirements.requireTurnaroundEvidence', DEFAULT_REQUIREMENTS.requireTurnaroundEvidence),
     requireExportEvidence: bool(value.requireExportEvidence, 'requirements.requireExportEvidence', DEFAULT_REQUIREMENTS.requireExportEvidence),
     requireFreshEvidence: bool(value.requireFreshEvidence, 'requirements.requireFreshEvidence', DEFAULT_REQUIREMENTS.requireFreshEvidence),
   };
@@ -320,6 +324,26 @@ function evaluateManifest(caseSpec: WishEvalCase, manifest: WishEvalManifest, re
   if (!render.ok && render.reason) reasons.push(render.reason);
   const multiview = fileRequirement(finish.multiview, requirements.requireMultiviewEvidence, requirements.requireFreshEvidence, 'multi-view');
   if (!multiview.ok && multiview.reason) reasons.push(multiview.reason);
+  if (requirements.requireTurnaroundEvidence) {
+    const sheet = finish.multiview?.reviewSheet;
+    if (!sheet) {
+      reasons.push('multi-view turnaround evidence was not inspected');
+    } else if (sheet.viewPlanStatus !== 'verified' || !sheet.viewPlan) {
+      const planReasons = sheet.viewPlanReasons ?? [];
+      reasons.push(`multi-view sheet has no verified turnaround view plan${planReasons.length ? ` (${planReasons.join('; ')})` : ''}`);
+    } else {
+      const plan = sheet.viewPlan;
+      if (plan.kind !== 'turnaround') reasons.push(`multi-view view plan is ${plan.kind}, expected turnaround`);
+      if (!plan.labelsRendered) reasons.push('turnaround view plan was rendered without labels');
+      if (plan.documentId !== report.documentId) reasons.push('turnaround view plan belongs to a different document');
+      if (plan.revision !== report.revision) reasons.push(`turnaround view plan was rendered at revision ${plan.revision}, manifest revision is ${report.revision}`);
+      if (plan.unit !== report.unit) reasons.push(`turnaround view plan unit ${plan.unit} does not match manifest unit ${report.unit}`);
+      if (Math.abs(plan.yawDeg) > 1e-9) reasons.push('turnaround view plan is yaw-rotated; canonical F/R/B/L views require yawDeg=0');
+      if (sheet.status !== 'structured' || sheet.labelLikePanels !== 4 || sheet.nonBlankPanels !== 4) {
+        reasons.push('turnaround sheet did not pass the structural four-panel label check');
+      }
+    }
+  }
   const exportFile = fileRequirement(finish.export, requirements.requireExportEvidence, requirements.requireFreshEvidence, 'export');
   if (!exportFile.ok && exportFile.reason) reasons.push(exportFile.reason);
   if (report.expectedUnit !== caseSpec.expected.unit) {
@@ -446,6 +470,9 @@ export function formatWishEvalSummary(summary: WishEvalSummary): string {
     .map((outcome) => outcome.id);
   if (referenceOnly.length > 0) {
     lines.push(`Reference-only size anchors (not enforced automatically): ${referenceOnly.join(', ')}.`);
+  }
+  if (summary.requirements.requireTurnaroundEvidence) {
+    lines.push('Required multi-view evidence: verified labeled F/R/B/L turnaround plan.');
   }
   for (const outcome of summary.outcomes) {
     lines.push(

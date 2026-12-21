@@ -19,6 +19,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const datasetPath = path.join(root, 'docs', 'wish-eval', 'wishes.v1.json');
 const datasetV11Path = path.join(root, 'docs', 'wish-eval', 'wishes.v1.1.json');
 const datasetV2Path = path.join(root, 'docs', 'wish-eval', 'wishes.v2.json');
+const datasetV21Path = path.join(root, 'docs', 'wish-eval', 'wishes.v2.1.json');
 
 test('The tracked Wish evaluation dataset is valid and covers every category', () => {
   const dataset = parseWishEvalDataset(JSON.parse(fs.readFileSync(datasetPath, 'utf8')));
@@ -55,6 +56,16 @@ test('Wish eval v2 marks unpinned gallery size anchors reference-only without ch
   assert.equal(v2.wishes.filter((wish) => wish.expected.maxDimensionRequired === false).length, 4);
 });
 
+test('Wish eval v2.1 requires a stamped turnaround without changing prompts or anchors', () => {
+  const v2 = parseWishEvalDataset(JSON.parse(fs.readFileSync(datasetV2Path, 'utf8')));
+  const v21 = parseWishEvalDataset(JSON.parse(fs.readFileSync(datasetV21Path, 'utf8')));
+  assert.equal(v21.version, '2.1');
+  assert.equal(v2.requirements.requireTurnaroundEvidence, false);
+  assert.equal(v21.requirements.requireMultiviewEvidence, true);
+  assert.equal(v21.requirements.requireTurnaroundEvidence, true);
+  assert.deepEqual(v21.wishes, v2.wishes);
+});
+
 test('Wish eval dataset validation rejects malformed and duplicate cases', () => {
   const raw = JSON.parse(fs.readFileSync(datasetPath, 'utf8')) as Record<string, any>;
   assert.throws(() => parseWishEvalDataset({ ...raw, schema: 'wrong' }), /schema/);
@@ -74,6 +85,9 @@ test('Wish eval dataset validation rejects malformed and duplicate cases', () =>
   missingAnchorValue.wishes[0].expected.maxDimensionRequired = false;
   delete missingAnchorValue.wishes[0].expected.maxDimension;
   assert.throws(() => parseWishEvalDataset(missingAnchorValue), /requires maxDimension/);
+  const badTurnaround = structuredClone(raw);
+  badTurnaround.requirements.requireTurnaroundEvidence = 'yes';
+  assert.throws(() => parseWishEvalDataset(badTurnaround), /requireTurnaroundEvidence/);
 });
 
 test('Wish eval aggregates a complete manifest set and reports missing cases', async () => {
@@ -113,6 +127,7 @@ test('Wish eval aggregates a complete manifest set and reports missing cases', a
         requirePromptMatch: true,
         requireRenderEvidence: true,
         requireMultiviewEvidence: true,
+        requireTurnaroundEvidence: false,
         requireExportEvidence: true,
         requireFreshEvidence: true,
       },
@@ -205,6 +220,86 @@ test('Wish eval aggregates a complete manifest set and reports missing cases', a
     delete legacy.finish;
     assert.equal(parseWishCheckReport(legacy).finish.stage, 'unspecified');
     assert.throws(() => parseWishCheckReport({ schema: 'wrong' }), /schema/);
+  } finally {
+    service.dispose();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('Wish eval v2.1 requires a verified F/R/B/L turnaround plan', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tim3d-wish-v21-'));
+  const service = new StudioService({ stateDir: path.join(dir, 'state'), exportDir: path.join(dir, 'exports') });
+  try {
+    await service.addSolidBlock('s', {
+      code: 'box_part = box(20, 20, 20, z0=0)',
+      strict: true,
+      label: 'eval box',
+    });
+    const renderPath = path.join(dir, 'render.png');
+    const exportPath = path.join(dir, 'export.glb');
+    const turnaroundPath = path.join(dir, 'turnaround.png');
+    const quadPath = path.join(dir, 'quad.png');
+    fs.writeFileSync(renderPath, 'render');
+    fs.writeFileSync(exportPath, 'export');
+    await service.exportToFile('s', 'png', turnaroundPath, { view: 'turnaround', size: 512, labels: true });
+    await service.exportToFile('s', 'png', quadPath, { view: 'quad', size: 512, labels: true });
+
+    const check = (multiviewPath: string) => service.wishCheck('s', {
+      category: 'general',
+      caseId: 'EV-T',
+      prompt: 'Make a 20 mm box.',
+      expectedUnit: 'mm',
+      finishStage: 'studio',
+      renderPath,
+      multiviewPath,
+      exportPath,
+    });
+    const turnaround = await check(turnaroundPath);
+    assert.equal(turnaround.report.finish.multiview?.reviewSheet?.viewPlanStatus, 'verified');
+    assert.equal(turnaround.report.finish.multiview?.reviewSheet?.viewPlan?.kind, 'turnaround');
+    assert.match(turnaround.text, /Verified turnaround view plan/);
+
+    const dataset: WishEvalDataset = {
+      schema: WISH_EVAL_SCHEMA,
+      version: '2.1-test',
+      createdAt: '2026-12-21',
+      requirements: {
+        requireFinishStage: true,
+        requireFinishNoteWhenExternal: true,
+        requirePromptMatch: true,
+        requireRenderEvidence: true,
+        requireMultiviewEvidence: true,
+        requireTurnaroundEvidence: true,
+        requireExportEvidence: true,
+        requireFreshEvidence: true,
+      },
+      wishes: [{
+        id: 'EV-T',
+        title: 'Eval turnaround',
+        category: 'general',
+        prompt: 'Make a 20 mm box.',
+        expected: { unit: 'mm' },
+        manualAcceptance: ['The box is a box.'],
+      }],
+    };
+    const passed = summarizeWishEval(dataset, [{ report: turnaround.report, path: 'EV-T.json' }]);
+    assert.equal(passed.automatedPass, 1);
+    assert.equal(passed.outcomes[0]?.status, 'pass');
+    assert.match(formatWishEvalSummary(passed), /Required multi-view evidence: verified labeled F\/R\/B\/L turnaround plan/);
+
+    const quad = await check(quadPath);
+    assert.equal(quad.report.finish.multiview?.reviewSheet?.viewPlan?.kind, 'quad');
+    const failed = summarizeWishEval(dataset, [{ report: quad.report, path: 'EV-T.json' }]);
+    assert.equal(failed.fail, 1);
+    assert.match(failed.outcomes[0]!.reasons.join(' '), /view plan is quad, expected turnaround/);
+
+    const singlePath = path.join(dir, 'single.png');
+    await service.exportToFile('s', 'png', singlePath, { view: 'front', size: 512, labels: true });
+    const single = await check(singlePath);
+    assert.equal(single.report.finish.multiview?.reviewSheet?.viewPlanStatus, 'missing');
+    const unstamped = summarizeWishEval(dataset, [{ report: single.report, path: 'EV-T.json' }]);
+    assert.equal(unstamped.fail, 1);
+    assert.match(unstamped.outcomes[0]!.reasons.join(' '), /no verified turnaround view plan/);
   } finally {
     service.dispose();
     fs.rmSync(dir, { recursive: true, force: true });
