@@ -187,6 +187,8 @@ export type StudioAction =
   | { action: 'redo' }
   | { action: 'reset' }
   | { action: 'setTitle'; title: string }
+  | { action: 'setSolidGroup'; part: string; group: string }
+  | { action: 'renameGroup'; from: string; to: string }
   | { action: 'setVisibility'; surfaceId: string; visible: boolean }
   | { action: 'setSubdVisibility'; subdId: string; visible: boolean }
   | { action: 'setSubdMaterial'; subdId: string; color?: string; metallic?: number; roughness?: number; opacity?: number }

@@ -535,6 +535,16 @@ export default function StudioView(props: StudioViewProps) {
     [runAction],
   );
 
+  const setSolidGroup = useCallback(
+    async (part: string, group: string): Promise<boolean> => runAction({ action: 'setSolidGroup', part, group }),
+    [runAction],
+  );
+
+  const renameGroup = useCallback(
+    async (from: string, to: string): Promise<boolean> => runAction({ action: 'renameGroup', from, to }),
+    [runAction],
+  );
+
   const deleteSurface = useCallback(
     async (partId: string): Promise<void> => {
       const surfaceId = partSurfaceId(partId);
@@ -716,6 +726,8 @@ export default function StudioView(props: StudioViewProps) {
     onSetPoint: setPoint,
     onSetWeight: setWeight,
     onBake: bakeSurface,
+    onSetSolidGroup: setSolidGroup,
+    onRenameGroup: renameGroup,
   };
 
   return (

@@ -20,6 +20,9 @@ Wish reliability.
 - Add whole-part affine transforms (`translate`/`rotateDeg`/`scale`/`pivot`) to NURBS and SubD edit operations, with object-center pivots, validation and tests.
 - Record a fresh current-plugin M02 spur-gear run and merge it with the 13-case historical audit for a 14/14 hybrid benchmark result.
 - Record the first full 14-case fresh Wish baseline with contact sheets and effort metrics; document the P02 hidden size anchor, P01 timeout/resume and workspace visibility limits.
+- Add editable native base-part group membership: `tim3d_studio(action="setSolidGroup")` assigns a named Sculta base part to a group path (or root), and `renameGroup` rewrites a group prefix while preserving descendant paths. CLI commands `group` and `rename-group` mirror both operations.
+- Expose group membership in the Studio Inspector: selected solids have a Group selector and New group form; eligible Assembly group rows rename inline. Instance-node groups stay code-managed and are not offered for inline rename.
+- Cover group editing with service, Studio-action, GLB, MCP, CLI and browser UI smoke tests, and document the remaining instance/pivot/freeform limits.
 
 ## [0.3.0] - 2026-12-19
 

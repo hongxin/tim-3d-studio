@@ -18,6 +18,7 @@ export type IconName =
   | 'surface'
   | 'solid'
   | 'history'
+  | 'edit'
   | 'trash'
   | 'check'
   | 'warning'
@@ -42,6 +43,7 @@ const PATHS: Record<IconName, string[]> = {
   surface: ['M3 16c3.5-7.5 7-7.5 9-3.5s5.5 4 9-3.5', 'M3 19c3.5-7.5 7-7.5 9-3.5s5.5 4 9-3.5'],
   solid: ['m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z', 'M12 12l8-4.5', 'M12 12 4 7.5', 'M12 12v9'],
   history: ['M3 12a9 9 0 1 0 3-6.7', 'M3 4v5h5', 'M12 7v5l3 2'],
+  edit: ['M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3Z', 'M14 6l4 4'],
   trash: ['M5 7h14', 'M9 7V5h6v2', 'M7 7l1 12h8l1-12', 'M10 11v5', 'M14 11v5'],
   check: ['m5 12 4.5 4.5L19 6.5'],
   warning: ['M12 3.5 2.8 20h18.4L12 3.5Z', 'M12 9v5', 'M12 17h.01'],

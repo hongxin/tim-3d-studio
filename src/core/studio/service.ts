@@ -167,6 +167,45 @@ export interface FreeformCreateInput {
   opacity?: number;
 }
 
+const MAX_GROUP_PATH_LENGTH = 240;
+const MAX_GROUP_DEPTH = 16;
+
+/** Validate a Sculta group path. The empty path denotes the scene root. */
+function normalizeGroupPath(raw: unknown, options: { allowRoot: boolean }): string {
+  if (typeof raw !== 'string') throw new Tim3dError('Group path must be a string');
+  const group = raw.trim();
+  if (!group) {
+    if (options.allowRoot) return '';
+    throw new Tim3dError('Group path is required');
+  }
+  if (group.length > MAX_GROUP_PATH_LENGTH) {
+    throw new Tim3dError(`Group path is too long (limit ${MAX_GROUP_PATH_LENGTH} characters)`);
+  }
+  if (/[\u0000-\u001f\u007f]/.test(group)) {
+    throw new Tim3dError('Group path must not contain control characters');
+  }
+  const segments = group.split('/');
+  if (segments.length > MAX_GROUP_DEPTH) {
+    throw new Tim3dError(`Group path is too deep (limit ${MAX_GROUP_DEPTH} segments)`);
+  }
+  if (segments.some((segment) => !segment || segment !== segment.trim() || segment === '.' || segment === '..')) {
+    throw new Tim3dError(`Invalid group path "${group}": use non-empty names separated by "/"`);
+  }
+  return group;
+}
+
+function scultaString(value: string): string {
+  return JSON.stringify(value) ?? '""';
+}
+
+function groupCall(path: string, names: readonly string[]): string {
+  return `group(${scultaString(path)}, [${names.map(scultaString).join(', ')}])`;
+}
+
+function withinGroup(path: string, groupPath: string | undefined): boolean {
+  return groupPath === path || (groupPath?.startsWith(`${path}/`) ?? false);
+}
+
 export interface FreeformEditOp {
   op: 'set_point' | 'set_weight' | 'insert_knot' | 'set_material' | 'set_visible' | 'transform';
   translate?: unknown;
@@ -1174,6 +1213,129 @@ export class StudioCore {
     return { text: summary, observation, session };
   }
 
+  /**
+   * Move one existing named Sculta base part to a native group path.
+   * An empty group returns the part to the scene root. The edit is appended
+   * as a normal Sculta block, so it stays visible in code, undoable and
+   * exportable exactly like grouping written by hand.
+   */
+  async setSolidGroup(
+    sessionId: string,
+    partNameRaw: unknown,
+    groupRaw: unknown,
+    actor: HistoryActor = 'agent',
+  ): Promise<{ session: SessionState; text: string }> {
+    const partName = typeof partNameRaw === 'string' ? partNameRaw.trim() : '';
+    if (!partName) throw new Tim3dError('A Sculta part name is required');
+    const target = normalizeGroupPath(groupRaw, { allowRoot: true });
+    const snapshot = await this.getSnapshot(sessionId);
+    if (!snapshot.solids.some((solid) => solid.name === partName)) {
+      throw new Tim3dError(`No Sculta solid named "${partName}" in this document`);
+    }
+    const current = snapshot.assembly?.meshNodes.find((node) => node.name === partName)?.groupPath ?? '';
+    if (current === target) {
+      throw new Tim3dError(
+        target
+          ? `"${partName}" is already in group "${target}"`
+          : `"${partName}" is already at the scene root`,
+      );
+    }
+    const label = target
+      ? `Move "${partName}" to group "${target}"`
+      : `Move "${partName}" to the scene root`;
+    const committed = await this.addSolidBlock(sessionId, {
+      code: groupCall(target, [partName]),
+      strict: true,
+      label,
+      actor,
+    });
+    const after = await this.getSnapshot(sessionId);
+    const hasInstances = after.assembly?.sharedMeshes.some((share) => share.nodes.includes(partName)) ?? false;
+    return {
+      session: committed.session,
+      text: [
+        `OK — ${label} (rev ${committed.session.doc.revision}, unit ${committed.session.doc.unit})`,
+        `"${partName}": ${current || '(root)'} → ${target || '(root)'}`,
+        `Assembly: ${after.assembly?.groups.length ?? 0} group(s), ${after.assembly?.meshNodeCount ?? 0} mesh node(s).`,
+        ...(hasInstances
+          ? ['Shared-mesh instance nodes keep the group they were created in; only the named base part moved.']
+          : []),
+      ].join('\n'),
+    };
+  }
+
+  /**
+   * Rename a native group path for the named Sculta base parts below it.
+   *
+   * Instance nodes are created as part of an `inst()` statement and cannot be
+   * reparented by `group()`, so a group containing any instance node is left
+   * untouched and rejected. Group pivot overrides are scoped to the old path
+   * and are not recreated under the new one.
+   */
+  async renameGroup(
+    sessionId: string,
+    fromRaw: unknown,
+    toRaw: unknown,
+    actor: HistoryActor = 'agent',
+  ): Promise<{ session: SessionState; text: string }> {
+    const from = normalizeGroupPath(fromRaw, { allowRoot: false });
+    const to = normalizeGroupPath(toRaw, { allowRoot: false });
+    if (from === to) throw new Tim3dError(`Group "${from}" already has that name`);
+    if (to.startsWith(`${from}/`) || from.startsWith(`${to}/`)) {
+      throw new Tim3dError('Cannot rename a group into its own ancestor or descendant path');
+    }
+    const snapshot = await this.getSnapshot(sessionId);
+    const groups = snapshot.assembly?.groups ?? [];
+    if (!groups.some((group) => group.path === from)) {
+      throw new Tim3dError(`No assembly group named "${from}" in this document`);
+    }
+    if (groups.some((group) => group.path === to || group.path.startsWith(`${to}/`))) {
+      throw new Tim3dError(`A group already exists at or below "${to}"`);
+    }
+    const baseNames = new Set(snapshot.solids.map((solid) => solid.name));
+    const members = (snapshot.assembly?.meshNodes ?? []).filter(
+      (node) => node.groupPath !== undefined && withinGroup(from, node.groupPath),
+    );
+    const instanceNodes = members.filter((node) => !baseNames.has(node.name));
+    if (instanceNodes.length > 0) {
+      throw new Tim3dError(
+        `Group "${from}" contains ${instanceNodes.length} instance node(s). Instance nodes keep the group named by inst(); rename them in the inst() statement instead.`,
+      );
+    }
+    if (members.length === 0) {
+      throw new Tim3dError(`Group "${from}" has no base Sculta parts to rename`);
+    }
+    const assignments = new Map<string, string[]>();
+    for (const node of members) {
+      const oldPath = node.groupPath!;
+      const newPath = `${to}${oldPath.slice(from.length)}`;
+      const names = assignments.get(newPath) ?? [];
+      names.push(node.name);
+      assignments.set(newPath, names);
+    }
+    const code = [...assignments.entries()]
+      .sort(([left], [right]) => left.localeCompare(right))
+      .map(([path, names]) => groupCall(path, [...names].sort((a, b) => a.localeCompare(b))))
+      .join('\n');
+    const label = `Rename group "${from}" to "${to}"`;
+    const committed = await this.addSolidBlock(sessionId, {
+      code,
+      strict: true,
+      label,
+      actor,
+    });
+    const after = await this.getSnapshot(sessionId);
+    return {
+      session: committed.session,
+      text: [
+        `OK — ${label} (rev ${committed.session.doc.revision}, unit ${committed.session.doc.unit})`,
+        `Moved ${members.length} base part(s) from "${from}" to "${to}".`,
+        `Assembly: ${after.assembly?.groups.length ?? 0} group(s), ${after.assembly?.meshNodeCount ?? 0} mesh node(s).`,
+        'Group pivot overrides on the old path remain with that path; set the new path pivot in Sculta when needed.',
+      ].join('\n'),
+    };
+  }
+
   /** One tool-facing freeform creation action. */
   async createFreeform(sessionId: string, input: FreeformCreateInput, actor: HistoryActor = 'agent'): Promise<{ part: SurfacePart; session: SessionState; summary: string }> {
     const session = this.getSession(sessionId);
@@ -2033,6 +2195,12 @@ export class StudioCore {
           break;
         case 'setTitle':
           this.setTitle(sessionId, action.title, 'human');
+          break;
+        case 'setSolidGroup':
+          await this.setSolidGroup(sessionId, action.part, action.group, 'human');
+          break;
+        case 'renameGroup':
+          await this.renameGroup(sessionId, action.from, action.to, 'human');
           break;
         case 'setVisibility':
           this.setSurfaceVisibility(sessionId, action.surfaceId, action.visible, 'human');

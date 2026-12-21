@@ -561,6 +561,36 @@ async function main() {
     assert.equal(await assemblyPage.locator('.tim3d-object-row').count(), 3);
     await assemblyPage.screenshot({ path: path.join(artifactsDir, '06b-assembly-inspector-light.png') });
 
+    // Structural editing: select the ungrouped base solid, move it with the
+    // membership selector, create a new group, then rename that group inline.
+    await assemblyPage.locator('.tim3d-row-select').click();
+    await assemblyPage.waitForSelector('.tim3d-group-field select');
+    await assemblyPage.locator('.tim3d-group-field select').selectOption('roof/panels');
+    await assemblyPage.waitForFunction(
+      () => document
+        .querySelector('.tim3d-group-row[data-group="roof/panels"] .tim3d-object-meta')
+        ?.textContent?.includes('4 mesh nodes'),
+      undefined,
+      { timeout: 10_000 },
+    );
+    await assemblyPage.locator('.tim3d-group-new').click();
+    await assemblyPage.locator('.tim3d-group-inline-form input').fill('rig');
+    await assemblyPage.locator('.tim3d-group-inline-form').getByRole('button', { name: 'Apply' }).click();
+    await assemblyPage.waitForSelector('.tim3d-group-row[data-group="rig"]');
+    await assemblyPage.waitForFunction(
+      () => document.querySelector('.tim3d-inspector')?.innerText.includes('3 groups · 4 mesh nodes'),
+      undefined,
+      { timeout: 10_000 },
+    );
+    await assemblyPage.locator('.tim3d-group-row[data-group="rig"] .tim3d-row-action').click();
+    await assemblyPage.locator('.tim3d-group-rename input').fill('frame');
+    await assemblyPage.locator('.tim3d-group-rename button[type="submit"]').click();
+    await assemblyPage.waitForSelector('.tim3d-group-row[data-group="frame"]');
+    const editedAssemblyText = await assemblyPage.locator('.tim3d-inspector').innerText();
+    assert.match(editedAssemblyText, /frame/);
+    assert.match(editedAssemblyText, /3 groups · 4 mesh nodes/);
+    await assemblyPage.screenshot({ path: path.join(artifactsDir, '06c-assembly-group-editing-light.png') });
+
     seedLimitSession(studio);
     const limitPage = await context.newPage();
     limitPage.on('pageerror', (error) => errors.push(`limit pageerror: ${error.message}`));

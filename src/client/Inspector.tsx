@@ -25,6 +25,8 @@ export interface InspectorCallbacks {
   onSetPoint(partId: string, i: number, j: number, point: Vec3): Promise<void> | void;
   onSetWeight(partId: string, i: number, j: number, weight: number): Promise<void> | void;
   onBake(partId: string, thickness?: number): Promise<void> | void;
+  onSetSolidGroup(part: string, group: string): Promise<boolean>;
+  onRenameGroup(from: string, to: string): Promise<boolean>;
 }
 
 interface InspectorProps extends InspectorCallbacks {
@@ -53,6 +55,22 @@ function solidPartId(solid: SolidPartView): string {
 
 function subdivisionPartId(subd: SubdivisionView): string {
   return `subdivision:${subd.id}`;
+}
+
+function groupForNode(snapshot: StudioSnapshot, name: string): string {
+  return snapshot.assembly?.meshNodes.find((node) => node.name === name)?.groupPath ?? '';
+}
+
+function groupHasInstanceNodes(snapshot: StudioSnapshot, groupPath: string): boolean {
+  const baseNames = new Set(snapshot.solids.map((solid) => solid.name));
+  return (snapshot.assembly?.meshNodes ?? []).some((node) => {
+    const path = node.groupPath;
+    return (
+      path !== undefined
+      && (path === groupPath || path.startsWith(`${groupPath}/`))
+      && !baseNames.has(node.name)
+    );
+  });
 }
 
 function schemeLabel(subd: SubdivisionView): string {
@@ -124,28 +142,163 @@ function HistoryPanel({ history, t }: { history: HistoryEntry[]; t: TFunction })
   );
 }
 
-function SolidDetail({ solid, t, unit }: { solid: SolidPartView; t: TFunction; unit: string }) {
+function SolidGroupField({
+  solidName,
+  groups,
+  currentGroup,
+  t,
+  onSetSolidGroup,
+}: {
+  solidName: string;
+  groups: string[];
+  currentGroup: string;
+  t: TFunction;
+  onSetSolidGroup: InspectorCallbacks['onSetSolidGroup'];
+}) {
+  const [groupValue, setGroupValue] = useState(currentGroup);
+  const [showNewGroup, setShowNewGroup] = useState(false);
+  const [newGroup, setNewGroup] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    setGroupValue(currentGroup);
+    setShowNewGroup(false);
+    setNewGroup('');
+  }, [solidName, currentGroup]);
+
+  const assign = async (next: string): Promise<boolean> => {
+    if (busy) return false;
+    setBusy(true);
+    try {
+      const ok = await onSetSolidGroup(solidName, next);
+      setGroupValue(ok ? next : currentGroup);
+      return ok;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const options = currentGroup && !groups.includes(currentGroup) ? [currentGroup, ...groups] : groups;
   return (
     <section className="tim3d-insp-section">
       <div className="tim3d-section-head">
-        <h3>{solid.name}</h3>
-        <span className="tim3d-badge" data-tone={solid.watertight ? 'success' : 'danger'}>
-          {solid.watertight ? t('objects.watertight') : t('objects.open')}
-        </span>
+        <h3>{t('objects.groupMembership')}</h3>
       </div>
-      <dl className="tim3d-kv">
-        <dt>{t('objects.triangles')}</dt>
-        <dd className="tim3d-mono">{solid.tris.toLocaleString()}</dd>
-        <dt>{t('objects.volume')}</dt>
-        <dd className="tim3d-mono">{fmt(solid.volume, 1)} {unit}³</dd>
-        <dt>{t('surface.area')}</dt>
-        <dd className="tim3d-mono">{fmt(solid.surfaceArea, 1)} {unit}²</dd>
-        <dt>{t('surface.bbox')}</dt>
-        <dd><BBoxValue size={solid.size} /></dd>
-        <dt>NM / B</dt>
-        <dd className="tim3d-mono">{solid.nonManifoldEdges} / {solid.boundaryEdges}</dd>
-      </dl>
+      <label className="tim3d-group-field">
+        <span>{t('objects.groupSelectLabel')}</span>
+        <select
+          value={groupValue}
+          disabled={busy}
+          onChange={(event) => {
+            void assign(event.currentTarget.value);
+          }}
+        >
+          <option value="">{t('objects.groupRoot')}</option>
+          {options.map((path) => (
+            <option key={path} value={path}>{path}</option>
+          ))}
+        </select>
+      </label>
+      {!showNewGroup ? (
+        <button
+          type="button"
+          className="tim3d-btn tim3d-btn-outline tim3d-group-new"
+          disabled={busy}
+          onClick={() => setShowNewGroup(true)}
+        >
+          {t('objects.groupNew')}
+        </button>
+      ) : (
+        <form
+          className="tim3d-group-inline-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const target = newGroup.trim();
+            if (!target) return;
+            void (async () => {
+              const ok = await assign(target);
+              if (ok) {
+                setShowNewGroup(false);
+                setNewGroup('');
+              }
+            })();
+          }}
+        >
+          <input
+            type="text"
+            value={newGroup}
+            placeholder={t('objects.groupNewPlaceholder')}
+            aria-label={t('objects.groupNewPlaceholder')}
+            disabled={busy}
+            autoFocus
+            onChange={(event) => setNewGroup(event.currentTarget.value)}
+          />
+          <button type="submit" className="tim3d-btn tim3d-btn-primary" disabled={busy || !newGroup.trim()}>
+            {t('objects.groupApply')}
+          </button>
+          <button
+            type="button"
+            className="tim3d-btn"
+            disabled={busy}
+            onClick={() => {
+              setShowNewGroup(false);
+              setNewGroup('');
+            }}
+          >
+            {t('objects.groupCancel')}
+          </button>
+        </form>
+      )}
+      <p className="tim3d-hint-line">{t('objects.groupHint')}</p>
     </section>
+  );
+}
+
+function SolidDetail({
+  solid,
+  t,
+  unit,
+  groups,
+  currentGroup,
+  onSetSolidGroup,
+}: {
+  solid: SolidPartView;
+  t: TFunction;
+  unit: string;
+  groups: string[];
+  currentGroup: string;
+  onSetSolidGroup: InspectorCallbacks['onSetSolidGroup'];
+}) {
+  return (
+    <>
+      <section className="tim3d-insp-section">
+        <div className="tim3d-section-head">
+          <h3>{solid.name}</h3>
+          <span className="tim3d-badge" data-tone={solid.watertight ? 'success' : 'danger'}>
+            {solid.watertight ? t('objects.watertight') : t('objects.open')}
+          </span>
+        </div>
+        <dl className="tim3d-kv">
+          <dt>{t('objects.triangles')}</dt>
+          <dd className="tim3d-mono">{solid.tris.toLocaleString()}</dd>
+          <dt>{t('objects.volume')}</dt>
+          <dd className="tim3d-mono">{fmt(solid.volume, 1)} {unit}³</dd>
+          <dt>{t('surface.area')}</dt>
+          <dd className="tim3d-mono">{fmt(solid.surfaceArea, 1)} {unit}²</dd>
+          <dt>{t('surface.bbox')}</dt>
+          <dd><BBoxValue size={solid.size} /></dd>
+          <dt>NM / B</dt>
+          <dd className="tim3d-mono">{solid.nonManifoldEdges} / {solid.boundaryEdges}</dd>
+        </dl>
+      </section>
+      <SolidGroupField
+        solidName={solid.name}
+        groups={groups}
+        currentGroup={currentGroup}
+        t={t}
+        onSetSolidGroup={onSetSolidGroup}
+      />
+    </>
   );
 }
 
@@ -160,6 +313,8 @@ function ObjectsPanel({
   onSetSubdDisplayLevel,
   onSetSubdLimitPreview,
   onSubdivideSubdCage,
+  onSetSolidGroup,
+  onRenameGroup,
 }: {
   snapshot: StudioSnapshot;
   selectedPartId: string | null;
@@ -171,12 +326,20 @@ function ObjectsPanel({
   onSetSubdDisplayLevel: InspectorCallbacks['onSetSubdDisplayLevel'];
   onSetSubdLimitPreview: InspectorCallbacks['onSetSubdLimitPreview'];
   onSubdivideSubdCage: InspectorCallbacks['onSubdivideSubdCage'];
+  onSetSolidGroup: InspectorCallbacks['onSetSolidGroup'];
+  onRenameGroup: InspectorCallbacks['onRenameGroup'];
 }) {
+  const [renamingGroup, setRenamingGroup] = useState<string | null>(null);
+  const [groupDraft, setGroupDraft] = useState('');
+  const [renaming, setRenaming] = useState(false);
   const selectedSolid = snapshot.solids.find((s) => solidPartId(s) === selectedPartId);
   const selectedSubd = snapshot.subdivisions.find((s) => subdivisionPartId(s) === selectedPartId);
   const hasAny = snapshot.surfaces.length > 0 || snapshot.subdivisions.length > 0 || snapshot.solids.length > 0;
   const assembly = snapshot.assembly;
   const baseSolidNames = new Set(snapshot.solids.map((solid) => solid.name));
+  const groupOptions = [...new Set((assembly?.groups ?? []).map((group) => group.path))]
+    .sort((left, right) => left.localeCompare(right));
+  const selectedCurrentGroup = selectedSolid ? groupForNode(snapshot, selectedSolid.name) : '';
   const assemblyInstanceCount = assembly
     ? assembly.sharedMeshes.reduce(
         (sum, share) => sum + Math.max(0, share.nodes.length - share.nodes.filter((name) => baseSolidNames.has(name)).length),
@@ -184,6 +347,21 @@ function ObjectsPanel({
       )
     : 0;
   const hasAssembly = assembly !== null && (assembly.groups.length > 0 || assembly.sharedMeshes.length > 0);
+  const submitGroupRename = async (event: React.FormEvent<HTMLFormElement>, source: string): Promise<void> => {
+    event.preventDefault();
+    const target = groupDraft.trim();
+    if (!target || target === source || renaming) return;
+    setRenaming(true);
+    try {
+      const ok = await onRenameGroup(source, target);
+      if (ok) {
+        setRenamingGroup(null);
+        setGroupDraft('');
+      }
+    } finally {
+      setRenaming(false);
+    }
+  };
   if (!hasAny) {
     return (
       <div className="tim3d-panel-empty">
@@ -209,17 +387,91 @@ function ObjectsPanel({
           </p>
           {assembly.groups.length > 0 ? (
             <div className="tim3d-object-list" role="list">
-              {assembly.groups.map((group) => (
-                <div key={group.path} className="tim3d-object-row" role="listitem">
-                  <span className="tim3d-object-main">
-                    <span className="tim3d-object-name">{group.path}</span>
-                    <span className="tim3d-object-meta">
-                      {t('objects.assemblyGroupMeta', { count: group.meshNodeCount })}
+              {assembly.groups.map((group) => {
+                const canRename = !groupHasInstanceNodes(snapshot, group.path);
+                if (renamingGroup === group.path) {
+                  return (
+                    <div
+                      key={group.path}
+                      className="tim3d-object-row tim3d-group-row"
+                      role="listitem"
+                      data-group={group.path}
+                      data-editing="true"
+                    >
+                      <form
+                        className="tim3d-group-rename"
+                        onSubmit={(event) => {
+                          void submitGroupRename(event, group.path);
+                        }}
+                      >
+                        <input
+                          type="text"
+                          value={groupDraft}
+                          aria-label={t('objects.renameGroupInput', { group: group.path })}
+                          disabled={renaming}
+                          autoFocus
+                          onChange={(event) => setGroupDraft(event.currentTarget.value)}
+                        />
+                        <button
+                          type="submit"
+                          className="tim3d-row-action"
+                          aria-label={t('objects.renameGroupSave')}
+                          title={t('objects.renameGroupSave')}
+                          disabled={renaming || !groupDraft.trim() || groupDraft.trim() === group.path}
+                        >
+                          <Icon name="check" size={15} />
+                        </button>
+                        <button
+                          type="button"
+                          className="tim3d-row-action"
+                          aria-label={t('objects.renameGroupCancel')}
+                          title={t('objects.renameGroupCancel')}
+                          disabled={renaming}
+                          onClick={() => {
+                            setRenamingGroup(null);
+                            setGroupDraft('');
+                          }}
+                        >
+                          <Icon name="close" size={15} />
+                        </button>
+                      </form>
+                    </div>
+                  );
+                }
+                return (
+                  <div
+                    key={group.path}
+                    className="tim3d-object-row tim3d-group-row"
+                    role="listitem"
+                    data-group={group.path}
+                  >
+                    <span className="tim3d-object-main">
+                      <span className="tim3d-object-name">{group.path}</span>
+                      <span className="tim3d-object-meta">
+                        {t('objects.assemblyGroupMeta', { count: group.meshNodeCount })}
+                      </span>
                     </span>
-                  </span>
-                </div>
-              ))}
+                    {canRename ? (
+                      <button
+                        type="button"
+                        className="tim3d-row-action"
+                        aria-label={t('objects.renameGroupAria', { group: group.path })}
+                        title={t('objects.renameGroupAria', { group: group.path })}
+                        onClick={() => {
+                          setRenamingGroup(group.path);
+                          setGroupDraft(group.path);
+                        }}
+                      >
+                        <Icon name="edit" size={15} />
+                      </button>
+                    ) : null}
+                  </div>
+                );
+              })}
             </div>
+          ) : null}
+          {assembly.groups.some((group) => groupHasInstanceNodes(snapshot, group.path)) ? (
+            <p className="tim3d-hint-line">{t('objects.assemblyInstanceHint')}</p>
           ) : null}
         </section>
       ) : null}
@@ -381,7 +633,16 @@ function ObjectsPanel({
           callbacks={{ onSetVisibility, onSetMaterial, onDeleteSubd, onSetSubdDisplayLevel, onSetSubdLimitPreview, onSubdivideSubdCage }}
         />
       ) : null}
-      {selectedSolid ? <SolidDetail solid={selectedSolid} t={t} unit={snapshot.unit} /> : null}
+      {selectedSolid ? (
+        <SolidDetail
+          solid={selectedSolid}
+          t={t}
+          unit={snapshot.unit}
+          groups={groupOptions}
+          currentGroup={selectedCurrentGroup}
+          onSetSolidGroup={onSetSolidGroup}
+        />
+      ) : null}
       {!selectedPartId ? <p className="tim3d-hint-line">{t('objects.selectHint')}</p> : null}
     </div>
   );
@@ -998,6 +1259,8 @@ export function Inspector({
   onSetPoint,
   onSetWeight,
   onBake,
+  onSetSolidGroup,
+  onRenameGroup,
 }: InspectorProps) {
   const selectedNurbs = snapshot.surfaces.find((surface) => surfacePartId(surface) === selectedPartId) ?? null;
   const objectCount = snapshot.surfaces.length + snapshot.subdivisions.length + snapshot.solids.length;
@@ -1030,6 +1293,8 @@ export function Inspector({
             onSetSubdDisplayLevel={onSetSubdDisplayLevel}
             onSetSubdLimitPreview={onSetSubdLimitPreview}
             onSubdivideSubdCage={onSubdivideSubdCage}
+            onSetSolidGroup={onSetSolidGroup}
+            onRenameGroup={onRenameGroup}
           />
         ) : null}
         {tab === 'surface' ? (

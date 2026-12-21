@@ -4,7 +4,7 @@
 
 The Wish gallery proved that the geometry kernels can build complex, varied objects. It also showed where the product stops: specification defaults live in long, hand-written prompts; acceptance is mostly a watertight check plus a look at one render; the final hero image often needs an external render step; and assembled results are flat lists of named parts rather than structured, editable objects.
 
-The first slice addressed specification defaults, acceptance, and the SubD/NURBS bridges. The second slice adds a versioned evaluation set, an evidence harness, and a concrete finish/deliverable-evidence contract. The third slice started integrating Sculta's native assembly structure. The fourth slice adds an explicit multi-view evidence gate. The fifth slice adds whole-part transforms for NURBS and SubD. The sixth slice records the first full fresh 14-case baseline and exposes a hidden size anchor and workspace-level benchmark visibility; editable groups and freeform repetition remain open.
+The first slice addressed specification defaults, acceptance, and the SubD/NURBS bridges. The second slice adds a versioned evaluation set, an evidence harness, and a concrete finish/deliverable-evidence contract. The third slice started integrating Sculta's native assembly structure. The fourth slice adds an explicit multi-view evidence gate. The fifth slice adds whole-part transforms for NURBS and SubD. The sixth slice records the first full fresh 14-case baseline and exposes a hidden size anchor and workspace-level benchmark visibility. The seventh slice adds editable base-part group membership through the service, tools, CLI and Inspector; instance membership, group pivots and freeform repetition remain open.
 
 ## First slice shipped
 
@@ -111,12 +111,25 @@ Still missing: freeform repetition/instancing, membership in the Sculta scene tr
 
 All 14 fixed prompts were run in new isolated headless sessions with the plugin built from commit `614a408`. The evaluator re-rendered and checked the final sessions; results were **12 pass, 1 pass-with-warnings and 1 fail**. P02 failed only because its 455 mm target is absent from the prompt, P01 timed out at 40 minutes and completed after a 73.6-minute resumed session, and the agents could read repository artifacts, so this is fresh but not clean-room. The report and contact sheets are in [`docs/wish-eval/baseline-v1.1-fresh.md`](wish-eval/baseline-v1.1-fresh.md). The old hybrid audit remains in `baseline-v1.md`.
 
+## Seventh slice shipped: editable base-part group membership
+
+The native Sculta scene now has first-class editing surfaces instead of only read-only group evidence:
+
+- `tim3d_studio(action="setSolidGroup", part=..., group=...)` moves a named Sculta base part to a native group path; `group=""` returns it to the scene root. `tim3d_studio(action="renameGroup", from=..., to=...)` rewrites a group prefix for all named base parts below it and preserves descendant suffixes.
+- Both operations append normal Sculta `group(...)` blocks. Sculta's last-call-wins membership semantics prevent duplicate base nodes, and every edit remains code-visible, transactional, undoable and exportable. Neither operation moves NURBS/SubD sources.
+- CLI commands mirror the tool: `tim3d group <session> <part> --group <path>` and `tim3d rename-group <session> <from> <to>`.
+- The Objects panel exposes a per-solid Group selector plus a New group form. Assembly group rows support inline rename when the group contains only base solids. Groups containing `inst()` instance nodes are explained as code-managed and are not offered for inline rename.
+- Validation reports unknown parts, invalid paths, no-op moves, target collisions and self-nested renames. The tool also warns when moving the base node of a shared-mesh part leaves the instance copies in their existing groups. Renaming does not recreate group `pivot=` overrides.
+- Coverage includes service, Studio-action, GLB, MCP and CLI tests, plus a real-browser group-editing flow in the UI smoke test.
+
+Still limited to Sculta base parts: instance-node membership, group pivot editing in the Inspector, freeform grouping/instancing, and 3DM group hierarchy remain open. The benchmark's hidden size anchor and clean-room isolation also remain planned work.
+
 ## Planned next slices
 
 These are intentionally outside the current slice:
 
 1. **Repair the benchmark contract and run it clean-room.** The first full fresh run is recorded, but P02 shows that a size anchor not present in the prompt is a hidden gate; P01 needed extra budget; and agents could read the repository. Version the size contract (v2), isolate the workspace, and re-run the affected cases before treating the baseline as clean. Record tool-turn/time/token effort separately as now done.
-2. **Freeform assembly and instance semantics.** Whole-part NURBS/SubD transforms now exist; remaining work is freeform repetition/instancing, group membership with an editable UI, 3DM hierarchy, and deciding whether `minVisibleSolids` should count instance copies as separate solids. The native Sculta group/instance/pattern surface already exists.
+2. **Freeform assembly and instance semantics.** Whole-part NURBS/SubD transforms now exist and base-part group membership is editable through the service, tools, CLI and Inspector. Remaining work is freeform repetition/instancing, instance-node and group-pivot editing, 3DM hierarchy, and deciding whether `minVisibleSolids` should count instance copies as separate solids. The native Sculta group/instance/pattern surface already exists.
 3. **Visual evidence depth.** The v1.1 gate adds a labeled F/R/T/ISO review sheet. Remaining work is a true back/left turnaround, content-level validation that the sheet actually contains multiple views, and optional silhouette comparison.
 4. **Kernel limits that remain real.** NURBS surfaces are still untrimmed tensor-product patches. Sculta boolean approximation can still occur and is surfaced as a warning, not repaired. The Viewport still has the z-fighting limit for coincident decal shells. These are known boundaries, not regressions.
 5. **A first-class native finish stage (optional strategic bet).** Current contract labels external finishing rather than embedding it. If Studio-native hero parity becomes a product goal, integrate a finish/material stage rather than hiding external work in a companion script.

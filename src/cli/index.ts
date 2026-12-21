@@ -56,6 +56,7 @@ const VALUE_FLAGS = new Set([
   'multiview',
   'export',
   'manifests',
+  'group',
 ]);
 const BOOLEAN_FLAGS = new Set(['json', 'help', 'version', 'transparent', 'labels', 'keep-source', 'auto-thickness']);
 
@@ -400,11 +401,38 @@ function surfacePositional(args: CliArguments): string | undefined {
   return optionString(args.options, 'session') !== undefined ? args.positionals[0] : args.positionals[1];
 }
 
+/** Return the nth positional after the optional session positional. */
+function positionalAfterSession(args: CliArguments, offset = 0): string | undefined {
+  const start = optionString(args.options, 'session') !== undefined ? 0 : 1;
+  return args.positionals[start + offset];
+}
+
 function surfaceByName(service: StudioService, sessionId: string, name: string | undefined): { id: string; name: string } {
   if (!name) throw new Error('A NURBS surface name is required (positional after the session)');
   const surface = service.getSession(sessionId).doc.surfaces.find((s) => s.name === name);
   if (!surface) throw new Error(`No NURBS surface "${name}" in session "${sessionId}"`);
   return { id: surface.id, name: surface.name };
+}
+
+async function groupCommand(args: CliArguments, service: StudioService): Promise<void> {
+  const sessionId = sessionFrom(args);
+  const part = positionalAfterSession(args, 0);
+  if (!part) throw new Error('A Sculta part name is required (positional after the session)');
+  const group = optionString(args.options, 'group');
+  if (group === undefined) {
+    throw new Error('A group path is required with --group <path> (use --group "" for the scene root)');
+  }
+  const result = await service.setSolidGroup(sessionId, part, group, 'human');
+  console.log(result.text);
+}
+
+async function renameGroupCommand(args: CliArguments, service: StudioService): Promise<void> {
+  const sessionId = sessionFrom(args);
+  const from = positionalAfterSession(args, 0);
+  const to = positionalAfterSession(args, 1);
+  if (!from || !to) throw new Error('An existing group and a new group path are required (positional after the session)');
+  const result = await service.renameGroup(sessionId, from, to, 'human');
+  console.log(result.text);
 }
 
 async function bakeCommand(args: CliArguments, service: StudioService): Promise<void> {
@@ -566,6 +594,8 @@ Usage:
   tim3d demo <${DEMOS.join('|')}> [--session <id>] [--format <fmt>] [--out <file>]
   tim3d export <session> --format <fmt> [--out <file>] [--view <view>] [--size <px>]
   tim3d bake <session> <surface|subd> [--thickness <u>] [--name <solid>] [--keep-source] [--auto-thickness]
+  tim3d group <session> <part> --group <path>   (--group "" for the scene root)
+  tim3d rename-group <session> <from> <to>
   tim3d eval <dataset.json> [--manifests <dir|file>] [--json]
   tim3d check <session> [--category general|landmark|plush|mechanical|vessel]
                 [--expected-unit <u>] [--expected-max <u>] [--tolerance <pct>]
@@ -595,6 +625,8 @@ Examples:
   tim3d export cli-vessel --format 3dm --out ./vessel.3dm
   tim3d inspect cli-vessel
   tim3d bake cli-vessel tidal_vessel
+  tim3d group cli-vessel rim --group "bike/wheels"
+  tim3d rename-group cli-vessel "bike/wheels" "bike/rims"
   tim3d check cli-vessel --category vessel --expected-unit mm --render ./hero.png --multiview ./quad.png --out ./wishcheck.json
   tim3d eval docs/wish-eval/wishes.v1.1.json --manifests ./wishcheck-manifests
   tim3d export cli-vessel --format step --out ./vessel.step
@@ -646,6 +678,10 @@ export async function main(argv: string[]): Promise<void> {
       await exportCommand(args, service);
     } else if (command === 'bake') {
       await bakeCommand(args, service);
+    } else if (command === 'group') {
+      await groupCommand(args, service);
+    } else if (command === 'rename-group') {
+      await renameGroupCommand(args, service);
     } else if (command === 'check') {
       await checkCommand(args, service);
     } else if (command === 'hide') {

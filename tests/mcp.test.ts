@@ -230,6 +230,22 @@ test('MCP stdio bridge serves the shared tim3d tools and speaks standard MCP', {
     assert.equal(solid.result.isError, false);
     assert.match(solid.result.content[0].text, /WT=ok/);
 
+    const grouped = await client.request('tools/call', {
+      name: 'tim3d_studio',
+      arguments: { action: 'setSolidGroup', part: 'b', group: 'rig/frame' },
+    });
+    assert.equal(grouped.error, undefined);
+    assert.equal(grouped.result.isError, false);
+    assert.match(grouped.result.content[0].text, /rig\/frame/);
+
+    const renamedGroup = await client.request('tools/call', {
+      name: 'tim3d_studio',
+      arguments: { action: 'renameGroup', from: 'rig/frame', to: 'rig/chassis' },
+    });
+    assert.equal(renamedGroup.error, undefined);
+    assert.equal(renamedGroup.result.isError, false);
+    assert.match(renamedGroup.result.content[0].text, /rig\/chassis/);
+
     const subd = await client.request('tools/call', {
       name: 'tim3d_subd',
       arguments: {
@@ -277,6 +293,8 @@ test('MCP stdio bridge serves the shared tim3d tools and speaks standard MCP', {
     assert.match(inspect.result.content[0].text, /mcp_probe/);
     assert.match(inspect.result.content[0].text, /mcp_subd/);
     assert.match(inspect.result.content[0].text, /b: WT=ok/);
+    assert.match(inspect.result.content[0].text, /group "rig": 1 mesh node/);
+    assert.match(inspect.result.content[0].text, /group "rig\/chassis": 1 mesh node/);
 
     const wishCheck = await client.request('tools/call', {
       name: 'tim3d_studio',

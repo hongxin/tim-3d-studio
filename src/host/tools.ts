@@ -541,12 +541,16 @@ export function registerTim3dTools(ctx: any, service: StudioService): void {
   ctx.tools.register(defineTool({
     name: 'tim3d_studio',
     description: [
-      'Inspect, reference, render, export, check, or time-travel the live Tim 3D Studio document.',
-      'Actions: inspect = semantic scene + geometry facts + assembly groups/instances + warnings; reference = load tool syntax on demand (topics workflow, wish, nurbs, subd, ddg, assembly, sculta, sculta:deform, sculta:curves, ...); check = WishCheck acceptance report (watertight/manifold solids, winding, component groups, visible open NURBS/SubD, units, optional size target, approximate Boolean, solid-only readiness, scene assembly facts, declared finish stage and optional render/multi-view/export deliverable-file evidence), optionally write a JSON manifest; render = write a studio PNG (optionally limitPreview for SubD; closed tagged cages use crease/corner rules, open tagged fall back); export = write GLB, 3DM, STEP, STL, OBJ, 3MF, SVG, or PNG; undo/redo; reset (clears geometry, itself undoable).' ,
+      'Inspect, edit assembly membership, reference, render, export, check, or time-travel the live Tim 3D Studio document.',
+      'Actions: inspect = semantic scene + geometry facts + assembly groups/instances + warnings; setSolidGroup = move one named Sculta base part to a native group path (group="" returns it to the scene root); renameGroup = rename a group path for all named base parts below it; reference = load tool syntax on demand (topics workflow, wish, nurbs, subd, ddg, assembly, sculta, sculta:deform, sculta:curves, ...); check = WishCheck acceptance report (watertight/manifold solids, winding, component groups, visible open NURBS/SubD, units, optional size target, approximate Boolean, solid-only readiness, scene assembly facts, declared finish stage and optional render/multi-view/export deliverable-file evidence), optionally write a JSON manifest; render = write a studio PNG (optionally limitPreview for SubD; closed tagged cages use crease/corner rules, open tagged fall back); export = write GLB, 3DM, STEP, STL, OBJ, 3MF, SVG, or PNG; undo/redo; reset (clears geometry, itself undoable).' ,
       'GLB includes all visible NURBS and solids; 3DM contains exact NURBS surfaces plus solid meshes via OpenNURBS; STEP/STL/OBJ/3MF/SVG carry Sculta solids only and require NURBS surfaces to be hidden or baked. Relative paths resolve to the current working directory; omitted paths go to the configured exports folder.',
     ].join(' '),
     parameters: {
-      action: { type: 'string', enum: ['inspect', 'reference', 'render', 'export', 'check', 'undo', 'redo', 'reset'], required: true },
+      action: { type: 'string', enum: ['inspect', 'setSolidGroup', 'renameGroup', 'reference', 'render', 'export', 'check', 'undo', 'redo', 'reset'], required: true },
+      part: { type: 'string', description: 'For action=setSolidGroup: existing named Sculta base part to move.' },
+      group: { type: 'string', description: 'For action=setSolidGroup: target group path, or "" to move the part to the scene root. Load reference topic="assembly" for path rules.' },
+      from: { type: 'string', description: 'For action=renameGroup: existing group path to rename.' },
+      to: { type: 'string', description: 'For action=renameGroup: new, unused group path. Groups containing instance nodes cannot be renamed this way.' },
       topic: { type: 'string', description: 'For reference: workflow | wish | nurbs | subd | ddg | sculta | sculta:<topic>.' },
       format: { type: 'string', enum: ['glb', '3dm', 'png', 'step', 'stl', 'obj', '3mf', 'svg'], description: 'For export: output format.' },
       path: { type: 'string', description: 'For render/export: output path (absolute, or relative to cwd). Extension must match format. For check: optional .json manifest path.' },
@@ -631,6 +635,20 @@ export function registerTim3dTools(ctx: any, service: StudioService): void {
               ...(args.path !== undefined ? { path: args.path } : {}),
             });
             return truncate(`${result.text}${result.manifestPath ? `\nManifest: ${result.manifestPath}` : ''}`, 7000);
+          }
+          case 'setSolidGroup': {
+            if (typeof args.part !== 'string' || typeof args.group !== 'string') {
+              return 'ERROR: setSolidGroup requires part and group strings (use group="" to return to the scene root).';
+            }
+            const result = await service.setSolidGroup(sessionId, args.part, args.group, 'agent');
+            return truncate(result.text, 4000);
+          }
+          case 'renameGroup': {
+            if (typeof args.from !== 'string' || typeof args.to !== 'string') {
+              return 'ERROR: renameGroup requires from and to strings.';
+            }
+            const result = await service.renameGroup(sessionId, args.from, args.to, 'agent');
+            return truncate(result.text, 4000);
           }
           case 'render': {
             const result = await service.exportToFile(sessionId, 'png', args.path, {
