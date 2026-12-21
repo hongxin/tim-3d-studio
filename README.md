@@ -25,7 +25,7 @@ Tim 3D Studio is a native [DeepSeek Harness](https://github.com/deepseek-ai/deep
 | **8** export formats | GLB, exact Rhino `.3dm`, STEP, STL, OBJ, 3MF, SVG and PNG |
 | **1** shared document | one revision log and one undo history for you and your agent |
 | **0** export/import hops | the agent and your viewport edit the same live document |
-| **183** tests | typecheck, unit/integration suite and production build in CI (v0.3.0) |
+| **184** tests | typecheck, unit/integration suite and production build in CI (v0.3.0) |
 | **0** runtime network calls | DSH tools, the Studio and all geometry kernels run locally |
 
 **Quick links:** [Wish it](docs/WISHES.md) · [Install](#quick-start) · [Try it](#try-it) · [Why it is different](#why-it-is-different) · [Pick your geometry](#pick-your-geometry) · [NURBS](#nurbs-the-main-extension) · [Compare with Sculta](#tim-3d-studio-and-sculta) · [Agent tools and MCP](#for-agents-and-other-clients) · [Documentation](#documentation)
@@ -334,7 +334,7 @@ node bin/tim3d.mjs demo aurora --format glb --out ./aurora.glb
 node bin/tim3d.mjs demo vessel --format 3dm --out ./vessel.3dm
 node bin/tim3d.mjs inspect cli-vessel
 node bin/tim3d.mjs check cli-vessel --category vessel --out ./wishcheck.json
-node bin/tim3d.mjs eval docs/wish-eval/wishes.v1.1.json --manifests ./wishcheck-manifests
+node bin/tim3d.mjs eval docs/wish-eval/wishes.v2.json --manifests ./wishcheck-manifests
 node bin/tim3d.mjs bake cli-vessel tidal_vessel
 node bin/tim3d.mjs group cli-vessel lid --group case/cover
 node bin/tim3d.mjs rename-group cli-vessel case/cover case/lid
@@ -360,6 +360,7 @@ Run `node bin/tim3d.mjs help` for the full command list. State defaults to `~/.t
 | Run or review the fixed Wish benchmark | [Wish evaluation](docs/wish-eval/README.md) |
 | Review the 14-case hybrid baseline audit | [Wish baseline audit](docs/wish-eval/baseline-v1.md) |
 | Review the first full fresh baseline run | [Fresh Wish baseline](docs/wish-eval/baseline-v1.1-fresh.md) |
+| Review the v2 size-anchor rescore | [v2 rescore](docs/wish-eval/baseline-v2-rescore.md) |
 | Connect another MCP client | [Use the same tools over MCP](#use-the-same-tools-over-mcp) |
 | Read the installed plugin's detail page | [Plugin detail](docs/DETAIL.md) · [中文](docs/DETAIL.zh.md) |
 | See release history | [Changelog](CHANGELOG.md) |
@@ -373,7 +374,7 @@ Run `node bin/tim3d.mjs help` for the full command list. State defaults to `~/.t
 ```bash
 npm ci
 npm run typecheck
-npm test          # 183 unit/integration tests at this release
+npm test          # 184 unit/integration tests at this release
 npm run build
 npm run test:ui   # Playwright against the real StudioView + /tim3d/* protocol
 npm run studio    # build and serve the development QA harness

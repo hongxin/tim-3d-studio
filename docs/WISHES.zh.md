@@ -186,7 +186,7 @@ Tidal Vessel 是项目为花瓶类许愿准备的参考对象，也是对“普�
 
 许愿模式位于插件内置的 `tim-3d-modeling` 技能中。安装插件，打开一个带 3D 造型台的会话，把许愿语粘进去即可。[README](../README.zh-CN.md#quick-start) 里有安装说明；[插件详情](DETAIL.zh.md) 介绍了完整的工具接口。
 
-许愿可靠性切片加入了类别契约与 WishCheck：`tim3d_studio(action="reference", topic="wish")` 返回五个类别的模板与默认值；`tim3d_studio(action="check", category=..., prompt=...)` 返回文档级验收报告，并可写出 JSON manifest。这份实测报告仍是初始六次许愿的基准；验收门证明了什么、还有哪些限制，见[许愿可靠性计划](WISH_RELIABILITY.zh.md)。新的验收证据使用仓库里的固定 14 例[许愿评测](wish-eval/README.zh-CN.md)与 `tim3d eval` 工具；v1.1 数据集要求在 3/4 渲染之外再提供独立的带标签多视角复核图。
+许愿可靠性切片加入了类别契约与 WishCheck：`tim3d_studio(action="reference", topic="wish")` 返回五个类别的模板与默认值；`tim3d_studio(action="check", category=..., prompt=...)` 返回文档级验收报告，并可写出 JSON manifest。这份实测报告仍是初始六次许愿的基准；验收门证明了什么、还有哪些限制，见[许愿可靠性计划](WISH_RELIABILITY.zh.md)。新的验收证据使用仓库里的固定 14 例[许愿评测](wish-eval/README.zh-CN.md)与 `tim3d eval` 工具；v2 数据集要求在 3/4 渲染之外再提供独立的带标签多视角复核图，并把 prompt 未固定尺度的画廊尺寸锚点标为参考值。
 
 一句许愿语可以写四件事——也可以写清要排除什么：
 

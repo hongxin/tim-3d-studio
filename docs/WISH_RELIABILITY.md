@@ -4,7 +4,7 @@
 
 The Wish gallery proved that the geometry kernels can build complex, varied objects. It also showed where the product stops: specification defaults live in long, hand-written prompts; acceptance is mostly a watertight check plus a look at one render; the final hero image often needs an external render step; and assembled results are flat lists of named parts rather than structured, editable objects.
 
-The first slice addressed specification defaults, acceptance, and the SubD/NURBS bridges. The second slice adds a versioned evaluation set, an evidence harness, and a concrete finish/deliverable-evidence contract. The third slice started integrating Sculta's native assembly structure. The fourth slice adds an explicit multi-view evidence gate. The fifth slice adds whole-part transforms for NURBS and SubD. The sixth slice records the first full fresh 14-case baseline and exposes a hidden size anchor and workspace-level benchmark visibility. The seventh slice adds editable base-part group membership through the service, tools, CLI and Inspector. The eighth slice adds a four-side front/right/back/left turnaround review sheet; instance membership, group pivots, freeform repetition and benchmark clean-room isolation remain open.
+The first slice addressed specification defaults, acceptance, and the SubD/NURBS bridges. The second slice adds a versioned evaluation set, an evidence harness, and a concrete finish/deliverable-evidence contract. The third slice started integrating Sculta's native assembly structure. The fourth slice adds an explicit multi-view evidence gate. The fifth slice adds whole-part transforms for NURBS and SubD. The sixth slice records the first full fresh 14-case baseline and exposes a hidden size anchor and workspace-level benchmark visibility. The seventh slice adds editable base-part group membership through the service, tools, CLI and Inspector. The eighth slice adds a four-side front/right/back/left turnaround review sheet. The ninth slice versions the size-anchor contract and re-scores the fresh baseline without the hidden P02 gate; instance membership, group pivots, freeform repetition and clean-room isolation remain open.
 
 ## First slice shipped
 
@@ -71,7 +71,7 @@ WishCheck now records optional `caseId` and finish evidence:
 - `renderPath` and `exportPath` are recorded with existence, byte size, mtime and freshness relative to the current document. Missing or empty files fail; stale files warn. The live document is never changed.
 - The reference guide and the Wish contract describe the distinction explicitly: a hero image with Cycles fur is not evidence that the GLB contains fur.
 
-The fixed benchmark is in [`docs/wish-eval/wishes.v1.1.json`](wish-eval/wishes.v1.1.json) (v1 remains archived) with a runbook in [docs/wish-eval/README.md](wish-eval/README.md). It contains 14 cases across all five categories, with size anchors, minimum solid gates, finish/evidence requirements and manual-acceptance checklists. The manifest harness is `tim3d eval` (CLI), which validates a dataset, matches manifests by `caseId`, checks the automated gates, and reports pass / pass-with-warnings / fail / missing / invalid. It does not run an LLM and cannot replace visual review. The first full fresh 14-case run is recorded in [`docs/wish-eval/baseline-v1.1-fresh.md`](wish-eval/baseline-v1.1-fresh.md): **12 pass, 1 pass-with-warnings, 1 fail** (P02 failed a 455 mm size anchor absent from its prompt), with P01 requiring a timeout/resume and a non-read-isolated workspace. The earlier audit in [`docs/wish-eval/baseline-v1.md`](wish-eval/baseline-v1.md) remains as a hybrid 13-historical-plus-M02 report. It also exposed that multi-component warnings were too broad; grouped detail parts are now reported as informational.
+The fixed benchmark is in [`docs/wish-eval/wishes.v2.json`](wish-eval/wishes.v2.json) (v1.1 and v1 remain archived) with a runbook in [docs/wish-eval/README.md](wish-eval/README.md). It contains 14 cases across all five categories, with size anchors, minimum solid gates, finish/evidence requirements and manual-acceptance checklists. The manifest harness is `tim3d eval` (CLI), which validates a dataset, matches manifests by `caseId`, checks the automated gates, and reports pass / pass-with-warnings / fail / missing / invalid. It does not run an LLM and cannot replace visual review. The first full fresh 14-case run is recorded in [`docs/wish-eval/baseline-v1.1-fresh.md`](wish-eval/baseline-v1.1-fresh.md): **12 pass, 1 pass-with-warnings, 1 fail** under the old contract (P02 failed a 455 mm size anchor absent from its prompt), with P01 requiring a timeout/resume and a non-read-isolated workspace. Dataset v2 removes that hidden size gate; its [rescore of the same manifests](wish-eval/baseline-v2-rescore.md) is **12 pass, 2 pass-with-warnings, 0 fail, automatedPass 14** without a new model run. The earlier audit in [`docs/wish-eval/baseline-v1.md`](wish-eval/baseline-v1.md) remains as a hybrid 13-historical-plus-M02 report. It also exposed that multi-component warnings were too broad; grouped detail parts are now reported as informational.
 
 
 ## Third slice shipped: native assembly surface
@@ -122,7 +122,7 @@ The native Sculta scene now has first-class editing surfaces instead of only rea
 - Validation reports unknown parts, invalid paths, no-op moves, target collisions and self-nested renames. The tool also warns when moving the base node of a shared-mesh part leaves the instance copies in their existing groups. Renaming does not recreate group `pivot=` overrides.
 - Coverage includes service, Studio-action, GLB, MCP and CLI tests, plus a real-browser group-editing flow in the UI smoke test.
 
-Still limited to Sculta base parts: instance-node membership, group pivot editing in the Inspector, freeform grouping/instancing, and 3DM group hierarchy remain open. The benchmark's hidden size anchor and clean-room isolation also remain planned work.
+Still limited to Sculta base parts: instance-node membership, group pivot editing in the Inspector, freeform grouping/instancing, and 3DM group hierarchy remain open. Clean-room isolation remains planned work; the hidden size anchor is addressed in the ninth slice.
 
 ## Eighth slice shipped: four-side turnaround review sheets
 
@@ -135,11 +135,23 @@ The preview renderer now supports `view="turnaround"`, a 2×2 review sheet of th
 
 Remaining visual-evidence work: verify that a multi-view sheet truly contains distinct usable views, add silhouette comparison, and require a named turnaround in a future dataset version once a clean-room baseline is run.
 
+## Ninth slice shipped: version 2 size-anchor contract
+
+Dataset v2 keeps the v1.1 prompts, categories, manual acceptance items and required labeled multi-view evidence, but distinguishes required size anchors from reference-only gallery values:
+
+- `expected.maxDimensionRequired` defaults to true. `G04`, `P01`, `P02` and `V01` set it to false because their prompts do not pin a scale.
+- `tim3d eval` skips automated target checks for reference-only anchors, records `dimensionAnchor: "reference-only"` in outcomes, and lists those anchors in the text summary. Required anchors keep the existing target and tolerance checks.
+- The eval runbook now instructs evaluators to omit `expectedMaxDimension` for reference-only anchors (or treat it as reference-only), so future manifests do not turn optional gallery sizes into target failures.
+- Re-scoring the 14 v1.1 fresh-session manifests produces **14/14 present; 12 pass, 2 pass-with-warnings, 0 fail; automatedPass 14**. P02 changes from fail to pass-with-warnings; its old manifest still carries the 455 mm `dimensions.expected` warning because that check was generated under v1.1.
+- No new model sessions were run, so this corrects the hidden size gate in the benchmark contract but does not make the result clean-room. P01's timeout/resume, workspace visibility and manual acceptance remain open.
+
+See the [v2 rescore report](wish-eval/baseline-v2-rescore.md) for the method and caveats.
+
 ## Planned next slices
 
 These are intentionally outside the current slice:
 
-1. **Repair the benchmark contract and run it clean-room.** The first full fresh run is recorded, but P02 shows that a size anchor not present in the prompt is a hidden gate; P01 needed extra budget; and agents could read the repository. Version the size contract (v2), isolate the workspace, and re-run the affected cases before treating the baseline as clean. Record tool-turn/time/token effort separately as now done.
+1. **Run the benchmark clean-room.** The size contract is corrected in dataset v2 and the old fresh manifests have been re-scored, but the sessions could read the repository and P01 still needed a timeout/resume. Future runs should use a repository-free workspace and record isolation before treating the baseline as clean. Record tool-turn/time/token effort separately as now done.
 2. **Freeform assembly and instance semantics.** Whole-part NURBS/SubD transforms now exist and base-part group membership is editable through the service, tools, CLI and Inspector. Remaining work is freeform repetition/instancing, instance-node and group-pivot editing, 3DM hierarchy, and deciding whether `minVisibleSolids` should count instance copies as separate solids. The native Sculta group/instance/pattern surface already exists.
 3. **Visual evidence depth.** The v1.1 gate adds a labeled F/R/T/ISO review sheet, and the preview renderer now provides a true back/left F/R/B/L turnaround. Remaining work is content-level validation that the sheet actually contains multiple views, requiring a named turnaround in a future dataset version, and optional silhouette comparison.
 4. **Kernel limits that remain real.** NURBS surfaces are still untrimmed tensor-product patches. Sculta boolean approximation can still occur and is surfaced as a warning, not repaired. The Viewport still has the z-fighting limit for coincident decal shells. These are known boundaries, not regressions.

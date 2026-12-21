@@ -630,7 +630,7 @@ Examples:
   tim3d group cli-vessel rim --group "bike/wheels"
   tim3d rename-group cli-vessel "bike/wheels" "bike/rims"
   tim3d check cli-vessel --category vessel --expected-unit mm --render ./hero.png --multiview ./quad.png --out ./wishcheck.json
-  tim3d eval docs/wish-eval/wishes.v1.1.json --manifests ./wishcheck-manifests
+  tim3d eval docs/wish-eval/wishes.v2.json --manifests ./wishcheck-manifests
   tim3d export cli-vessel --format step --out ./vessel.step
   tim3d sessions
 

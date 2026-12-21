@@ -18,6 +18,7 @@ import {
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const datasetPath = path.join(root, 'docs', 'wish-eval', 'wishes.v1.json');
 const datasetV11Path = path.join(root, 'docs', 'wish-eval', 'wishes.v1.1.json');
+const datasetV2Path = path.join(root, 'docs', 'wish-eval', 'wishes.v2.json');
 
 test('The tracked Wish evaluation dataset is valid and covers every category', () => {
   const dataset = parseWishEvalDataset(JSON.parse(fs.readFileSync(datasetPath, 'utf8')));
@@ -41,6 +42,19 @@ test('Wish eval v1.1 adds the multi-view requirement without changing prompts', 
   assert.deepEqual(v11.wishes, v1.wishes);
 });
 
+test('Wish eval v2 marks unpinned gallery size anchors reference-only without changing prompts', () => {
+  const v11 = parseWishEvalDataset(JSON.parse(fs.readFileSync(datasetV11Path, 'utf8')));
+  const v2 = parseWishEvalDataset(JSON.parse(fs.readFileSync(datasetV2Path, 'utf8')));
+  assert.equal(v2.version, '2');
+  assert.equal(v2.requirements.requireMultiviewEvidence, true);
+  assert.deepEqual(v2.wishes.map((wish) => wish.prompt), v11.wishes.map((wish) => wish.prompt));
+  const referenceOnly = new Set(['G04-mochi-dino', 'P01-teddy-bear', 'P02-cream-bunny', 'V01-tidal-vessel']);
+  for (const wish of v2.wishes) {
+    assert.equal(wish.expected.maxDimensionRequired, !referenceOnly.has(wish.id), wish.id);
+  }
+  assert.equal(v2.wishes.filter((wish) => wish.expected.maxDimensionRequired === false).length, 4);
+});
+
 test('Wish eval dataset validation rejects malformed and duplicate cases', () => {
   const raw = JSON.parse(fs.readFileSync(datasetPath, 'utf8')) as Record<string, any>;
   assert.throws(() => parseWishEvalDataset({ ...raw, schema: 'wrong' }), /schema/);
@@ -53,6 +67,13 @@ test('Wish eval dataset validation rejects malformed and duplicate cases', () =>
   const badTarget = structuredClone(raw);
   badTarget.wishes[0].expected.maxDimension = -1;
   assert.throws(() => parseWishEvalDataset(badTarget), /maxDimension/);
+  const badAnchorFlag = structuredClone(raw);
+  badAnchorFlag.wishes[0].expected.maxDimensionRequired = 'yes';
+  assert.throws(() => parseWishEvalDataset(badAnchorFlag), /maxDimensionRequired/);
+  const missingAnchorValue = structuredClone(raw);
+  missingAnchorValue.wishes[0].expected.maxDimensionRequired = false;
+  delete missingAnchorValue.wishes[0].expected.maxDimension;
+  assert.throws(() => parseWishEvalDataset(missingAnchorValue), /requires maxDimension/);
 });
 
 test('Wish eval aggregates a complete manifest set and reports missing cases', async () => {
@@ -120,6 +141,29 @@ test('Wish eval aggregates a complete manifest set and reports missing cases', a
     assert.equal(summary.outcomes.find((item) => item.id === 'EV-2')?.status, 'missing');
     assert.match(formatWishEvalSummary(summary), /automated pass 1\/2/);
     assert.match(formatWishEvalSummary(summary), /Automated gate only/);
+
+    const referenceOnly = summarizeWishEval(
+      {
+        ...dataset,
+        wishes: [{
+          ...dataset.wishes[0]!,
+          expected: {
+            unit: 'mm',
+            maxDimension: 30,
+            tolerancePercent: 10,
+            maxDimensionRequired: false,
+            minVisibleSolids: 1,
+            solidOnlyReady: true,
+          },
+        }],
+      },
+      manifests,
+    );
+    assert.equal(referenceOnly.fail, 0);
+    assert.equal(referenceOnly.automatedPass, 1);
+    assert.equal(referenceOnly.outcomes[0]?.dimensionAnchor, 'reference-only');
+    assert.equal(referenceOnly.outcomes[0]?.status, 'pass');
+    assert.match(formatWishEvalSummary(referenceOnly), /Reference-only size anchors.*EV-1/);
 
     const wrongPrompt = summarizeWishEval({ ...dataset, wishes: [{ ...dataset.wishes[0]!, prompt: 'A different prompt.' }] }, manifests);
     assert.equal(wrongPrompt.fail, 1);

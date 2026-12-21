@@ -27,6 +27,9 @@ Wish reliability.
 - Add a dependency-light 8-bit PNG decoder/encoder/compositor for review sheets (`fflate` direct runtime dependency) and include the `-turnaround` download filename suffix.
 - Accept the turnaround alongside the F/R/T/ISO quad in category defaults, Wish guides and the evaluation runbook; keep WishCheck's evidence checks file-level and document the content-validation gap.
 - Add PNG, service, CLI and browser export-menu coverage for the turnaround.
+- Publish Wish dataset v2: add per-case `expected.maxDimensionRequired` and mark the four unpinned gallery anchors (`G04`, `P01`, `P02`, `V01`) reference-only instead of required.
+- Extend `tim3d eval` to skip enforcement for reference-only anchors, record `dimensionAnchor` in outcomes, and list those anchors in the summary. Re-score the existing 14 fresh-session manifests under v2 to 14/14 automated pass, with P02 changing from fail to pass-with-warnings.
+- Record the v2 rescore and its limits (no new model run, still not clean-room) in English and Chinese reports.
 
 ## [0.3.0] - 2026-12-19
 

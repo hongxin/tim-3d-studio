@@ -29,6 +29,12 @@ export interface WishEvalExpectations {
   unit: Unit;
   maxDimension?: number;
   tolerancePercent?: number;
+  /**
+   * Defaults to true when maxDimension is present. A reference-only anchor is
+   * recorded for manual review but is not enforced by the automated eval gate
+   * because the prompt does not pin a scale.
+   */
+  maxDimensionRequired?: boolean;
   minVisibleSolids?: number;
   solidOnlyReady?: boolean;
 }
@@ -68,6 +74,8 @@ export interface WishEvalCaseOutcome {
   manifestPath?: string;
   revision?: number;
   verdict?: string;
+  /** Automated treatment of the size anchor, when the case has one. */
+  dimensionAnchor?: 'required' | 'reference-only';
   reasons: string[];
   warnings: string[];
   /** Manual visual review is required even for an automated pass. */
@@ -165,6 +173,16 @@ function parseExpected(value: unknown, id: string): WishEvalExpectations {
       throw new Error(`${id}.expected.tolerancePercent must be finite from 0 through 100`);
     }
   }
+  let maxDimensionRequired: boolean | undefined;
+  if (value.maxDimensionRequired !== undefined) {
+    if (typeof value.maxDimensionRequired !== 'boolean') {
+      throw new Error(`${id}.expected.maxDimensionRequired must be true or false`);
+    }
+    maxDimensionRequired = value.maxDimensionRequired;
+  }
+  if (maxDimensionRequired === false && maxDimension === undefined) {
+    throw new Error(`${id}.expected.maxDimensionRequired=false requires maxDimension`);
+  }
   let minVisibleSolids: number | undefined;
   if (value.minVisibleSolids !== undefined) {
     minVisibleSolids = Number(value.minVisibleSolids);
@@ -179,6 +197,7 @@ function parseExpected(value: unknown, id: string): WishEvalExpectations {
     unit,
     ...(maxDimension !== undefined ? { maxDimension } : {}),
     ...(tolerancePercent !== undefined ? { tolerancePercent } : {}),
+    ...(maxDimensionRequired !== undefined ? { maxDimensionRequired } : {}),
     ...(minVisibleSolids !== undefined ? { minVisibleSolids } : {}),
     ...(solidOnlyReady !== undefined ? { solidOnlyReady } : {}),
   };
@@ -274,6 +293,11 @@ function caseWarnings(report: WishCheckReport): string[] {
     .map((check) => `${check.id}: ${check.detail}`);
 }
 
+function dimensionAnchorFor(expected: WishEvalExpectations): 'required' | 'reference-only' | undefined {
+  if (expected.maxDimension === undefined) return undefined;
+  return expected.maxDimensionRequired === false ? 'reference-only' : 'required';
+}
+
 function evaluateManifest(caseSpec: WishEvalCase, manifest: WishEvalManifest, requirements: WishEvalRequirements): WishEvalCaseOutcome {
   const report = manifest.report;
   const reasons: string[] = [];
@@ -301,7 +325,8 @@ function evaluateManifest(caseSpec: WishEvalCase, manifest: WishEvalManifest, re
   if (report.expectedUnit !== caseSpec.expected.unit) {
     reasons.push(`expected unit was not verified as ${caseSpec.expected.unit} (report expectedUnit=${JSON.stringify(report.expectedUnit)})`);
   }
-  if (caseSpec.expected.maxDimension !== undefined) {
+  const dimensionAnchor = dimensionAnchorFor(caseSpec.expected);
+  if (caseSpec.expected.maxDimension !== undefined && dimensionAnchor !== 'reference-only') {
     if (report.expectedMaxDimension !== caseSpec.expected.maxDimension) reasons.push('dimension target does not match the versioned dataset');
     const tolerance = caseSpec.expected.tolerancePercent ?? 10;
     if ((report.tolerancePercent ?? 10) !== tolerance) reasons.push('dimension tolerance does not match the versioned dataset');
@@ -323,6 +348,7 @@ function evaluateManifest(caseSpec: WishEvalCase, manifest: WishEvalManifest, re
     ...(manifest.path !== undefined ? { manifestPath: manifest.path } : {}),
     revision: report.revision,
     verdict: report.summary.verdict,
+    ...(dimensionAnchor !== undefined ? { dimensionAnchor } : {}),
     reasons,
     warnings,
     manualReviewRequired: true,
@@ -349,6 +375,8 @@ export function summarizeWishEval(
     byCase.set(id, list);
   }
   const outcomes: WishEvalCaseOutcome[] = dataset.wishes.map((spec) => {
+    const dimensionAnchor = dimensionAnchorFor(spec.expected);
+    const anchorField = dimensionAnchor !== undefined ? { dimensionAnchor } : {};
     const found = byCase.get(spec.id) ?? [];
     if (found.length === 0) {
       return {
@@ -356,6 +384,7 @@ export function summarizeWishEval(
         title: spec.title,
         category: spec.category,
         status: 'missing',
+        ...anchorField,
         reasons: ['no WishCheck manifest found for this case'],
         warnings: [],
         manualReviewRequired: true,
@@ -367,6 +396,7 @@ export function summarizeWishEval(
         title: spec.title,
         category: spec.category,
         status: 'invalid',
+        ...anchorField,
         reasons: [`multiple manifests (${found.length}) found for this case`],
         warnings: [],
         manualReviewRequired: true,
@@ -411,8 +441,16 @@ export function formatWishEvalSummary(summary: WishEvalSummary): string {
     `Wish eval — ${summary.total} case(s), dataset v${summary.datasetVersion} — automated pass ${summary.automatedPass}/${summary.total}`,
     `pass ${summary.pass}; pass-with-warnings ${summary.passWithWarnings}; fail ${summary.fail}; missing ${summary.missing}; invalid ${summary.invalid}; unmatched manifests ${summary.unmatchedManifests}.`,
   ];
+  const referenceOnly = summary.outcomes
+    .filter((outcome) => outcome.dimensionAnchor === 'reference-only')
+    .map((outcome) => outcome.id);
+  if (referenceOnly.length > 0) {
+    lines.push(`Reference-only size anchors (not enforced automatically): ${referenceOnly.join(', ')}.`);
+  }
   for (const outcome of summary.outcomes) {
-    lines.push(`- ${outcome.status.toUpperCase()} ${outcome.id}${outcome.manifestPath ? ` (${outcome.manifestPath})` : ''}${outcome.verdict ? ` — ${outcome.verdict}` : ''}`);
+    lines.push(
+      `- ${outcome.status.toUpperCase()} ${outcome.id}${outcome.dimensionAnchor === 'reference-only' ? ' [size anchor reference-only]' : ''}${outcome.manifestPath ? ` (${outcome.manifestPath})` : ''}${outcome.verdict ? ` — ${outcome.verdict}` : ''}`,
+    );
     for (const reason of outcome.reasons) lines.push(`    reason: ${reason}`);
     for (const warning of outcome.warnings.slice(0, 4)) lines.push(`    warning: ${warning}`);
     if (outcome.warnings.length > 4) lines.push(`    … ${outcome.warnings.length - 4} more warning(s)`);
