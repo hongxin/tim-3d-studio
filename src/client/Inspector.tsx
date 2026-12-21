@@ -175,6 +175,15 @@ function ObjectsPanel({
   const selectedSolid = snapshot.solids.find((s) => solidPartId(s) === selectedPartId);
   const selectedSubd = snapshot.subdivisions.find((s) => subdivisionPartId(s) === selectedPartId);
   const hasAny = snapshot.surfaces.length > 0 || snapshot.subdivisions.length > 0 || snapshot.solids.length > 0;
+  const assembly = snapshot.assembly;
+  const baseSolidNames = new Set(snapshot.solids.map((solid) => solid.name));
+  const assemblyInstanceCount = assembly
+    ? assembly.sharedMeshes.reduce(
+        (sum, share) => sum + Math.max(0, share.nodes.length - share.nodes.filter((name) => baseSolidNames.has(name)).length),
+        0,
+      )
+    : 0;
+  const hasAssembly = assembly !== null && (assembly.groups.length > 0 || assembly.sharedMeshes.length > 0);
   if (!hasAny) {
     return (
       <div className="tim3d-panel-empty">
@@ -185,6 +194,35 @@ function ObjectsPanel({
   }
   return (
     <div className="tim3d-objects">
+      {hasAssembly && assembly ? (
+        <section className="tim3d-insp-section">
+          <header className="tim3d-section-head">
+            <span className="tim3d-section-kicker"><Icon name="cage" size={13} /> {t('objects.assembly')}</span>
+            <span className="tim3d-count">{assembly.groups.length}</span>
+          </header>
+          <p className="tim3d-hint-line">
+            {t('objects.assemblyMeta', {
+              groups: assembly.groups.length,
+              nodes: assembly.meshNodeCount,
+              instances: assemblyInstanceCount,
+            })}
+          </p>
+          {assembly.groups.length > 0 ? (
+            <div className="tim3d-object-list" role="list">
+              {assembly.groups.map((group) => (
+                <div key={group.path} className="tim3d-object-row" role="listitem">
+                  <span className="tim3d-object-main">
+                    <span className="tim3d-object-name">{group.path}</span>
+                    <span className="tim3d-object-meta">
+                      {t('objects.assemblyGroupMeta', { count: group.meshNodeCount })}
+                    </span>
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : null}
+        </section>
+      ) : null}
       {snapshot.surfaces.length > 0 ? (
         <section className="tim3d-insp-section">
           <header className="tim3d-section-head">

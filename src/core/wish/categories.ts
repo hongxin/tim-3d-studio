@@ -211,6 +211,18 @@ ${categories}
 - Vessel: silhouette-first; NURBS + Sculta are both first-class.
 - General: use only the defaults that fit the object.
 
+## Assembly and repetition
+
+For a multi-part product, do not hand-write thousands of coordinates. Use
+Sculta's native scene structure: \`group("roof/panels")\` for nested assembly
+roots, \`inst(part, at=[...], name="tile", group="...")\` for shared-mesh
+copies, \`array\` / \`pattern_linear\` / \`pattern_radial\` for repeated geometry,
+and deterministic \`rand(i, seed)\` scatter. Load
+\`tim3d_studio(action="reference", topic="assembly")\` for recipes and current
+limits. \`tim3d_studio(action="inspect")\` reports the resulting groups and
+shared meshes; the Studio objects panel shows the same structure. WishCheck
+reports base-solid counts separately from assembly mesh/instance counts.
+
 ## Finish contract
 
 Tim 3D Studio treats the live document and its GLB as the canonical 3D deliverable. The default 2048 px 3/4 PNG is a Studio render.

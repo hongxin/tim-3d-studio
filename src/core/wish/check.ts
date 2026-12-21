@@ -96,6 +96,13 @@ export interface WishCheckReport {
   scene: {
     visible: { solids: number; surfaces: number; subdivisions: number; total: number };
     hidden: { surfaces: number; subdivisions: number };
+    assembly: {
+      groups: Array<{ path: string; meshNodeCount: number }>;
+      meshNodeCount: number;
+      baseSolidNodeCount: number;
+      instanceNodeCount: number;
+      sharedMeshes: Array<{ meshIndex: number; nodes: string[] }>;
+    } | null;
     solidTriangles: number;
     surfaceOpenNames: string[];
     subdivisionOpenNames: string[];
@@ -160,6 +167,7 @@ function visibleBounds(doc: SceneDocument, snapshot: StudioSnapshot): WishCheckB
     }
   };
   for (const solid of snapshot.solids) include(solid.bboxMin, solid.bboxMax);
+  if (snapshot.assembly?.bounds) include(snapshot.assembly.bounds.min, snapshot.assembly.bounds.max);
   for (const surface of snapshot.surfaces) {
     if (!surface.visible) continue;
     include(surface.quality.bboxMin, surface.quality.bboxMax);
@@ -224,8 +232,11 @@ export function formatWishCheckReport(report: WishCheckReport): string {
     `WishCheck [${report.category}] — "${report.title}" — rev ${report.revision} — ${verdict}`,
     `Unit ${report.unit}; solids ${report.scene.visible.solids} (${report.scene.solidTriangles} tris), visible NURBS ${report.scene.visible.surfaces}, visible SubD ${report.scene.visible.subdivisions}; hidden NURBS ${report.scene.hidden.surfaces}, hidden SubD ${report.scene.hidden.subdivisions}.`,
     report.scene.bounds
-      ? `Bounds (source geometry): ${report.scene.bounds.size.map((value) => rounded(value)).join(' × ')} ${report.unit}; longest edge ${report.scene.bounds.longestEdge} ${report.unit}.`
+      ? `Bounds (visible geometry): ${report.scene.bounds.size.map((value) => rounded(value)).join(' × ')} ${report.unit}; longest edge ${report.scene.bounds.longestEdge} ${report.unit}.`
       : 'Bounds: no visible geometry.',
+    ...(report.scene.assembly && (report.scene.assembly.groups.length > 0 || report.scene.assembly.instanceNodeCount > 0)
+      ? [`Assembly: ${report.scene.assembly.groups.length} group(s), ${report.scene.assembly.meshNodeCount} mesh node(s), ${report.scene.assembly.instanceNodeCount} instance node(s), ${report.scene.assembly.sharedMeshes.length} shared mesh group(s).`]
+      : []),
     `Solid-only formats ready: ${report.deliverables.solidOnlyReady ? 'yes' : 'no'}; expected: ${report.deliverables.expected.join('; ')}.`,
     `Finish: ${report.finish.stage}${report.finish.note ? ` — ${report.finish.note}` : ''}; render: ${describeEvidence(report.finish.render)}; export: ${describeEvidence(report.finish.export)}${report.caseId ? `; case: ${report.caseId}` : ''}.`,
     `Checks (${counts.pass} pass, ${counts.warn} warn, ${counts.fail} fail, ${counts.info} info):`,
@@ -274,6 +285,16 @@ export function buildWishCheck(input: WishCheckInput): WishCheckReport {
     displayTriangles: part.display.triangleCount,
     boundaryLoops: part.cage.boundaryLoops,
   }));
+  const baseSolidNames = new Set(snapshot.solids.map((solid) => solid.name));
+  const assembly = snapshot.assembly
+    ? {
+        groups: snapshot.assembly.groups.map((group) => ({ path: group.path, meshNodeCount: group.meshNodeCount })),
+        meshNodeCount: snapshot.assembly.meshNodeCount,
+        baseSolidNodeCount: snapshot.solids.filter((solid) => snapshot.assembly!.meshNodes.some((node) => node.name === solid.name)).length,
+        instanceNodeCount: snapshot.assembly.sharedMeshes.reduce((sum, share) => sum + Math.max(0, share.nodes.length - share.nodes.filter((name) => baseSolidNames.has(name)).length), 0),
+        sharedMeshes: snapshot.assembly.sharedMeshes.map((share) => ({ meshIndex: share.meshIndex, nodes: [...share.nodes] })),
+      }
+    : null;
   const visibleSurfaces = surfaces.filter((part) => part.visible);
   const visibleSubdivisions = subdivisions.filter((part) => part.visible);
   const visibleTotal = solids.length + visibleSurfaces.length + visibleSubdivisions.length;
@@ -336,6 +357,9 @@ export function buildWishCheck(input: WishCheckInput): WishCheckReport {
     add('sculta.boolean-approximate', 'Exact Boolean replay', booleanApproximate ? 'warn' : 'pass', booleanApproximate ? 'The Sculta layer accepted an approximate Boolean; visual and watertight checks may pass, but exact CSG is not guaranteed.' : 'No approximate Boolean was accepted in the current replay.');
   }
   if (snapshot.warnings.length > 0) add('scene.snapshot-warnings', 'Snapshot warnings', 'warn', snapshot.warnings.slice(0, 5).join(' | '));
+  if (assembly && (assembly.groups.length > 0 || assembly.instanceNodeCount > 0)) {
+    add('scene.assembly', 'Assembly structure', 'info', `${assembly.groups.length} group(s), ${assembly.meshNodeCount} visible mesh node(s), ${assembly.instanceNodeCount} instance node(s); ${assembly.sharedMeshes.length} shared mesh group(s). Grouping and instancing remain editable in Sculta code.`);
+  }
   if (input.expectedUnit !== undefined) {
     add('unit.expected', 'Document unit', doc.unit === input.expectedUnit ? 'pass' : 'fail', doc.unit === input.expectedUnit ? `Document unit is ${doc.unit}.` : `Expected ${input.expectedUnit}, document is ${doc.unit}.`);
   }
@@ -424,6 +448,7 @@ export function buildWishCheck(input: WishCheckInput): WishCheckReport {
         surfaces: surfaces.length - visibleSurfaces.length,
         subdivisions: subdivisions.length - visibleSubdivisions.length,
       },
+      assembly,
       solidTriangles,
       surfaceOpenNames,
       subdivisionOpenNames,

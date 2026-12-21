@@ -126,6 +126,34 @@ export interface IsoLinesView {
   positions: string;
 }
 
+export interface AssemblyGroupView {
+  /** Slash-joined ancestor path, e.g. "roof/panels". */
+  path: string;
+  /** Number of descendant mesh nodes. */
+  meshNodeCount: number;
+}
+
+export interface AssemblyMeshNodeView {
+  name: string;
+  meshIndex: number;
+  groupPath?: string;
+}
+
+export interface AssemblyMeshShareView {
+  meshIndex: number;
+  nodes: string[];
+}
+
+/** Native Sculta assembly structure retained beside the flattened display list. */
+export interface AssemblyView {
+  groups: AssemblyGroupView[];
+  meshNodes: AssemblyMeshNodeView[];
+  sharedMeshes: AssemblyMeshShareView[];
+  meshNodeCount: number;
+  /** Bounds of all visible Sculta mesh nodes (including instances), in document units. */
+  bounds: { min: Vec3; max: Vec3; size: Vec3 } | null;
+}
+
 export interface StudioSnapshot {
   sessionId: string;
   documentId: string;
@@ -138,6 +166,7 @@ export interface StudioSnapshot {
   subdivisions: SubdivisionView[];
   solids: SolidPartView[];
   meshes: MeshView[];
+  assembly: AssemblyView | null;
   isoLines: Record<string, IsoLinesView>;
   history: HistoryEntry[];
   warnings: string[];

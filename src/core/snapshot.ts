@@ -7,6 +7,7 @@
 import { hexToLinear } from './color.js';
 import { redactLocalPaths } from './errors.js';
 import {
+  displayToModel,
   modelToDisplay,
   normalize,
   type Vec3,
@@ -26,6 +27,7 @@ import {
   type ParsedGlb,
 } from './geometry/glb.js';
 import type {
+  AssemblyView,
   MeshView,
   RenderMaterial,
   SolidPartView,
@@ -217,10 +219,25 @@ function solidPartsFromObservation(observation: ScultaObservation | null): Solid
   }));
 }
 
-function solidMeshes(parsed: ParsedGlb): { meshes: MeshView[]; warnings: string[] } {
+function solidMeshes(parsed: ParsedGlb): {
+  meshes: MeshView[];
+  warnings: string[];
+  bounds: { min: Vec3; max: Vec3 } | null;
+} {
   const meshes: MeshView[] = [];
+  const min: Vec3 = [Infinity, Infinity, Infinity];
+  const max: Vec3 = [-Infinity, -Infinity, -Infinity];
+  let hasBounds = false;
   for (const part of parsed.parts) {
     part.primitives.forEach((prim, index) => {
+      for (let i = 0; i + 2 < prim.positions.length; i += 3) {
+        const p = [prim.positions[i]!, prim.positions[i + 1]!, prim.positions[i + 2]!] as const;
+        for (let k = 0; k < 3; k++) {
+          min[k] = Math.min(min[k]!, p[k]!);
+          max[k] = Math.max(max[k]!, p[k]!);
+        }
+        hasBounds = true;
+      }
       meshes.push({
         id: `sculta:${part.name}:${index}`,
         source: 'sculta',
@@ -235,7 +252,28 @@ function solidMeshes(parsed: ParsedGlb): { meshes: MeshView[]; warnings: string[
       });
     });
   }
-  return { meshes, warnings: parsed.warnings };
+  return { meshes, warnings: parsed.warnings, bounds: hasBounds ? { min, max } : null };
+}
+
+function displayBoundsToModel(
+  bounds: { min: Vec3; max: Vec3 } | null,
+  unitScale: number,
+): { min: Vec3; max: Vec3; size: Vec3 } | null {
+  if (!bounds) return null;
+  const min: Vec3 = [Infinity, Infinity, Infinity];
+  const max: Vec3 = [-Infinity, -Infinity, -Infinity];
+  for (const x of [bounds.min[0], bounds.max[0]]) {
+    for (const y of [bounds.min[1], bounds.max[1]]) {
+      for (const z of [bounds.min[2], bounds.max[2]]) {
+        const p = displayToModel([x!, y!, z!], unitScale);
+        for (let k = 0; k < 3; k++) {
+          min[k] = Math.min(min[k]!, p[k]!);
+          max[k] = Math.max(max[k]!, p[k]!);
+        }
+      }
+    }
+  }
+  return { min, max, size: [max[0] - min[0], max[1] - min[1], max[2] - min[2]] };
 }
 
 export interface BuildSnapshotOptions {
@@ -375,6 +413,7 @@ export function buildSnapshot(options: BuildSnapshotOptions): StudioSnapshot {
   }
 
   let solids: SolidPartView[] = [];
+  let assembly: AssemblyView | null = null;
   if (runtime) {
     let observation: ScultaObservation | null = null;
     try {
@@ -390,6 +429,15 @@ export function buildSnapshot(options: BuildSnapshotOptions): StudioSnapshot {
         const result = solidMeshes(parsed);
         meshes.push(...result.meshes);
         warnings.push(...result.warnings);
+        if (parsed.sceneStructure) {
+          assembly = {
+            groups: parsed.sceneStructure.groups,
+            meshNodes: parsed.sceneStructure.meshNodes,
+            sharedMeshes: parsed.sceneStructure.sharedMeshes,
+            meshNodeCount: parsed.sceneStructure.meshNodes.length,
+            bounds: displayBoundsToModel(result.bounds, unitScale),
+          };
+        }
       } catch (error) {
         warnings.push(`Sculta mesh extraction failed: ${error instanceof Error ? error.message : String(error)}`);
       }
@@ -410,6 +458,7 @@ export function buildSnapshot(options: BuildSnapshotOptions): StudioSnapshot {
     subdivisions,
     solids,
     meshes,
+    assembly,
     isoLines,
     history: doc.history.slice(-60),
     warnings: warnings.map(redactLocalPaths),
@@ -441,4 +490,3 @@ export function decodeMeshView(view: MeshView | MeshViewContract): {
   const curvatureH = view.curvatureH ? new Float32Array(dec(view.curvatureH).buffer) : undefined;
   return { positions, normals, indices, curvatureK, curvatureH };
 }
-

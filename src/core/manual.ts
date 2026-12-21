@@ -92,6 +92,11 @@ Rules of thumb
   bridge operation bakes a NURBS sheet to a watertight Sculta solid.
 - Use tim3d_studio(action="reference", topic="sculta") for the official
   Sculta-Pipe reference, and topic="sculta:deform" etc. for advanced topics.
+- For repeated parts and multi-part assemblies, use Sculta's native scene
+  structure: group(), inst() shared-mesh copies, array/pattern_linear/radial,
+  move/rot/scale and deterministic rand scatter. Load
+  tim3d_studio(action="reference", topic="assembly") before writing hundreds
+  of coordinates; inspect reports the resulting groups and shared meshes.
 - For detail of the latest freeform, call tim3d_nurbs(action="inspect").
 - For quantitative derived-mesh checks (topology, quality, discrete curvature,
   Laplacian residuals and Sculta contact lint), use tim3d_ddg(action="inspect")
@@ -416,3 +421,54 @@ tim3d_ddg: read-only topology, curvature, Laplacian and contact diagnostics on d
 tim3d_subd: create/edit/inspect/delete semantic Catmull-Clark/Loop subdivision cages.`;
 
 export const WISH_GUIDE = wishGuideText();
+
+/** Native Sculta scene structure for repeated and grouped parts. */
+export const ASSEMBLY_GUIDE = `# Tim 3D assembly guide
+
+Complex products should be assemblies, not coordinate dumps. Tim 3D keeps Sculta's
+native scene structure: group roots, mesh-sharing instances, arrays and transforms.
+Edit that structure in the Sculta block; Studio and WishCheck surface it read-only.
+
+## Repeat before writing coordinates
+
+- \`part | array(n, step=(dx, dy, dz))\` or \`pattern_linear\` repeats geometry inside one
+  Sculta part. Use it for studs, fins, ribs, balusters and window mullions.
+- \`part | pattern_radial(n, r=, axis=z)\` (or \`radial\`) repeats around an axis.
+- \`inst(part, at=[(x,y,z), ...], name="tile", group="roof/panels")\` creates
+  mesh-sharing copies. The source part remains a part; delete it intentionally if
+  the copies are the whole assembly.
+- Scatter with deterministic \`rand(i, seed)\` and a list comprehension:
+  \`pebbles = sphere(3, at=[(70*rand(i,1), 40*rand(i,2), 0) for i in range(24)])\`.
+- Placement: \`move(x,y,z)\`, \`rot(rx,ry,rz)\`, \`scale(sx,sy,sz)\`, \`on(base)\`,
+  \`align(axis, min|center|max, value)\`.
+
+Example roof:
+\`\`\`sculta
+tile = box(20, 14, 3, z0=0) | bevel(top, 0.6) | mat("tile", color=(0.56, 0.24, 0.16))
+inst(tile, at=[(0,0,0), (22,0,0), (44,0,0), (0,16,0), (22,16,0), (44,16,0)], name="tile", group="hall/roof")
+\`\`\`
+
+## Groups and roots
+
+- \`part | group("desk/monitor")\` nests the part under a GLB parent path.
+- \`group("desk/monitor", ["stand", "screen"], pivot="base")\` assigns existing parts.
+- Use a clear tree such as \`car/body\`, \`car/wheels\`, \`roof/panels\`; keep member
+  names unique. The source part and a group can intentionally share a name.
+- \`tim3d_studio action="inspect"\` reports groups and shared meshes; the Studio
+  Objects tab has an Assembly section.
+- For group origins/pivots and export details, load
+  \`tim3d_studio action="reference" topic="sculta:scene"\`.
+
+## Delivery and current limits
+
+- WishCheck reports assembly groups, mesh nodes, instance nodes and shared meshes
+  separately from the named base-solid count. Its overall bounds use all visible
+  scene mesh nodes, including instances.
+- GLB export keeps Sculta's native group and shared-mesh hierarchy when only
+  solids are visible. Visible NURBS/SubD sources force the flattened unified GLB
+  for now; that export carries a warning.
+- NURBS and SubD controls are still outside the Sculta scene tree. Transform or
+  repeat them separately.
+- The Inspector shows group structure read-only. Group and instance editing is
+  done in Sculta code or with \`tim3d_solid\`; there is no visual group editor yet.
+`;

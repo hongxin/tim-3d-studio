@@ -213,7 +213,7 @@ export function registerTim3dTools(ctx: any, service: StudioService): void {
   ctx.tools.register(defineTool({
     name: 'tim3d_solid',
     description: [
-      'Run a transactional Sculta-Pipe program in the live 3D Studio document. Use this for watertight polyhedral/CSG solids: mechanical parts, gears, enclosures, booleans, shells, threads, and print/STEP solids. Every call adds one persistent block and is one undo step; named parts and scalar variables persist for later calls.',
+      'Run a transactional Sculta-Pipe program in the live 3D Studio document. Use this for watertight polyhedral/CSG solids: mechanical parts, gears, enclosures, booleans, shells, threads, and print/STEP solids. Sculta also supports group(), inst() shared-mesh copies, array/pattern_linear/pattern_radial repetition, move/rot/scale placement and deterministic scatter; load tim3d_studio reference topic="assembly" for the current wiring. Every call adds one persistent block and is one undo step; named parts and scalar variables persist for later calls.',
       'Coordinates are in the document unit (usually mm) and Z-up. Do not add units(...) unless it matches the document. Use semantic selectors (vertical, top, top_rim, bottom_rim) instead of indices. Verify WT=ok NM=0 in the returned facts.',
       'Before the first solid, you may call tim3d_studio(action="reference", topic="sculta") for the concise official language reference. Use tim3d_nurbs for smooth freeform surfaces, and bake those into Sculta solids when they need booleans or printing.',
     ].join(' '),
@@ -534,7 +534,7 @@ export function registerTim3dTools(ctx: any, service: StudioService): void {
     name: 'tim3d_studio',
     description: [
       'Inspect, reference, render, export, check, or time-travel the live Tim 3D Studio document.',
-      'Actions: inspect = semantic scene + geometry facts + warnings; reference = load tool syntax on demand (topics workflow, wish, nurbs, subd, ddg, sculta, sculta:deform, sculta:curves, ...); check = WishCheck acceptance report (watertight/manifold solids, winding, connected components, visible open NURBS/SubD, units, optional size target, approximate Boolean, solid-only readiness, declared finish stage and optional deliverable-file evidence), optionally write a JSON manifest; render = write a studio PNG (optionally limitPreview for SubD; closed tagged cages use crease/corner rules, open tagged fall back); export = write GLB, 3DM, STEP, STL, OBJ, 3MF, SVG, or PNG; undo/redo; reset (clears geometry, itself undoable).',
+      'Actions: inspect = semantic scene + geometry facts + assembly groups/instances + warnings; reference = load tool syntax on demand (topics workflow, wish, nurbs, subd, ddg, assembly, sculta, sculta:deform, sculta:curves, ...); check = WishCheck acceptance report (watertight/manifold solids, winding, component groups, visible open NURBS/SubD, units, optional size target, approximate Boolean, solid-only readiness, scene assembly facts, declared finish stage and optional deliverable-file evidence), optionally write a JSON manifest; render = write a studio PNG (optionally limitPreview for SubD; closed tagged cages use crease/corner rules, open tagged fall back); export = write GLB, 3DM, STEP, STL, OBJ, 3MF, SVG, or PNG; undo/redo; reset (clears geometry, itself undoable).' ,
       'GLB includes all visible NURBS and solids; 3DM contains exact NURBS surfaces plus solid meshes via OpenNURBS; STEP/STL/OBJ/3MF/SVG carry Sculta solids only and require NURBS surfaces to be hidden or baked. Relative paths resolve to the current working directory; omitted paths go to the configured exports folder.',
     ].join(' '),
     parameters: {
@@ -589,6 +589,14 @@ export function registerTim3dTools(ctx: any, service: StudioService): void {
               }
             }
             if (snapshot.warnings.length) lines.push(`Warnings: ${snapshot.warnings.slice(0, 5).join(' | ')}`);
+            if (snapshot.assembly && (snapshot.assembly.groups.length > 0 || snapshot.assembly.sharedMeshes.length > 0)) {
+              lines.push(`Assembly (${snapshot.assembly.groups.length} group(s), ${snapshot.assembly.meshNodeCount} mesh node(s)):`);
+              for (const group of snapshot.assembly.groups.slice(0, 8)) lines.push(`- group "${group.path}": ${group.meshNodeCount} mesh node(s)`);
+              if (snapshot.assembly.groups.length > 8) lines.push(`- … ${snapshot.assembly.groups.length - 8} more group(s)`);
+              for (const share of snapshot.assembly.sharedMeshes.slice(0, 4)) {
+                lines.push(`- shared mesh ${share.meshIndex}: ${share.nodes.slice(0, 8).join(', ')}${share.nodes.length > 8 ? `, … ${share.nodes.length - 8} more` : ''}`);
+              }
+            }
             if (snapshot.history.length) {
               lines.push('Recent actions:');
               for (const h of snapshot.history.slice(-5)) lines.push(`- ${h.actor} · ${h.label} (rev ${h.rev})`);

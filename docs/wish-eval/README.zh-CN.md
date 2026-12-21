@@ -18,7 +18,7 @@ node bin/tim3d.mjs eval docs/wish-eval/wishes.v1.json --manifests ./wishcheck-ma
 
 - category、prompt、case id 与预期单位匹配；
 - 尺寸目标与容差已声明，且检查通过；
-- 可见实体数量下限与仅实体就绪状态符合 case 期望；
+- 可见实体数量下限与仅实体就绪状态符合 case 期望（v1 统计命名基础 Sculta 实体；实例副本记录在装配信息里，不加入该数量）；
 - finish stage 已声明（external/mixed 需要 `finishNote`）；
 - render 与 export 文件存在、非空，且相对于文档修订是新鲜的。
 

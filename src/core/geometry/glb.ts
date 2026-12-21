@@ -34,11 +34,44 @@ export interface ParsedPart {
   primitives: ParsedPrimitive[];
 }
 
+/** One named container node in the source glTF scene graph. */
+export interface GlbSceneGroup {
+  /** Slash-joined ancestor chain, e.g. "roof/panels". */
+  path: string;
+  /** Number of descendant mesh nodes. */
+  meshNodeCount: number;
+}
+
+/** One leaf mesh node after world transforms, retaining its parent group path. */
+export interface GlbSceneMeshNode {
+  name: string;
+  meshIndex: number;
+  groupPath?: string;
+}
+
+/** Mesh indices reused by more than one scene node (glTF mesh instancing). */
+export interface GlbSceneMeshShare {
+  meshIndex: number;
+  nodes: string[];
+}
+
+/**
+ * Source scene structure retained while flattening geometry for display.
+ * Tim 3D keeps Sculta's native group and shared-mesh information so Studio and
+ * WishCheck can describe the assembly without creating a second scene graph.
+ */
+export interface GlbSceneStructure {
+  groups: GlbSceneGroup[];
+  meshNodes: GlbSceneMeshNode[];
+  sharedMeshes: GlbSceneMeshShare[];
+}
+
 export interface ParsedGlb {
   parts: ParsedPart[];
   warnings: string[];
   generator?: string;
   unit?: string;
+  sceneStructure?: GlbSceneStructure;
 }
 
 type Mat4 = number[];
@@ -308,18 +341,40 @@ export function parseGlb(bytes: Uint8Array): ParsedGlb {
   const meshes: Record<string, any>[] = doc.meshes ?? [];
   const materials: GlbMaterial[] = (doc.materials ?? []).map((m: Record<string, unknown>) => materialFromGlb(m)!);
   const visited = new Set<number>();
-  const walk = (nodeIndex: number, parentMatrix: Mat4): void => {
+  const groupPaths: string[] = [];
+  const knownGroupPaths = new Set<string>();
+  const sceneMeshNodes: GlbSceneMeshNode[] = [];
+  const walk = (nodeIndex: number, parentMatrix: Mat4, groupPath: string[]): void => {
     if (nodeIndex < 0 || nodeIndex >= nodes.length || visited.has(nodeIndex)) return;
     const node = nodes[nodeIndex]!;
     visited.add(nodeIndex);
     const world = mul4(parentMatrix, nodeMatrix(node));
     const nm = upper3x3InverseTranspose(world);
+    const childNodes: unknown[] = Array.isArray(node.children) ? node.children : [];
+    const isGroup = childNodes.length > 0;
+    const groupName =
+      typeof node.name === 'string' && node.name.trim() !== ''
+        ? node.name.trim()
+        : `group_${nodeIndex}`;
+    const childGroupPath = isGroup ? [...groupPath, groupName] : groupPath;
+    if (isGroup) {
+      const path = childGroupPath.join('/');
+      if (!knownGroupPaths.has(path)) {
+        knownGroupPaths.add(path);
+        groupPaths.push(path);
+      }
+    }
     if (node.mesh !== undefined) {
       const mesh = meshes[Number(node.mesh)];
       if (!mesh) {
         warnings.push(`node ${nodeIndex} references a missing mesh`);
       } else {
         const rawName = typeof node.name === 'string' ? node.name : typeof mesh.name === 'string' ? mesh.name : `mesh_${nodeIndex}`;
+        sceneMeshNodes.push({
+          name: rawName,
+          meshIndex: Number(node.mesh),
+          ...(groupPath.length > 0 ? { groupPath: groupPath.join('/') } : {}),
+        });
         let part = byName.get(rawName);
         if (!part) {
           part = { name: rawName, primitives: [] };
@@ -380,19 +435,36 @@ export function parseGlb(bytes: Uint8Array): ParsedGlb {
         }
       }
     }
-    for (const child of node.children ?? []) walk(Number(child), world);
+    for (const child of childNodes) walk(Number(child), world, childGroupPath);
   };
   const sceneIndex = typeof doc.scene === 'number' ? doc.scene : 0;
   const scene = doc.scenes?.[sceneIndex];
   const roots: number[] = scene?.nodes ?? nodes.map((_: unknown, i: number) => i).filter((i: number) => !nodes.some((n: any) => (n.children ?? []).includes(i)));
-  for (const r of roots) walk(Number(r), IDENTITY);
+  for (const r of roots) walk(Number(r), IDENTITY, []);
   // Unreachable nodes: still include mesh nodes not visited, matching lenient viewers.
-  for (let i = 0; i < nodes.length; i++) if (!visited.has(i)) walk(i, IDENTITY);
+  for (let i = 0; i < nodes.length; i++) if (!visited.has(i)) walk(i, IDENTITY, []);
+  const meshNodesByIndex = new Map<number, string[]>();
+  for (const node of sceneMeshNodes) {
+    const names = meshNodesByIndex.get(node.meshIndex) ?? [];
+    names.push(node.name);
+    meshNodesByIndex.set(node.meshIndex, names);
+  }
+  const sceneStructure: GlbSceneStructure = {
+    groups: groupPaths.map((path) => ({
+      path,
+      meshNodeCount: sceneMeshNodes.filter((node) => node.groupPath === path || (node.groupPath?.startsWith(`${path}/`) ?? false)).length,
+    })),
+    meshNodes: sceneMeshNodes,
+    sharedMeshes: [...meshNodesByIndex.entries()]
+      .filter(([, names]) => names.length > 1)
+      .map(([meshIndex, names]) => ({ meshIndex, nodes: names })),
+  };
   return {
     parts,
     warnings,
     generator: typeof doc.asset?.generator === 'string' ? doc.asset.generator : undefined,
     unit: typeof doc.asset?.extras?.sculta_unit === 'string' ? doc.asset.extras.sculta_unit : undefined,
+    sceneStructure,
   };
 }
 

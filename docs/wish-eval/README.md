@@ -20,7 +20,7 @@ It checks the dataset schema, matches manifests by `caseId`, and verifies the au
 
 - category, prompt, case id and expected unit match;
 - the dimension target and tolerance were declared and passed;
-- minimum visible solids and solid-only readiness match the case expectations;
+- minimum visible solids and solid-only readiness match the case expectations (v1 counts named base Sculta solids; instanced copies are reported under assembly facts, not added to that count);
 - the finish stage was declared (external/mixed finishes need a `finishNote`);
 - render and export files exist, are non-empty, and are fresh relative to the document revision.
 

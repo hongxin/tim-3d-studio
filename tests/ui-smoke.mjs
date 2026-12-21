@@ -166,6 +166,30 @@ function seedSubdSession(studio) {
   });
 }
 
+function seedAssemblySession(studio) {
+  const serviceUrl = pathToFileURL(path.join(root, 'src/service/studio-service.ts')).href;
+  const code = `
+    import { StudioService } from ${JSON.stringify(serviceUrl)};
+    const service = new StudioService({
+      stateDir: process.env.TIM3D_SEED_STATE,
+      exportDir: process.env.TIM3D_SEED_EXPORT,
+    });
+    await service.addSolidBlock('ui-assembly', {
+      label: 'grouped roof',
+      strict: true,
+      code: \`base = box(10, 10, 2, z0=0) | mat("tile", color=(0.8, 0.2, 0.1))
+inst(base, at=[(0,0,0),(20,0,0),(0,20,0)], name="tile", group="roof/panels")\`,
+    });
+    service.dispose();
+  `;
+  execFileSync(process.execPath, ['--import', 'tsx', '--input-type=module', '-e', code], {
+    cwd: root,
+    env: { ...process.env, TIM3D_SEED_STATE: studio.stateDir, TIM3D_SEED_EXPORT: studio.exportDir },
+    stdio: 'pipe',
+    encoding: 'utf8',
+  });
+}
+
 function seedLimitSession(studio) {
   const serviceUrl = pathToFileURL(path.join(root, 'src/service/studio-service.ts')).href;
   const code = `
@@ -517,6 +541,25 @@ async function main() {
       undefined,
       { timeout: 10_000 },
     );
+
+    seedAssemblySession(studio);
+    const assemblyPage = await context.newPage();
+    assemblyPage.on('pageerror', (error) => errors.push(`assembly pageerror: ${error.message}`));
+    assemblyPage.on('console', (message) => {
+      if (message.type() === 'error') errors.push(`assembly console: ${message.text()}`);
+    });
+    await assemblyPage.goto(`${studio.baseUrl}/?session=ui-assembly&theme=light`, { waitUntil: 'domcontentloaded' });
+    await assemblyPage.waitForSelector('.tim3d-brand');
+    await assemblyPage.waitForSelector('.tim3d-inspector');
+    await assemblyPage.waitForSelector('canvas.tim3d-webgl');
+    await assemblyPage.waitForSelector('.tim3d-live[data-state="live"]');
+    const assemblyText = await assemblyPage.locator('.tim3d-inspector').innerText();
+    assert.match(assemblyText, /ASSEMBLY/i);
+    assert.match(assemblyText, /roof\/panels/);
+    assert.match(assemblyText, /2 groups · 4 mesh nodes · 3 instance nodes/);
+    assert.equal(await assemblyPage.locator('.tim3d-row-select').count(), 1);
+    assert.equal(await assemblyPage.locator('.tim3d-object-row').count(), 3);
+    await assemblyPage.screenshot({ path: path.join(artifactsDir, '06b-assembly-inspector-light.png') });
 
     seedLimitSession(studio);
     const limitPage = await context.newPage();

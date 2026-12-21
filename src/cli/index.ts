@@ -291,6 +291,7 @@ async function inspectSession(service: StudioService, sessionId: string, asJson:
         surfaceArea: s.surfaceArea,
         bbox: s.size,
       })),
+      assembly: snapshot.assembly,
       warnings: snapshot.warnings,
       history: session.doc.history.length,
     };
@@ -320,6 +321,11 @@ async function inspectSession(service: StudioService, sessionId: string, asJson:
         `  ${solid.name} · ${solid.tris} tris · ${solid.watertight ? 'watertight' : 'open'} · volume ${fmtNum(solid.volume, 2)} ${doc.unit}³`,
       );
     }
+  }
+  if (snapshot.assembly && (snapshot.assembly.groups.length > 0 || snapshot.assembly.sharedMeshes.length > 0)) {
+    console.log(`Assembly: ${snapshot.assembly.groups.length} group(s), ${snapshot.assembly.meshNodeCount} mesh node(s)`);
+    for (const group of snapshot.assembly.groups) console.log(`  group ${group.path} · ${group.meshNodeCount} mesh node(s)`);
+    for (const share of snapshot.assembly.sharedMeshes) console.log(`  shared mesh ${share.meshIndex} · ${share.nodes.join(', ')}`);
   }
   for (const warning of snapshot.warnings) console.log(`warn: ${warning}`);
   const last = doc.history.at(-1);

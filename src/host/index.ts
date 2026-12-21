@@ -30,7 +30,7 @@ function makeService(): StudioService {
 const SKILL_NAME = 'tim-3d-modeling';
 
 const SKILL_DESCRIPTION =
-  'Create, edit, inspect and diagnose AI-native 3D models in Tim 3D Studio with DeepSeek Harness: exact rational NURBS surfaces, semantic Catmull–Clark/Loop subdivision surfaces, Sculta watertight solids, Wish category templates and WishCheck acceptance, read-only mesh/DDG diagnostics, silhouette fitting for live NURBS/SubD parts, live studio, renders, and GLB/3DM/STEP export.';
+  'Create, edit, inspect and diagnose AI-native 3D models in Tim 3D Studio with DeepSeek Harness: exact rational NURBS surfaces, semantic Catmull–Clark/Loop subdivision surfaces, Sculta watertight solids, native group/instance/pattern assemblies, Wish category templates and WishCheck acceptance, read-only mesh/DDG diagnostics, silhouette fitting for live NURBS/SubD parts, live studio, renders, and GLB/3DM/STEP export.';
 
 export function apply(ctx: any): void {
   const service = makeService();
@@ -50,7 +50,7 @@ export function apply(ctx: any): void {
             name: SKILL_NAME,
             description: SKILL_DESCRIPTION,
             whenToUse:
-              'Use when the user asks for 3D modeling, a one-sentence Wish, freeform surfaces, product/maker forms, NURBS, subdivision surfaces, Sculta solids, mesh/seam/curvature diagnostics, 3DM/GLB/STEP export, or wants the 3D Studio panel driven by the conversation.',
+              'Use when the user asks for 3D modeling, a one-sentence Wish, freeform surfaces, product/maker forms, NURBS, subdivision surfaces, Sculta solids, mesh/seam/curvature diagnostics, 3DM/GLB/STEP export, or wants the 3D Studio panel driven by the conversation, including grouped or repeated assemblies.',
             source: 'runtime',
             content: `${WORKFLOW_GUIDE}\n\n${WISH_GUIDE}\n\n${NURBS_GUIDE}`,
           }),

@@ -57,7 +57,7 @@ import {
 import { publicErrorMessage, redactLocalPaths, ScultaReplayError, Tim3dError } from '../errors.js';
 import { ScultaRuntime } from '../sculta/runtime.js';
 import { buildDemo, type DemoId } from '../demos.js';
-import { DDG_GUIDE, NURBS_GUIDE, SUBD_GUIDE, WISH_GUIDE, WORKFLOW_GUIDE } from '../manual.js';
+import { ASSEMBLY_GUIDE, DDG_GUIDE, NURBS_GUIDE, SUBD_GUIDE, WISH_GUIDE, WORKFLOW_GUIDE } from '../manual.js';
 import {
   buildSnapshot,
   DEFAULT_TESSELLATION,
@@ -668,6 +668,7 @@ export class StudioCore {
     if (topic === 'ddg' || topic === 'mesh') return DDG_GUIDE;
     if (topic === 'subd' || topic === 'subdivision') return SUBD_GUIDE;
     if (topic === 'wish' || topic === 'wishcheck' || topic === 'wish-mode') return WISH_GUIDE;
+    if (topic === 'assembly' || topic === 'instancing' || topic === 'scene') return ASSEMBLY_GUIDE;
     if (topic === 'workflow' || topic === 'tools') return WORKFLOW_GUIDE;
     const engine = await this.ensureEngine();
     if (topic === 'sculta' || topic === 'solid' || topic === 'sculta-pipe') return engine.spec({ dialect: 'pipe' });
@@ -679,7 +680,7 @@ export class StudioCore {
         throw new Tim3dError(`Unknown Sculta topic "${sub}"`);
       }
     }
-    throw new Tim3dError('Unknown reference topic (use workflow, wish, nurbs, subd, ddg, sculta, or sculta:<topic>)');
+    throw new Tim3dError('Unknown reference topic (use workflow, wish, nurbs, subd, ddg, assembly, sculta, or sculta:<topic>)');
   }
 
   async ensureRhino(): Promise<RhinoModule> {
@@ -2438,10 +2439,33 @@ export class StudioCore {
     const session = this.getSession(sessionId);
     const hasVisibleNurbs = session.doc.surfaces.some((s) => s.visible);
     const hasVisibleSubd = session.doc.subdivisions.some((s) => s.visible);
-    const warnings: string[] = [];
     if (format === 'glb') {
       const snapshot = await this.getSnapshot(sessionId);
-      return { bytes: buildUnifiedGlb(snapshot), warnings: snapshot.warnings };
+      const hasNativeAssembly = snapshot.assembly !== null
+        && (snapshot.assembly.groups.length > 0 || snapshot.assembly.sharedMeshes.length > 0);
+      // Preserve Sculta's native scene graph (groups, shared-mesh instances and
+      // node names) whenever no visible freeform source needs to be merged in.
+      // The unified writer has to flatten meshes to a single list, so mixed
+      // scenes keep the old path and say so explicitly.
+      if (!hasVisibleNurbs && !hasVisibleSubd) {
+        const runtime = await this.ensureRuntime(session);
+        if (runtime) {
+          let partCount = 0;
+          try {
+            partCount = Object.keys(runtime.inspect().parts ?? {}).length;
+          } catch {
+            partCount = 0;
+          }
+          if (partCount > 0) {
+            return { bytes: new Uint8Array(runtime.session.exportSceneBytes('glb')), warnings: snapshot.warnings };
+          }
+        }
+      }
+      const exportWarnings = [...snapshot.warnings];
+      if (hasNativeAssembly && (hasVisibleNurbs || hasVisibleSubd)) {
+        exportWarnings.push('GLB group/instance hierarchy is flattened because visible NURBS/SubD surfaces are included.');
+      }
+      return { bytes: buildUnifiedGlb(snapshot), warnings: exportWarnings };
     }
     if (format === '3dm') {
       const snapshot = await this.getSnapshot(sessionId);
