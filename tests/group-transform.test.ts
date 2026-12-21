@@ -7,7 +7,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { StudioService } from '../src/service/studio-service.js';
 import { parseGlb } from '../src/core/geometry/glb.js';
-import { modelToDisplay, type Vec3 } from '../src/core/math.js';
+import { displayToModel, modelToDisplay, type Vec3 } from '../src/core/math.js';
+import { applyFreeformTransform } from '../src/core/transform.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -33,6 +34,13 @@ positions = [(0,0,0),(10,0,0)]
 inst(base, at=positions, name="list", group="cases/list")
 inst(base, at=(0,20,0), name="single", group="cases/single")
 inst(base, at=[(i*5, 40, 0) for i in range(2)], name="comp", group="cases/comp")`;
+
+const RIG = `a = box(4, 8, 12, z0=0) | move(10, 0, 0)
+b = box(4, 4, 4) | move(30, 0, 0)
+c = box(4, 4, 4) | move(0, 20, 0)
+group("rig", ["a", "b"])
+group("other", ["c"])
+group("rig", [], pivot=(20, 0, 0))`;
 
 async function centers(service: StudioService, sessionId: string): Promise<Map<string, Vec3>> {
   const glb = await service.exportBytes(sessionId, 'glb');
@@ -229,6 +237,158 @@ group("roof", ["base"])`,
       assert.equal(blocks[1]!.code, 'base = base | move(5, 0, 0)');
       const snapshot = await reader.getSnapshot('cli-group');
       assert.equal(snapshot.assembly?.meshNodes.find((node) => node.name === 'tile_0')?.groupPath, 'roof');
+    } finally {
+      reader.dispose();
+    }
+  } finally {
+    ctx.service.dispose();
+    fs.rmSync(ctx.dir, { recursive: true, force: true });
+  }
+});
+
+test('group rotation: rotates base parts around the group origin without touching siblings', async () => {
+  const ctx = tempService();
+  try {
+    await ctx.service.addSolidBlock('g', { code: RIG, strict: true, label: 'rig' });
+    const beforeCenters = await centers(ctx.service, 'g');
+    const beforeSnapshot = await ctx.service.getSnapshot('g');
+    const beforeVolumes = new Map(beforeSnapshot.solids.map((solid) => [solid.name, solid.volume]));
+    const result = await ctx.service.rotateGroup('g', 'rig', '0,0,90', 'agent');
+    assert.match(result.text, /Rotated 2 base part\(s\) in the group subtree around \(20, 0, 0\) mm/);
+    assert.equal(result.session.doc.history.at(-1)?.label, 'Rotate group "rig" by (0, 0, 90) degrees');
+
+    const afterCenters = await centers(ctx.service, 'g');
+    const pivot: Vec3 = [20, 0, 0];
+    const transform = { translate: [0, 0, 0] as Vec3, rotateDeg: [0, 0, 90] as Vec3, scale: [1, 1, 1] as Vec3 };
+    for (const name of ['a', 'b']) {
+      const before = beforeCenters.get(name);
+      assert.ok(before);
+      const expected = modelToDisplay(
+        applyFreeformTransform(displayToModel(before, 0.001), transform, pivot),
+        0.001,
+      );
+      assertClose(shift(beforeCenters, afterCenters, name), [
+        expected[0] - before[0],
+        expected[1] - before[1],
+        expected[2] - before[2],
+      ], `${name} rotation shift`);
+    }
+    assertClose(shift(beforeCenters, afterCenters, 'c'), [0, 0, 0], 'sibling stays');
+
+    const afterSnapshot = await ctx.service.getSnapshot('g');
+    assert.equal(afterSnapshot.assembly?.meshNodes.find((node) => node.name === 'a')?.groupPath, 'rig');
+    assert.equal(afterSnapshot.assembly?.meshNodes.find((node) => node.name === 'b')?.groupPath, 'rig');
+    assert.equal(afterSnapshot.assembly?.meshNodes.find((node) => node.name === 'c')?.groupPath, 'other');
+    assertClose(afterSnapshot.assembly?.groups.find((group) => group.path === 'rig')?.origin, [20, 0, 0], 'explicit pivot stays');
+    for (const solid of afterSnapshot.solids) {
+      assertClose([solid.volume], [beforeVolumes.get(solid.name) ?? NaN], `${solid.name} volume`);
+    }
+
+    const blocks = ctx.service.getSession('g').doc.sculta.blocks;
+    assert.equal(blocks.length, 2);
+    const rotateBlock = blocks[1]!.code;
+    assert.match(rotateBlock, /a = a \| move\(-20, 0, 0\) \| rot\(0, 0, 90\) \| move\(20, 0, 0\)/);
+    assert.match(rotateBlock, /b = b \| move\(-20, 0, 0\) \| rot\(0, 0, 90\) \| move\(20, 0, 0\)/);
+
+    await ctx.service.undo('g');
+    const undone = await centers(ctx.service, 'g');
+    for (const name of beforeCenters.keys()) {
+      assertClose(shift(beforeCenters, undone, name), [0, 0, 0], `${name} undo`);
+    }
+    await ctx.service.redo('g');
+    const redone = await centers(ctx.service, 'g');
+    for (const name of beforeCenters.keys()) {
+      assertClose(shift(beforeCenters, redone, name), shift(beforeCenters, afterCenters, name), `${name} redo`);
+    }
+  } finally {
+    ctx.service.dispose();
+    fs.rmSync(ctx.dir, { recursive: true, force: true });
+  }
+});
+
+test('group rotation: preserves the X-then-Y-then-Z order for combined angles', async () => {
+  const ctx = tempService();
+  try {
+    await ctx.service.addSolidBlock('g', {
+      code: `part = box(2, 4, 6, z0=0) | move(10, 20, 30)
+group("rig", ["part"], pivot=(5, 5, 5))`,
+      strict: true,
+      label: 'combined rotation',
+    });
+    const beforeCenters = await centers(ctx.service, 'g');
+    const result = await ctx.service.rotateGroup('g', 'rig', '30,40,50', 'agent');
+    assert.match(result.text, /Rotate group "rig" by \(30, 40, 50\) degrees/);
+    const afterCenters = await centers(ctx.service, 'g');
+    const before = beforeCenters.get('part');
+    assert.ok(before);
+    const expected = modelToDisplay(
+      applyFreeformTransform(
+        displayToModel(before, 0.001),
+        { translate: [0, 0, 0], rotateDeg: [30, 40, 50], scale: [1, 1, 1] },
+        [5, 5, 5],
+      ),
+      0.001,
+    );
+    assertClose(afterCenters.get('part'), expected, 'combined-angle center');
+  } finally {
+    ctx.service.dispose();
+    fs.rmSync(ctx.dir, { recursive: true, force: true });
+  }
+});
+
+test('group rotation: rejects instance-bearing subtrees and invalid targets without committing', async () => {
+  const ctx = tempService();
+  try {
+    await ctx.service.addSolidBlock('g', { code: TREE, strict: true, label: 'instances' });
+    const revision = ctx.service.getSession('g').doc.revision;
+    const blocks = JSON.stringify(ctx.service.getSession('g').doc.sculta.blocks);
+    await assert.rejects(
+      () => ctx.service.rotateGroup('g', 'assembly', '0,0,90'),
+      /contains 2 instance node\(s\); group rotation currently supports base-part-only subtrees/,
+    );
+    await assert.rejects(() => ctx.service.rotateGroup('g', 'missing', '0,0,90'), /No assembly group named "missing"/);
+    await assert.rejects(() => ctx.service.rotateGroup('g', 'assembly', '0,0,0'), /vector is zero/);
+    assert.equal(ctx.service.getSession('g').doc.revision, revision);
+    assert.equal(JSON.stringify(ctx.service.getSession('g').doc.sculta.blocks), blocks);
+  } finally {
+    ctx.service.dispose();
+    fs.rmSync(ctx.dir, { recursive: true, force: true });
+  }
+});
+
+test('group rotation: CLI command persists the rotation block', async () => {
+  const ctx = tempService();
+  try {
+    await ctx.service.addSolidBlock('cli-rotate', { code: RIG, strict: true, label: 'rig' });
+    ctx.service.dispose();
+    const env = {
+      ...process.env,
+      TIM3D_STATE_DIR: path.join(ctx.dir, 'state'),
+      TIM3D_EXPORT_DIR: path.join(ctx.dir, 'exports'),
+    };
+    const run = (...args: string[]): string =>
+      execFileSync(
+        process.execPath,
+        [
+          '--import',
+          'tsx',
+          '--input-type=module',
+          '-e',
+          "import('./src/cli/index.ts').then((module) => module.main(process.argv.slice(1)))",
+          ...args,
+        ],
+        { cwd: root, env, encoding: 'utf8' },
+      );
+    const output = run('rotate-group', 'cli-rotate', 'rig', '--rotate', '0,0,90');
+    assert.match(output, /Rotate group "rig" by \(0, 0, 90\) degrees/);
+    const reader = new StudioService({
+      stateDir: path.join(ctx.dir, 'state'),
+      exportDir: path.join(ctx.dir, 'exports'),
+    });
+    try {
+      const blocks = reader.getSession('cli-rotate').doc.sculta.blocks;
+      assert.equal(blocks.length, 2);
+      assert.match(blocks[1]!.code, /rot\(0, 0, 90\)/);
     } finally {
       reader.dispose();
     }

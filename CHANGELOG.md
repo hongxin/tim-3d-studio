@@ -56,6 +56,8 @@ Wish reliability.
 - Add `translateGroup` to the service, Studio action, MCP tool, CLI (`tim3d translate-group <session> <group> --by x,y,z`) and Inspector: move every base part and instance node in a group subtree by one vector. Base parts use one appended move block; literal `inst()` calls have their `at=` expressions wrapped in a translation comprehension, supporting list, comprehension, variable-list and single-tuple forms.
 - Replay and compare every scene node's world-space GLB geometry center and group path before one undoable commit; reject zero/missing targets, non-literal instance groups, unsupported `at=` forms and accidental movement outside the subtree. Group pivot definitions stay in place while center/base-derived origins follow the moved geometry.
 - Cover subtree/sibling behavior, base plus instance moves, source forms, failure rollback, undo/redo, CLI/MCP persistence and the browser form; document that group rotation/scale, explicit group-origin transforms and freeform repetition remain open.
+- Add `rotateGroup` to the service, Studio action, MCP tool, CLI (`tim3d rotate-group <session> <group> --rotate x,y,z`) and Inspector: rotate base-part-only group subtrees around the group's current origin with Sculta X-then-Y-then-Z degrees. Instance-bearing subtrees are rejected; translation remains available for them.
+- Append one move-to-origin / rotate / move-back block per member, replay the candidate, and compare every scene node's world-space center against the same Euler rotation before one undoable commit. Preserve group membership, siblings, volumes and pivot definitions; cover custom-origin rotation, combined-angle order, instance rejection, undo/redo, CLI/MCP and the browser form.
 
 ## [0.3.0] - 2026-12-19
 

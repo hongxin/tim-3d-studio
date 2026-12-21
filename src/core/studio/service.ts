@@ -47,6 +47,7 @@ import {
   type NurbsSurface,
 } from '../nurbs/surface.js';
 import {
+  displayToModel,
   isVec2,
   isVec3,
   linspace,
@@ -58,7 +59,13 @@ import {
 import { publicErrorMessage, redactLocalPaths, ScultaReplayError, Tim3dError } from '../errors.js';
 import { ScultaRuntime } from '../sculta/runtime.js';
 import { rewriteInstGroupCalls, translateInstGroupCalls } from '../sculta/inst-source.js';
-import { applyFreeformTransform, hasTransformInput, parseFreeformTransform, pointsCenter } from '../transform.js';
+import {
+  applyFreeformTransform,
+  hasTransformInput,
+  parseFreeformTransform,
+  pointsCenter,
+  type FreeformTransform,
+} from '../transform.js';
 import { buildDemo, type DemoId } from '../demos.js';
 import { ASSEMBLY_GUIDE, DDG_GUIDE, NURBS_GUIDE, SUBD_GUIDE, WISH_GUIDE, WORKFLOW_GUIDE } from '../manual.js';
 import {
@@ -251,6 +258,17 @@ function parseGroupTranslationVector(raw: unknown): Vec3 {
   const spec = parseGroupPivotSpec(raw);
   if (spec.kind !== 'point') {
     throw new Tim3dError('Group translation requires a vector [x, y, z] or "x, y, z"');
+  }
+  return spec.point;
+}
+
+function parseGroupRotationVector(raw: unknown): Vec3 {
+  if (raw === undefined || raw === null || raw === '') {
+    throw new Tim3dError('Group rotation requires angles [x, y, z] or "x, y, z" in degrees');
+  }
+  const spec = parseGroupPivotSpec(raw);
+  if (spec.kind !== 'point') {
+    throw new Tim3dError('Group rotation requires angles [x, y, z] or "x, y, z" in degrees');
   }
   return spec.point;
 }
@@ -1650,6 +1668,152 @@ export class StudioCore {
   }
 
   /**
+   * Rotate the base parts in a group subtree around the group's current origin.
+   *
+   * The source edit is one appended block, so undo/redo and group membership
+   * stay native. Instance nodes are rejected because a group rotation would
+   * need to compose every instance's own rotation, which the current source
+   * rewriter cannot read reliably. Rotation angles follow Sculta's X-then-Y-
+   * then-Z right-handed order. Group pivot definitions are not rewritten.
+   */
+  async rotateGroup(
+    sessionId: string,
+    groupRaw: unknown,
+    rotateRaw: unknown,
+    actor: HistoryActor = 'agent',
+  ): Promise<{ session: SessionState; text: string }> {
+    const group = normalizeGroupPath(groupRaw, { allowRoot: false });
+    const rotation = parseGroupRotationVector(rotateRaw);
+    if (rotation.every((value) => Math.abs(value) < 1e-9)) {
+      throw new Tim3dError('Group rotation vector is zero');
+    }
+    const session = this.getSession(sessionId);
+    const snapshot = await this.getSnapshot(sessionId);
+    const assembly = snapshot.assembly;
+    if (!assembly) throw new Tim3dError('No assembly structure is present');
+    const groupInfo = assembly.groups.find((entry) => entry.path === group);
+    if (!groupInfo) {
+      throw new Tim3dError(`No assembly group named "${group}" in this document`);
+    }
+    const targetNodes = assembly.meshNodes.filter((node) => withinGroup(group, node.groupPath));
+    if (targetNodes.length === 0) {
+      throw new Tim3dError(`Group "${group}" has no mesh nodes to rotate`);
+    }
+    const baseNames = new Set(snapshot.solids.map((solid) => solid.name));
+    const instanceNodes = targetNodes.filter((node) => !baseNames.has(node.name));
+    if (instanceNodes.length > 0) {
+      throw new Tim3dError(
+        `Group "${group}" contains ${instanceNodes.length} instance node(s); group rotation currently supports base-part-only subtrees. Use translateGroup for instance-bearing groups.`,
+      );
+    }
+    const targetBaseParts = [...new Set(targetNodes.map((node) => node.name))]
+      .sort((left, right) => left.localeCompare(right));
+    const pivot: Vec3 = groupInfo.origin ? [groupInfo.origin[0], groupInfo.origin[1], groupInfo.origin[2]] : [0, 0, 0];
+    const beforeRuntime = await this.ensureRuntime(session);
+    if (!beforeRuntime) {
+      throw new Tim3dError('Sculta runtime is unavailable — cannot verify a group rotation');
+    }
+    const beforeParsed = parseGlb(beforeRuntime.exportGlb());
+    const beforeCenters = glbPartCenters(beforeParsed);
+    const beforePaths = new Map(assembly.meshNodes.map((node) => [node.name, node.groupPath]));
+
+    const candidate = cloneDocument(session.doc);
+    const px = fmtNum(pivot[0], 6);
+    const py = fmtNum(pivot[1], 6);
+    const pz = fmtNum(pivot[2], 6);
+    const rx = fmtNum(rotation[0], 6);
+    const ry = fmtNum(rotation[1], 6);
+    const rz = fmtNum(rotation[2], 6);
+    candidate.sculta.blocks.push({
+      id: randomId('blk'),
+      code: targetBaseParts
+        .map((name) => `${name} = ${name} | move(${fmtNum(-pivot[0], 6)}, ${fmtNum(-pivot[1], 6)}, ${fmtNum(-pivot[2], 6)}) | rot(${rx}, ${ry}, ${rz}) | move(${px}, ${py}, ${pz})`)
+        .join('\n'),
+      strict: true,
+      label: `Rotate group "${group}"`,
+      createdAt: nowIso(),
+    });
+
+    let engine: ScultaEngine;
+    try {
+      engine = await this.ensureEngine();
+    } catch (error) {
+      throw new Tim3dError(`Sculta engine is unavailable: ${error instanceof Error ? error.message : String(error)}`);
+    }
+    let runtime: ScultaRuntime;
+    try {
+      runtime = ScultaRuntime.replay(engine, candidate);
+    } catch (error) {
+      if (error instanceof ScultaReplayError) throw new Tim3dError(error.message, 'sculta_replay_failed');
+      throw error;
+    }
+    const unitScale = unitToMeters(session.doc.unit);
+    const transform: FreeformTransform = { translate: [0, 0, 0], rotateDeg: rotation, scale: [1, 1, 1] };
+    const tolerance = 1e-4;
+    try {
+      const afterParsed = parseGlb(runtime.exportGlb());
+      const afterCenters = glbPartCenters(afterParsed);
+      const afterPaths = new Map(
+        (afterParsed.sceneStructure?.meshNodes ?? []).map((node) => [node.name, node.groupPath]),
+      );
+      const missing: string[] = [];
+      const notMoved: string[] = [];
+      const outsideMoved: string[] = [];
+      for (const node of assembly.meshNodes) {
+        const target = withinGroup(group, node.groupPath);
+        const before = beforeCenters.get(node.name);
+        const after = afterCenters.get(node.name);
+        if (!before || !after) {
+          missing.push(node.name);
+          continue;
+        }
+        const expected = target
+          ? modelToDisplay(
+            applyFreeformTransform(displayToModel(before, unitScale), transform, pivot),
+            unitScale,
+          )
+          : before;
+        if (vec3Close(after, expected, tolerance)) continue;
+        if (target) notMoved.push(node.name);
+        else outsideMoved.push(node.name);
+      }
+      if (missing.length > 0) {
+        throw new Tim3dError(`Group rotation validation could not find geometry for node(s): ${summarizeNodeNames(missing)}`);
+      }
+      if (notMoved.length > 0) {
+        throw new Tim3dError(`Group rotation did not rotate target node(s) as expected: ${summarizeNodeNames(notMoved)}.`);
+      }
+      if (outsideMoved.length > 0) {
+        throw new Tim3dError(
+          `Group rotation unexpectedly moved node(s) outside "${group}": ${summarizeNodeNames(outsideMoved)}.`,
+        );
+      }
+      const changedMembership = assembly.meshNodes.filter((node) => afterPaths.get(node.name) !== beforePaths.get(node.name));
+      if (changedMembership.length > 0) {
+        throw new Tim3dError(
+          `Group rotation changed group membership for node(s): ${summarizeNodeNames(changedMembership.map((node) => node.name))}`,
+        );
+      }
+    } catch (error) {
+      runtime.free();
+      throw error;
+    }
+
+    const label = `Rotate group "${group}" by (${fmtNum(rotation[0], 3)}, ${fmtNum(rotation[1], 3)}, ${fmtNum(rotation[2], 3)}) degrees`;
+    this.commit(session, candidate, { action: 'assembly', label, actor }, runtime);
+    const after = await this.getSnapshot(sessionId);
+    return {
+      session,
+      text: [
+        `OK — ${label} (rev ${session.doc.revision}, unit ${session.doc.unit})`,
+        `Rotated ${targetBaseParts.length} base part(s) in the group subtree around (${fmtNum(pivot[0], 3)}, ${fmtNum(pivot[1], 3)}, ${fmtNum(pivot[2], 3)}) ${session.doc.unit}.`,
+        'Group pivot definitions were not rewritten; center/base-derived origins follow the moved geometry.',
+        `Assembly: ${after.assembly?.groups.length ?? 0} group(s), ${after.assembly?.meshNodeCount ?? 0} mesh node(s).`,
+      ].join('\n'),
+    };
+  }
+
+  /**
    * Rename a native group path for the named Sculta base parts below it.
    *
    * Instance nodes are created as part of an `inst()` statement and cannot be
@@ -2596,6 +2760,9 @@ export class StudioCore {
           break;
         case 'translateGroup':
           await this.translateGroup(sessionId, action.group, action.by, 'human');
+          break;
+        case 'rotateGroup':
+          await this.rotateGroup(sessionId, action.group, action.rotateDeg, 'human');
           break;
         case 'setVisibility':
           this.setSurfaceVisibility(sessionId, action.surfaceId, action.visible, 'human');

@@ -59,6 +59,7 @@ const VALUE_FLAGS = new Set([
   'group',
   'pivot',
   'by',
+  'rotate',
 ]);
 const BOOLEAN_FLAGS = new Set(['json', 'help', 'version', 'transparent', 'labels', 'keep-source', 'auto-thickness']);
 
@@ -475,6 +476,18 @@ async function translateGroupCommand(args: CliArguments, service: StudioService)
   console.log(result.text);
 }
 
+async function rotateGroupCommand(args: CliArguments, service: StudioService): Promise<void> {
+  const sessionId = sessionFrom(args);
+  const group = positionalAfterSession(args, 0);
+  if (!group) throw new Error('An existing group path is required (positional after the session)');
+  const rotate = optionString(args.options, 'rotate');
+  if (rotate === undefined) {
+    throw new Error('Euler angles are required with --rotate x,y,z (degrees)');
+  }
+  const result = await service.rotateGroup(sessionId, group, rotate, 'human');
+  console.log(result.text);
+}
+
 async function bakeCommand(args: CliArguments, service: StudioService): Promise<void> {
   const sessionId = sessionFrom(args);
   const name = surfacePositional(args);
@@ -640,6 +653,7 @@ Usage:
   tim3d group-pivot <session> <group> --pivot origin|center|base|x,y,z
   tim3d move-instances <session> <from> <to>   ("" for the scene root)
   tim3d translate-group <session> <group> --by x,y,z
+  tim3d rotate-group <session> <group> --rotate x,y,z   (degrees; base-part groups only)
   tim3d eval <dataset.json> [--manifests <dir|file>] [--json]
   tim3d check <session> [--category general|landmark|plush|mechanical|vessel]
                 [--expected-unit <u>] [--expected-max <u>] [--tolerance <pct>]
@@ -675,6 +689,7 @@ Examples:
   tim3d group-pivot cli-vessel "bike/wheels" --pivot base
   tim3d move-instances cli-vessel "roof/panels" "roof/tiles"
   tim3d translate-group cli-vessel "roof/tiles" --by "0,0,10"
+  tim3d rotate-group cli-vessel "case/lid" --rotate "0,0,90"
   tim3d check cli-vessel --category vessel --expected-unit mm --render ./hero.png --multiview ./quad.png --out ./wishcheck.json
   tim3d eval docs/wish-eval/wishes.v2.1.json --manifests ./wishcheck-manifests
   tim3d export cli-vessel --format step --out ./vessel.step
@@ -738,6 +753,8 @@ export async function main(argv: string[]): Promise<void> {
       await moveInstancesCommand(args, service);
     } else if (command === 'translate-group') {
       await translateGroupCommand(args, service);
+    } else if (command === 'rotate-group') {
+      await rotateGroupCommand(args, service);
     } else if (command === 'check') {
       await checkCommand(args, service);
     } else if (command === 'hide') {

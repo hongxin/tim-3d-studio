@@ -560,6 +560,11 @@ export default function StudioView(props: StudioViewProps) {
     [runAction],
   );
 
+  const rotateGroup = useCallback(
+    async (group: string, rotateDeg: Vec3): Promise<boolean> => runAction({ action: 'rotateGroup', group, rotateDeg }),
+    [runAction],
+  );
+
   const deleteSurface = useCallback(
     async (partId: string): Promise<void> => {
       const surfaceId = partSurfaceId(partId);
@@ -770,6 +775,7 @@ export default function StudioView(props: StudioViewProps) {
     onSetGroupPivot: setGroupPivot,
     onMoveInstances: moveInstances,
     onTranslateGroup: translateGroup,
+    onRotateGroup: rotateGroup,
   };
 
   return (

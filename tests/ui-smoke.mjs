@@ -659,6 +659,33 @@ async function main() {
     );
     await assemblyPage.getByRole('tab', { name: 'Objects' }).click();
     await assemblyPage.waitForSelector('.tim3d-group-row[data-group="roof/tiles"]');
+    assert.equal(
+      await assemblyPage.locator('.tim3d-group-row[data-group="roof/tiles"] .tim3d-rotate-action').count(),
+      0,
+    );
+
+    // Rotation stays available for base-part-only groups; the form uses the
+    // group's current origin as its pivot and reveals no fields for instance groups.
+    await assemblyPage
+      .locator('.tim3d-group-row[data-group="frame"] .tim3d-rotate-action')
+      .click();
+    await assemblyPage.waitForSelector('.tim3d-group-rotate-form');
+    const rotateInputs = assemblyPage.locator('.tim3d-group-rotate-form input');
+    const applyRotation = assemblyPage.getByRole('button', { name: 'Apply rotation to group frame' });
+    assert.equal(await applyRotation.isDisabled(), true);
+    await rotateInputs.nth(2).fill('90');
+    assert.equal(await applyRotation.isDisabled(), false);
+    await assemblyPage.screenshot({ path: path.join(artifactsDir, '06g-assembly-group-rotate-light.png') });
+    await applyRotation.click();
+    await assemblyPage.waitForSelector('.tim3d-group-rotate-form', { state: 'detached' });
+    await assemblyPage.getByRole('tab', { name: 'History' }).click();
+    await assemblyPage.waitForFunction(
+      () => document.querySelector('.tim3d-inspector')?.innerText.includes('Rotate group "frame" by (0, 0, 90) degrees'),
+      undefined,
+      { timeout: 10_000 },
+    );
+    await assemblyPage.getByRole('tab', { name: 'Objects' }).click();
+    await assemblyPage.waitForSelector('.tim3d-group-row[data-group="frame"]');
 
     seedLimitSession(studio);
     const limitPage = await context.newPage();

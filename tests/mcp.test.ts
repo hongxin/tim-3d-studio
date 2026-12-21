@@ -283,6 +283,13 @@ test('MCP stdio bridge serves the shared tim3d tools and speaks standard MCP', {
     assert.equal(translatedGroup.result.isError, false);
     assert.match(translatedGroup.result.content[0].text, /Translate group "mcp\/moved"/);
     assert.match(translatedGroup.result.content[0].text, /Moved 0 base part\(s\) and 2 instance node\(s\)/);
+    const rotatedGroup = await client.request('tools/call', {
+      name: 'tim3d_studio',
+      arguments: { action: 'rotateGroup', group: 'rig/chassis', rotateDeg: '0,0,30' },
+    });
+    assert.equal(rotatedGroup.error, undefined);
+    assert.equal(rotatedGroup.result.isError, false);
+    assert.match(rotatedGroup.result.content[0].text, /Rotate group "rig\/chassis" by \(0, 0, 30\) degrees/);
 
     const subd = await client.request('tools/call', {
       name: 'tim3d_subd',

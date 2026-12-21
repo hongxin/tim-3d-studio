@@ -25,7 +25,7 @@ Tim 3D Studio is a native [DeepSeek Harness](https://github.com/deepseek-ai/deep
 | **8** export formats | GLB, exact Rhino `.3dm`, STEP, STL, OBJ, 3MF, SVG and PNG |
 | **1** shared document | one revision log and one undo history for you and your agent |
 | **0** export/import hops | the agent and your viewport edit the same live document |
-| **216** tests | typecheck, unit/integration suite and production build in CI (v0.3.0) |
+| **220** tests | typecheck, unit/integration suite and production build in CI (v0.3.0) |
 | **0** runtime network calls | DSH tools, the Studio and all geometry kernels run locally |
 
 **Quick links:** [Wish it](docs/WISHES.md) · [Install](#quick-start) · [Try it](#try-it) · [Why it is different](#why-it-is-different) · [Pick your geometry](#pick-your-geometry) · [NURBS](#nurbs-the-main-extension) · [Compare with Sculta](#tim-3d-studio-and-sculta) · [Agent tools and MCP](#for-agents-and-other-clients) · [Documentation](#documentation)
@@ -342,6 +342,7 @@ node bin/tim3d.mjs group cli-vessel lid --group case/cover
 node bin/tim3d.mjs rename-group cli-vessel case/cover case/lid
 node bin/tim3d.mjs group-pivot cli-vessel case/lid --pivot center
 node bin/tim3d.mjs translate-group cli-vessel case/lid --by 0,0,10
+node bin/tim3d.mjs rotate-group cli-vessel case/lid --rotate 0,0,90
 node bin/tim3d.mjs export cli-vessel --format step --out ./vessel.step
 node bin/tim3d.mjs render cli-vessel --out ./vessel.png --view iso --size 1600
 node bin/tim3d.mjs render cli-vessel --out ./vessel-turnaround.png --view turnaround --labels --size 2048
@@ -350,7 +351,7 @@ node bin/tim3d.mjs sessions
 
 Run `node bin/tim3d.mjs help` for the full command list. State defaults to `~/.tim-3d-studio/sessions`; override it with `--state-dir`/`--export-dir` or the environment variables above.
 
-`group` and `rename-group` rewrite native Sculta group membership for named base parts. `move-instances` moves the instance nodes directly in a group by rewriting literal `inst()` group arguments in place; `""` means the scene root. `group-pivot` sets a group's exported origin without changing membership and accepts `origin`, `center`, `base` or `x,y,z`. `translate-group` moves every base part and instance node in a group subtree by a vector (`--by x,y,z`), rewriting literal `inst()` `at=` expressions and appending one move block for base parts; group pivot definitions stay fixed.
+`group` and `rename-group` rewrite native Sculta group membership for named base parts. `move-instances` moves the instance nodes directly in a group by rewriting literal `inst()` group arguments in place; `""` means the scene root. `group-pivot` sets a group's exported origin without changing membership and accepts `origin`, `center`, `base` or `x,y,z`. `translate-group` moves every base part and instance node in a group subtree by a vector (`--by x,y,z`), rewriting literal `inst()` `at=` expressions and appending one move block for base parts; group pivot definitions stay fixed. `rotate-group` rotates base-part-only group subtrees by Euler angles (`--rotate x,y,z`, degrees) around the group's current origin; instance-bearing subtrees are rejected.
 
 ## Documentation
 
@@ -380,7 +381,7 @@ Run `node bin/tim3d.mjs help` for the full command list. State defaults to `~/.t
 ```bash
 npm ci
 npm run typecheck
-npm test          # 216 unit/integration tests at this release
+npm test          # 220 unit/integration tests at this release
 npm run build
 npm run test:ui   # Playwright against the real StudioView + /tim3d/* protocol
 npm run studio    # build and serve the development QA harness
@@ -400,7 +401,7 @@ Issues and pull requests are welcome. Read [Contributing](CONTRIBUTING.md) for t
 - Coons patches, ruled surfaces and degree elevation exist in the NURBS kernel but are not exposed through the `tim3d_nurbs` tool yet.
 - Baking uses tessellation. A thick, strongly twisted sheet can self-intersect; the default bake retries a decreasing thickness ladder when thickness is omitted, but an explicit thickness still fails rather than silently changing unless `autoThickness=true`.
 - WishCheck and `tim3d eval` are document/evidence gates. On hosts that can read files, WishCheck opens a supplied multi-view PNG, runs the structural review-sheet heuristic (square 2×2, four non-blank panels, label-like marks) and verifies any embedded Studio view plan (ordered views, canonical labels, document id/revision/unit and a SHA-256 digest binding the plan to the decoded pixels). Dataset v2.1 requires a labeled F/R/B/L turnaround with a verified plan; v2 accepted a quad or turnaround. Studio stamps quad/turnaround sheets, not single views; arbitrarily relabeled external images, OCR of label pixels, and silhouette comparison remain manual/unverified. These gates cannot judge whether the model looks like the subject, whether the composition is good, or whether an external finish (for example procedural Cycles fur) is actually present in the GLB. The eval harness validates manifests; it does not run modeling sessions or replace manual review.
-- Assembly facts are reported separately from named base solids: instance node copies appear in assembly counts and bounds, not in the `minVisibleSolids` count. GLB preserves native Sculta group/shared-mesh hierarchy only while no NURBS/SubD source is visible; mixed exports flatten and warn. NURBS/SubD transforms are undoable source edits and are not Sculta scene nodes. Base-part membership, group pivots, literal `inst()` instance membership and translation of all member geometry in a group subtree are editable through the tool, CLI and Inspector; group translation rewrites instance `at=` expressions in place and appends one move block for base parts, while group pivot definitions stay fixed. Instance-group rename, non-literal `group=` expressions, group rotation/scale and freeform repetition/membership remain unavailable. 3DM export mirrors group paths as flat path-named Rhino groups with ancestor membership for solid meshes and also writes a matching nested Rhino layer tree; each object sits on its deepest group layer, and ungrouped or freeform objects stay on the Default layer.
+- Assembly facts are reported separately from named base solids: instance node copies appear in assembly counts and bounds, not in the `minVisibleSolids` count. GLB preserves native Sculta group/shared-mesh hierarchy only while no NURBS/SubD source is visible; mixed exports flatten and warn. NURBS/SubD transforms are undoable source edits and are not Sculta scene nodes. Base-part membership, group pivots, literal `inst()` instance membership, translation of all member geometry in a group subtree, and rotation of base-part-only group subtrees are editable through the tool, CLI and Inspector; group translation rewrites instance `at=` expressions in place and appends one move block for base parts, while group rotation orbits the group's current origin using X-then-Y-then-Z degrees. Group pivot definitions stay fixed. Instance-group rename, non-literal `group=` expressions, rotation of instance-bearing subtrees, group scale and freeform repetition/membership remain unavailable. 3DM export mirrors group paths as flat path-named Rhino groups with ancestor membership for solid meshes and also writes a matching nested Rhino layer tree; each object sits on its deepest group layer, and ungrouped or freeform objects stay on the Default layer.
 - DDG diagnostics run on derived triangle meshes and are tessellation-dependent. The NURBS craft analysis is the exact-curvature/seam path.
 - Silhouette fitting is a local optimizer around supplied targets. Silhouette edge sets, visibility signs and nearest-target assignments are held fixed for a run; it is not a renderer and does not recover arbitrary topology.
 - The WebGL viewport uses a standard depth buffer and does not apply polygon offset. Coincident or nearly coincident surfaces — for example a separate decal shell on top of a body — can z-fight at small scales. Model color boundaries as part of the body or keep enough surface separation.

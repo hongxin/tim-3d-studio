@@ -30,6 +30,7 @@ export interface InspectorCallbacks {
   onSetGroupPivot(group: string, pivot: string | Vec3): Promise<boolean>;
   onMoveInstances(from: string, to: string): Promise<boolean>;
   onTranslateGroup(group: string, by: Vec3): Promise<boolean>;
+  onRotateGroup(group: string, rotateDeg: Vec3): Promise<boolean>;
 }
 
 interface InspectorProps extends InspectorCallbacks {
@@ -338,6 +339,7 @@ function ObjectsPanel({
   onSetGroupPivot,
   onMoveInstances,
   onTranslateGroup,
+  onRotateGroup,
 }: {
   snapshot: StudioSnapshot;
   selectedPartId: string | null;
@@ -354,6 +356,7 @@ function ObjectsPanel({
   onSetGroupPivot: InspectorCallbacks['onSetGroupPivot'];
   onMoveInstances: InspectorCallbacks['onMoveInstances'];
   onTranslateGroup: InspectorCallbacks['onTranslateGroup'];
+  onRotateGroup: InspectorCallbacks['onRotateGroup'];
 }) {
   const [renamingGroup, setRenamingGroup] = useState<string | null>(null);
   const [groupDraft, setGroupDraft] = useState('');
@@ -368,6 +371,9 @@ function ObjectsPanel({
   const [translateGroup, setTranslateGroup] = useState<string | null>(null);
   const [translateDraft, setTranslateDraft] = useState<[string, string, string]>(['', '', '']);
   const [translateSaving, setTranslateSaving] = useState(false);
+  const [rotateGroup, setRotateGroup] = useState<string | null>(null);
+  const [rotateDraft, setRotateDraft] = useState<[string, string, string]>(['', '', '']);
+  const [rotateSaving, setRotateSaving] = useState(false);
   const selectedSolid = snapshot.solids.find((s) => solidPartId(s) === selectedPartId);
   const selectedSubd = snapshot.subdivisions.find((s) => subdivisionPartId(s) === selectedPartId);
   const hasAny = snapshot.surfaces.length > 0 || snapshot.subdivisions.length > 0 || snapshot.solids.length > 0;
@@ -389,10 +395,15 @@ function ObjectsPanel({
   const translateValid =
     translateNumbers.every((value) => Number.isFinite(value))
     && translateNumbers.some((value) => value !== 0);
+  const rotateNumbers = rotateDraft.map((value) => Number(value)) as [number, number, number];
+  const rotateValid =
+    rotateNumbers.every((value) => Number.isFinite(value))
+    && rotateNumbers.some((value) => value !== 0);
   const openGroupPivot = (group: { path: string; origin?: Vec3 }): void => {
     setRenamingGroup(null);
     setInstancesGroup(null);
     setTranslateGroup(null);
+    setRotateGroup(null);
     setPivotGroup(group.path);
     if (groupOriginIsZero(group.origin)) {
       setPivotMode('origin');
@@ -433,6 +444,7 @@ function ObjectsPanel({
     setRenamingGroup(null);
     setPivotGroup(null);
     setTranslateGroup(null);
+    setRotateGroup(null);
     setInstancesGroup(groupPath);
     setInstancesTarget(groupPath);
   };
@@ -440,8 +452,17 @@ function ObjectsPanel({
     setRenamingGroup(null);
     setPivotGroup(null);
     setInstancesGroup(null);
+    setRotateGroup(null);
     setTranslateDraft(['', '', '']);
     setTranslateGroup(groupPath);
+  };
+  const openGroupRotate = (groupPath: string): void => {
+    setRenamingGroup(null);
+    setPivotGroup(null);
+    setInstancesGroup(null);
+    setTranslateGroup(null);
+    setRotateDraft(['', '', '']);
+    setRotateGroup(groupPath);
   };
   const submitGroupTranslation = async (
     event: React.FormEvent<HTMLFormElement>,
@@ -455,6 +476,20 @@ function ObjectsPanel({
       if (ok) setTranslateGroup(null);
     } finally {
       setTranslateSaving(false);
+    }
+  };
+  const submitGroupRotation = async (
+    event: React.FormEvent<HTMLFormElement>,
+    source: string,
+  ): Promise<void> => {
+    event.preventDefault();
+    if (rotateSaving || !rotateValid) return;
+    setRotateSaving(true);
+    try {
+      const ok = await onRotateGroup(source, rotateNumbers);
+      if (ok) setRotateGroup(null);
+    } finally {
+      setRotateSaving(false);
     }
   };
   const submitGroupInstances = async (event: React.FormEvent<HTMLFormElement>, source: string): Promise<void> => {
@@ -641,6 +676,71 @@ function ObjectsPanel({
                     </div>
                   );
                 }
+                if (rotateGroup === group.path) {
+                  return (
+                    <div
+                      key={group.path}
+                      className="tim3d-object-row tim3d-group-row"
+                      role="listitem"
+                      data-group={group.path}
+                      data-editing="true"
+                      data-rotate-editing="true"
+                    >
+                      <form
+                        className="tim3d-group-pivot-form tim3d-group-rotate-form"
+                        onSubmit={(event) => {
+                          void submitGroupRotation(event, group.path);
+                        }}
+                      >
+                        <span className="tim3d-group-pivot-target">{group.path}</span>
+                        <span className="tim3d-group-pivot-point">
+                          {rotateDraft.map((value, index) => {
+                            const axis = ['X', 'Y', 'Z'][index] ?? String(index + 1);
+                            return (
+                              <input
+                                key={axis}
+                                type="number"
+                                step="any"
+                                value={value}
+                                placeholder={`θ${axis}`}
+                                aria-label={t('objects.groupRotatePointAria', { group: group.path, axis })}
+                                title={t('objects.groupRotatePointAria', { group: group.path, axis })}
+                                disabled={rotateSaving}
+                                onChange={(event) => {
+                                  const next = event.currentTarget.value;
+                                  setRotateDraft((current) => {
+                                    const updated: [string, string, string] = [...current];
+                                    updated[index] = next;
+                                    return updated;
+                                  });
+                                }}
+                              />
+                            );
+                          })}
+                        </span>
+                        <button
+                          type="submit"
+                          className="tim3d-row-action"
+                          aria-label={t('objects.groupRotateSaveAria', { group: group.path })}
+                          title={t('objects.groupRotateSaveAria', { group: group.path })}
+                          disabled={rotateSaving || !rotateValid}
+                        >
+                          <Icon name="check" size={15} />
+                        </button>
+                        <button
+                          type="button"
+                          className="tim3d-row-action"
+                          aria-label={t('objects.groupRotateCancelAria')}
+                          title={t('objects.groupRotateCancelAria')}
+                          disabled={rotateSaving}
+                          onClick={() => setRotateGroup(null)}
+                        >
+                          <Icon name="close" size={15} />
+                        </button>
+                      </form>
+                    </div>
+                  );
+                }
                 if (instancesGroup === group.path) {
                   return (
                     <div
@@ -772,6 +872,7 @@ function ObjectsPanel({
                           setPivotGroup(null);
                           setInstancesGroup(null);
                           setTranslateGroup(null);
+                          setRotateGroup(null);
                           setRenamingGroup(group.path);
                           setGroupDraft(group.path);
                         }}
@@ -799,6 +900,17 @@ function ObjectsPanel({
                         <Icon name="translate" size={15} />
                       </button>
                     ) : null}
+                    {group.meshNodeCount > 0 && !groupHasInstanceNodes(snapshot, group.path) ? (
+                      <button
+                        type="button"
+                        className="tim3d-rotate-action"
+                        aria-label={t('objects.groupRotateAria', { group: group.path })}
+                        title={t('objects.groupRotateAria', { group: group.path })}
+                        onClick={() => openGroupRotate(group.path)}
+                      >
+                        <Icon name="rotate" size={15} />
+                      </button>
+                    ) : null}
                     {directInstances ? (
                       <button
                         type="button"
@@ -817,6 +929,8 @@ function ObjectsPanel({
           ) : null}
           {translateGroup ? (
             <p className="tim3d-hint-line">{t('objects.assemblyTranslateHint')}</p>
+          ) : rotateGroup ? (
+            <p className="tim3d-hint-line">{t('objects.assemblyRotateHint')}</p>
           ) : assembly.groups.length > 0 ? (
             <p className="tim3d-hint-line">{t('objects.assemblyPivotHint')}</p>
           ) : null}
@@ -1614,6 +1728,7 @@ export function Inspector({
   onSetGroupPivot,
   onMoveInstances,
   onTranslateGroup,
+  onRotateGroup,
 }: InspectorProps) {
   const selectedNurbs = snapshot.surfaces.find((surface) => surfacePartId(surface) === selectedPartId) ?? null;
   const objectCount = snapshot.surfaces.length + snapshot.subdivisions.length + snapshot.solids.length;
@@ -1651,6 +1766,7 @@ export function Inspector({
             onSetGroupPivot={onSetGroupPivot}
             onMoveInstances={onMoveInstances}
             onTranslateGroup={onTranslateGroup}
+            onRotateGroup={onRotateGroup}
           />
         ) : null}
         {tab === 'surface' ? (
