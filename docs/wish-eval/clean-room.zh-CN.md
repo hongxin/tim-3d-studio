@@ -2,6 +2,8 @@
 
 [v1.1 全新基线](baseline-v1.1-fresh.zh-CN.md)不是盲测：会话的工作区就在本仓库内，安装的插件压缩包还带着 `docs/` 与 Wish 用例，代理可以读取基准和历史画廊证据。本协议移除这条访问路径，供后续运行使用。
 
+一份使用该协议的完整 14 例 v2.1 运行记录在 [`baseline-v2.1-clean.zh-CN.md`](baseline-v2.1-clean.zh-CN.md)：**13 pass、1 pass-with-warnings、0 fail、automatedPass 14**。
+
 ## 隔离层
 
 1. **仅运行时插件。** `npm run pack:runtime -- --out <dir>` 生成仅包含 `lib/`、`bin/`、`locale/`、声明文件和 `cordis.patch.yml` 的压缩包；source map 会剥离，因为它们会嵌入源码文本、注释与本地路径。其文件列表会验证排除了 `docs/`、`src/`、`scripts/`、`tests/` 与 `.qa/`。
@@ -105,9 +107,10 @@ env -i \
 
 - **没有操作系统级读取拒绝。** 同一用户下的进程仍能读取可见路径。本协议去掉了代理 cwd、home、插件包和常规环境中的仓库线索，但如果代理知道仓库的绝对路径，仍可能读取它。完全盲测需要在不含该检出的临时机器/容器中运行。
 - **网络仍开放。** 代理可以查阅公开资料；这与上一次运行的工具环境一致。
-- **嵌套沙盒。** 如果 harness 自身就在文件系统沙盒内启动，内层 DSH 的 shell 后端可能不可用（无法递归探测 `sandbox-exec`）。请从普通终端或拥有可用沙盒后端的容器中启动，并检查代理日志中是否出现 `no sandbox backend usable`。
-- **每个 case 单独根目录更安全。** 完整基线应为每个 case 使用独立的临时根目录与 DSH home；共享 DSH home 会让其他会话文件可被读取。
+- **公开元数据仍然存在。** 运行时包仍带有包含公开仓库 URL 的包元数据，CLI 帮助也包含一个 `docs/wish-eval/...` 示例路径。完整 v2.1 运行的洁净室扫描只发现这些作为元数据/帮助文本出现，没有本地仓库或数据集读取。严格盲测应剥离这些元数据或隔离网络。
+- **嵌套沙盒。** 如果 harness 自身就在文件系统沙盒内启动，内层 DSH 的 shell 后端可能不可用（无法递归探测 `sandbox-exec`）。请从普通终端或拥有可用沙盒后端的容器中启动，并检查代理日志中是否出现 `no sandbox backend usable`。当该递归探测不可用时，`--permission-mode danger-full-access --approval-policy never` 能给代理可用的 shell，但会移除写入沙盒；v2.1 洁净室基线使用了该回退方案，并把它记录为偏差。
+- **每个 case 单独根目录更安全。** 完整基线应为每个 case 使用独立的临时根目录与 DSH home；共享 DSH home 会让其他会话文件可被读取。并发 per-case 根目录如果共享父目录，shell 仍可遍历它；应使用互不相交的父目录或更早清理已完成根目录。
 - **运行目录使用不透明 id。** 不要把基准 case id 放进代理的 cwd 或环境。上面的示例把 `$CASE` 当作标签；完整运行应由评估方维护不透明运行 id 到 case id 的映射。
-- **只有跑完 14 个 case 才算完成。** 单 case pilot 验证方法本身，但不能替代完整洁净室基线。
+- **只有跑完 14 个 case 才算完成。** 单 case pilot 验证方法本身，但不能替代完整洁净室基线；上文的 v2.1 基线是当前完整运行。
 
-首个使用该协议的运行结果见[无仓库 pilot 报告](baseline-v2-clean-pilot.zh-CN.md)。
+首个使用该协议的运行结果见[无仓库 pilot 报告](baseline-v2-clean-pilot.zh-CN.md)，当前完整运行见[完整 v2.1 洁净室基线](baseline-v2.1-clean.zh-CN.md)。

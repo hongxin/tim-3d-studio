@@ -34,7 +34,7 @@ Tim 3D Studio 是原生 [DeepSeek Harness](https://github.com/deepseek-ai/deepse
 
 **一句话进去，一个校验过的模型出来。** 不需要 3D 基础。把下面任一句粘进对话，Agent 自己选内核、建模、校验、渲染并导出。除 Tidal Vessel 外都是一次许愿的实测结果；Tidal Vessel 是轮廓线参考。
 
-产品级许愿从类别契约开始：先调用 `tim3d_studio(action="reference", topic="wish")`，里面是地标、毛绒、机械、器物与通用道具的默认值和填空模板。建模结束后调用 `tim3d_studio(action="check", category=...)`，用只读的 WishCheck 检查文档级交付：水密/流形实体、连通分量、可见自由曲面、单位、可选尺寸目标、近似布尔、仅实体就绪状态、声明的收尾阶段（`studio` / `external` / `mixed`），以及可选的 render、多视角与 export 文件证据及新鲜度；它也可以写出一份 JSON manifest。Studio 会给 quad/turnaround 复核图写入内嵌视图计划——有序视角、标签、文档修订与绑定计划和像素的 SHA-256 摘要——WishCheck 在能读取 PNG 时验证它；数据集 v2.1 要求带标签的 F/R/B/L turnaround。WishCheck 不判断像不像、构图好坏或渲染收尾是否真的在 GLB 里——那些仍要看 3/4 渲染图。多部件装配可直接使用 Sculta 原生的 `group()`、`inst()`、`array`/`pattern_*` 与变换，配方见 `tim3d_studio reference topic="assembly"`；`inspect`、对象面板与 WishCheck 会展示分组与共享网格，纯实体 GLB 导出会保留该层级。基础实体的分组归属、分组 pivot 与字面量 `inst()` 的实例归属可分别用 `setSolidGroup`/`renameGroup`、`setGroupPivot` 与 `moveInstances` 编辑，也可在检查器中操作。固定的 14 例基准与证据汇总工具见 [许愿评测](docs/wish-eval/README.zh-CN.md)。完整的类别契约、本切片与下一步计划见[许愿可靠性计划](docs/WISH_RELIABILITY.zh.md)。
+产品级许愿从类别契约开始：先调用 `tim3d_studio(action="reference", topic="wish")`，里面是地标、毛绒、机械、器物与通用道具的默认值和填空模板。建模结束后调用 `tim3d_studio(action="check", category=...)`，用只读的 WishCheck 检查文档级交付：水密/流形实体、连通分量、可见自由曲面、单位、可选尺寸目标、近似布尔、仅实体就绪状态、声明的收尾阶段（`studio` / `external` / `mixed`），以及可选的 render、多视角与 export 文件证据及新鲜度；它也可以写出一份 JSON manifest。Studio 会给 quad/turnaround 复核图写入内嵌视图计划——有序视角、标签、文档修订与绑定计划和像素的 SHA-256 摘要——WishCheck 在能读取 PNG 时验证它；数据集 v2.1 要求带标签的 F/R/B/L turnaround。WishCheck 不判断像不像、构图好坏或渲染收尾是否真的在 GLB 里——那些仍要看 3/4 渲染图。多部件装配可直接使用 Sculta 原生的 `group()`、`inst()`、`array`/`pattern_*` 与变换，配方见 `tim3d_studio reference topic="assembly"`；`inspect`、对象面板与 WishCheck 会展示分组与共享网格，纯实体 GLB 导出会保留该层级。基础实体的分组归属、分组 pivot 与字面量 `inst()` 的实例归属可分别用 `setSolidGroup`/`renameGroup`、`setGroupPivot` 与 `moveInstances` 编辑，也可在检查器中操作。固定的 14 例基准、证据汇总工具与完整的 v2.1 洁净室基线见 [许愿评测](docs/wish-eval/README.zh-CN.md)。完整的类别契约、本切片与下一步计划见[许愿可靠性计划](docs/WISH_RELIABILITY.zh.md)。
 
 <table>
   <tr>
@@ -380,6 +380,7 @@ node bin/tim3d.mjs sessions
 | 查看第一次完整的全新基准运行 | [全新许愿基线](docs/wish-eval/baseline-v1.1-fresh.zh-CN.md) |
 | 查看 v2 尺寸锚点重评分 | [v2 重评分](docs/wish-eval/baseline-v2-rescore.zh-CN.md) |
 | 查看无仓库洁净室 pilot | [G02 pilot](docs/wish-eval/baseline-v2-clean-pilot.zh-CN.md) · [协议](docs/wish-eval/clean-room.zh-CN.md) |
+| 查看完整的 v2.1 洁净室基线 | [洁净室基线](docs/wish-eval/baseline-v2.1-clean.zh-CN.md) |
 | 接入另一个 MCP 客户端 | [通过 MCP 使用同一套工具](#use-the-same-tools-over-mcp) |
 | 查看安装后的插件详情页 | [插件详情](docs/DETAIL.md) · [中文](docs/DETAIL.zh.md) |
 | 查看发行历史 | [变更记录](CHANGELOG.md) |

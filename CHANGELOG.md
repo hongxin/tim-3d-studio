@@ -47,6 +47,10 @@ Wish reliability.
 - Add an Inspector Move instances button and inline target field for groups with direct instance nodes, with bilingual labels and a new icon; keep inline rename restricted to instance-free groups.
 - Cover instance membership with source-scanner, service, MCP tool, CLI, GLB and real-browser UI tests; document that non-literal `group=` expressions, instance-group rename, group transforms and freeform membership remain open.
 - Strip source maps from runtime-only benchmark packages so source text, guide prose and local paths are not shipped; test the exclusion and document it in the clean-room protocol.
+- Record the full 14-case v2.1 clean-room baseline: 13 pass, 1 pass-with-warnings, 0 fail, 0 missing, automatedPass 14; all 14 turnaround view plans verified, per-case isolated homes/workspaces and no timeouts.
+- Add the bilingual clean-room baseline report and hero/turnaround/mixed-finish contact sheets; document the nested-host `danger-full-access` shell fallback, the reference-only anchor behavior, five mixed external heroes, and the remaining public-network/package-metadata limits.
+- Cover the full clean-room method: per-case opaque roots, a bootstrap profile from the source-map-free runtime package, all 14 case sessions completing under the 60-minute cap, and source/GLB spot checks for manual review.
+- Document that the clean-room scan found no local checkout or dataset read, but saw public package/CLI metadata and one shell traversal of the shared case-parent (generic sibling plugin files only); formal per-case manual sign-off and a strict public-source blind rerun remain open.
 
 ## [0.3.0] - 2026-12-19
 

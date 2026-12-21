@@ -12,6 +12,7 @@
 - [`baseline-v1.1-fresh.md`](baseline-v1.1-fresh.md) — the first full 14-case fresh run, with the timeout/resume, hidden-size-anchor and workspace-visibility caveats.
 - [`baseline-v2-rescore.md`](baseline-v2-rescore.md) — re-scores those same v1.1 manifests under dataset v2; removes the hidden size fail without a new model run.
 - [`baseline-v2-clean-pilot.md`](baseline-v2-clean-pilot.md) — one-case repository-free pilot (G02) under v2 using a runtime-only plugin tarball and an isolated profile; not the full clean-room baseline.
+- [`baseline-v2.1-clean.md`](baseline-v2.1-clean.md) — the full 14-case repository-free baseline under v2.1: 13 pass, 1 pass-with-warnings, 0 fail, automatedPass 14; per-case temporary roots, a working inner shell and no timeouts.
 - [`clean-room.md`](clean-room.md) — the repository-free protocol, commands and remaining isolation limits.
 - `tim3d eval` in the CLI — validates the dataset and aggregates matching WishCheck manifests.
 
@@ -97,7 +98,7 @@ node bin/tim3d.mjs check <session> \
 node bin/tim3d.mjs eval docs/wish-eval/wishes.v2.1.json --manifests ./wishcheck-manifests
 ```
 
-If the modeling agent calls `tim3d_studio(action="check")` itself, it must still pass the same `caseId`, `prompt`, target, finish stage and evidence paths, including a distinct `multiviewPath`. The evaluation harness cannot recover metadata that was never recorded. **No full v2.1 clean-room baseline has been recorded yet**: the existing v1.1 and v2 manifests predate the embedded view plan and therefore fail the v2.1 turnaround-plan gate. Those archived baselines remain readable; a new 14-case run is required for v2.1.
+If the modeling agent calls `tim3d_studio(action="check")` itself, it must still pass the same `caseId`, `prompt`, target, finish stage and evidence paths, including a distinct `multiviewPath`. The evaluation harness cannot recover metadata that was never recorded. A full v2.1 clean-room baseline is recorded in [`baseline-v2.1-clean.md`](baseline-v2.1-clean.md): **13 pass, 1 pass-with-warnings, 0 fail, automatedPass 14**, with no missing or invalid cases. The archived v1.1 and v2 manifests predate the embedded view plan and therefore fail the v2.1 turnaround-plan gate.
 
 ## Interpretation
 

@@ -2,6 +2,8 @@
 
 *Status: **single-case protocol pilot**, not the full clean-room baseline. One new headless session ran G02 under dataset v2 in a temporary home, profile, workspace, state and export tree outside the repository, using a runtime-only plugin tarball. The agent had no repository path in its cwd, home, package or environment. Its temporary directory was named after the case label, and its logs contain no checkout path or dataset-file name. It still ran with normal OS read visibility and without a working shell tool; see [Limits](#limits).*
 
+*Follow-up: the full 14-case v2.1 clean-room run is recorded in [baseline-v2.1-clean.md](baseline-v2.1-clean.md).*
+
 ![Clean-room G02 hero and labeled quad](clean-pilot-g02.jpg)
 
 ## Result

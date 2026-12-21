@@ -12,6 +12,7 @@
 - [`baseline-v1.1-fresh.zh-CN.md`](baseline-v1.1-fresh.zh-CN.md) —— 第一次完整的 14 例全新运行，附超时/恢复、隐藏尺寸锚点与工作区可见性说明。
 - [`baseline-v2-rescore.zh-CN.md`](baseline-v2-rescore.zh-CN.md) —— 用数据集 v2 对同一批 v1.1 manifest 重新评分；不运行新模型，移除隐藏尺寸失败。
 - [`baseline-v2-clean-pilot.zh-CN.md`](baseline-v2-clean-pilot.zh-CN.md) —— 使用仅运行时插件压缩包和隔离 profile 的 G02 单 case 无仓库 pilot；不是完整的洁净室基线。
+- [`baseline-v2.1-clean.zh-CN.md`](baseline-v2.1-clean.zh-CN.md) —— v2.1 下完整的 14 例无仓库基线：13 pass、1 pass-with-warnings、0 fail、automatedPass 14；逐 case 临时根目录、可用的内层 shell，且无超时。
 - [`clean-room.zh-CN.md`](clean-room.zh-CN.md) —— 无仓库协议、命令与剩余隔离限制。
 - CLI 中的 `tim3d eval` —— 校验数据集，并汇总匹配的 WishCheck manifest。
 
@@ -95,7 +96,7 @@ node bin/tim3d.mjs check <session> \
 node bin/tim3d.mjs eval docs/wish-eval/wishes.v2.1.json --manifests ./wishcheck-manifests
 ```
 
-如果由建模 Agent 自己调用 `tim3d_studio(action="check")`，同样要传入 `caseId`、`prompt`、目标、finish stage 与证据路径（包括独立的 `multiviewPath`）；评测工具无法补回未被记录的元数据。**目前尚未运行完整的 v2.1 洁净室基线**：现有 v1.1 与 v2 manifest 早于内嵌视图计划，不能通过 v2.1 的 turnaround 计划门禁。旧基线仍可读取；v2.1 需要重新运行 14 个 case。
+如果由建模 Agent 自己调用 `tim3d_studio(action="check")`，同样要传入 `caseId`、`prompt`、目标、finish stage 与证据路径（包括独立的 `multiviewPath`）；评测工具无法补回未被记录的元数据。完整的 v2.1 洁净室基线记录在 [`baseline-v2.1-clean.zh-CN.md`](baseline-v2.1-clean.zh-CN.md)：**13 pass、1 pass-with-warnings、0 fail、automatedPass 14**，无缺失或无效 case。归档的 v1.1 与 v2 manifest 早于内嵌视图计划，不能通过 v2.1 的 turnaround 计划门禁。
 
 ## 结果解释
 

@@ -2,6 +2,8 @@
 
 The [fresh v1.1 baseline](baseline-v1.1-fresh.md) was not a blind benchmark: the sessions ran with their workspace inside this repository and the installed plugin tarball carried `docs/` and the Wish cases. Agents could read the benchmark and older gallery evidence. This protocol removes that access path for future runs.
 
+A full 14-case v2.1 run using this protocol is recorded in [`baseline-v2.1-clean.md`](baseline-v2.1-clean.md): **13 pass, 1 pass-with-warnings, 0 fail, automatedPass 14**.
+
 ## Isolation layers
 
 1. **Runtime-only plugin.** `npm run pack:runtime -- --out <dir>` writes a tarball containing `lib/`, `bin/`, `locale/`, the notices and `cordis.patch.yml`. Source maps are stripped because they embed source text, notes and local paths. Its package file list is verified to exclude `docs/`, `src/`, `scripts/`, `tests/` and `.qa/`.
@@ -105,9 +107,10 @@ Use the current v2.1 contract (`wishes.v2.1.json`), which requires a verified la
 
 - **No OS-level read denial.** A separate process can still read any path visible to the user. The protocol removes the repository from the agent's cwd, home, package contents and normal environment, but a determined agent that knows the absolute checkout path could still inspect it. For a fully blind benchmark, run in a disposable machine/container with no checkout present.
 - **Network access remains.** Agents can research public references; this matches the previous run's tool environment.
-- **Nested sandboxes.** If the harness itself is launched from inside a filesystem-sandboxed environment, the inner DSH shell backend may be unavailable (`sandbox-exec` cannot be probed recursively). Launch from a normal terminal or a container with a working sandbox backend, and check the agent log for `no sandbox backend usable`.
-- **Per-case roots are safer.** Use one temporary root and DSH home per case for a full baseline; sharing a DSH home would leave sibling session files reachable.
+- **Public metadata still exists.** The runtime package still carries package metadata with the public repository URL, and CLI help names a `docs/wish-eval/...` example path. The full v2.1 run's clean-room scan found these only as metadata/help text, not as local repository or dataset reads. A strict blind run should strip that metadata or isolate the network.
+- **Nested sandboxes.** If the harness itself is launched from inside a filesystem-sandboxed environment, the inner DSH shell backend may be unavailable (`sandbox-exec` cannot be probed recursively). Launch from a normal terminal or a container with a working sandbox backend, and check the agent log for `no sandbox backend usable`. When that recursive probe is impossible, `--permission-mode danger-full-access --approval-policy never` gives the agent a working shell but removes the write sandbox; the v2.1 clean-room baseline used that fallback and records it as a deviation.
+- **Per-case roots are safer.** Use one temporary root and DSH home per case for a full baseline; sharing a DSH home would leave sibling session files reachable. A shared parent across concurrent per-case roots is still traversable from a shell; use disjoint parents or remove completed roots early.
 - **Use opaque run names.** Do not put the benchmark case id in the agent's cwd or environment. The example above uses `$CASE` as a label; a full run should use an evaluator-side mapping from opaque run ids to case ids.
-- **Not complete until all cases run.** A one-case pilot validates this method but is not a substitute for a 14-case clean-room baseline.
+- **Not complete until all cases run.** A one-case pilot validates this method but is not a substitute for a 14-case clean-room baseline; the v2.1 baseline linked above is the current full run.
 
-See the [repository-free pilot report](baseline-v2-clean-pilot.md) for the first run under this protocol.
+See the [repository-free pilot report](baseline-v2-clean-pilot.md) for the first run under this protocol and the [full v2.1 clean-room baseline](baseline-v2.1-clean.md) for the current full run.

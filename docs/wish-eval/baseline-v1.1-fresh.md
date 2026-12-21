@@ -4,7 +4,7 @@
 
 *Follow-up: the [v2 size-anchor rescore](baseline-v2-rescore.md) re-scores these same manifests under the corrected contract and removes the hidden size failure. The clean-room, timeout and manual-review caveats below still apply.*
 
-*A [repository-free clean-room protocol](clean-room.md) and a one-case [G02 pilot](baseline-v2-clean-pilot.md) now exist; the full 14-case clean-room baseline remains open.*
+*A [repository-free clean-room protocol](clean-room.md), a one-case [G02 pilot](baseline-v2-clean-pilot.md) and the full 14-case [v2.1 clean-room baseline](baseline-v2.1-clean.md) now exist.*
 
 ![Fresh baseline 3/4 renders](baseline-v1.1-fresh-heroes.jpg)
 
