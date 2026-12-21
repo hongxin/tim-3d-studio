@@ -84,10 +84,29 @@ test('WishCheck: multi-component solids and visible open NURBS are reported with
     assert.equal(check.report.summary.verdict, 'ready-with-warnings');
     assert.deepEqual(check.report.scene.multiComponentSolids, [{ name: 'pair', components: 2 }]);
     assert.deepEqual(check.report.scene.surfaceOpenNames, ['sheet']);
-    assert.ok(check.report.checks.some((item) => item.id === 'solids.single-component' && item.status === 'warn'));
+    assert.ok(check.report.checks.some((item) => item.id === 'solids.single-component' && item.status === 'info'));
     assert.ok(check.report.checks.some((item) => item.id === 'nurbs.open' && item.status === 'warn'));
     assert.equal(check.report.deliverables.solidOnlyReady, false);
     assert.ok(created.part);
+  } finally {
+    ctx.service.dispose();
+    fs.rmSync(ctx.dir, { recursive: true, force: true });
+  }
+});
+
+test('WishCheck: grouped multi-component detail parts stay informational', async () => {
+  const ctx = tempService();
+  try {
+    await ctx.service.addSolidBlock('grouped', {
+      code: 'pair = union([box(10, 10, 10, z0=0), box(10, 10, 10, z0=0) | move(30, 0, 0)])',
+      strict: true,
+      label: 'grouped detail parts',
+    });
+    const check = await ctx.service.wishCheck('grouped', { category: 'general' });
+    assert.equal(check.report.summary.ok, true);
+    assert.equal(check.report.summary.verdict, 'ready');
+    assert.equal(check.report.summary.warn, 0);
+    assert.equal(check.report.checks.find((item) => item.id === 'solids.single-component')?.status, 'info');
   } finally {
     ctx.service.dispose();
     fs.rmSync(ctx.dir, { recursive: true, force: true });

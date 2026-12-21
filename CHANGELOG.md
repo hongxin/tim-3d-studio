@@ -13,6 +13,7 @@ Wish reliability.
 - Add bridge and WishCheck tests plus MCP bridge coverage for the new actions; document the Wish reliability plan and its remaining limits.
 - Record optional `caseId`, `finishStage`, `finishNote`, `renderPath` and `exportPath` in WishCheck; verify deliverable files exist, are non-empty and are fresh relative to the document.
 - Add a versioned 14-case Wish evaluation dataset (`docs/wish-eval/`) and `tim3d eval` CLI to validate datasets and aggregate WishCheck evidence by case id.
+- Report grouped multi-component parts as informational instead of warnings, and record the retrospective 13-case baseline audit with its findings and limits.
 
 ## [0.3.0] - 2026-12-19
 

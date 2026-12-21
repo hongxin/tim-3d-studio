@@ -5,6 +5,7 @@
 ## 文件
 
 - [`wishes.v1.json`](wishes.v1.json) —— 14 个版本化 case。`prompt` 是给建模 Agent 的中文原句；`promptEn` 是参考翻译。发布后的版本不要原地修改；需要改 prompt 或尺寸锚点时新增 `wishes.v2.json`。
+- [`baseline-v1.zh-CN.md`](baseline-v1.zh-CN.md) —— 对 13 个历史画廊会话的回放审计（用当前 CLI 重新渲染并检查）；它不是正式的 14 例全新基线。
 - CLI 中的 `tim3d eval` —— 校验数据集，并汇总匹配的 WishCheck manifest。
 
 ## 已自动化的部分

@@ -5,6 +5,7 @@
 ## Files
 
 - [`wishes.v1.json`](wishes.v1.json) — 14 versioned cases. The `prompt` field is the Chinese prompt to give the modeling agent; `promptEn` is a reference translation. Do not edit a published version in place: add `wishes.v2.json` when changing prompts or anchors.
+- [`baseline-v1.md`](baseline-v1.md) — retrospective audit of 13 saved gallery sessions, rendered and checked with the current CLI. It is not the fresh 14-case baseline.
 - `tim3d eval` in the CLI — validates the dataset and aggregates matching WishCheck manifests.
 
 ## What is automated

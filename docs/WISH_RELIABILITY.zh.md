@@ -60,7 +60,7 @@ NURBS 烘焙未传厚度时，现在会尝试递减的厚度阶梯，并提交�
 ### 5. 自动化检查
 
 - `tests/bridge.test.ts`：闭合/开放 SubD 烘焙、显式 NURBS 自动厚度回退。
-- `tests/wish.test.ts`：空场景阻塞、水密通过、多连通分量警告、开放 NURBS 警告、类别仅实体门禁、单位/尺寸检查、manifest 写入与只读性。
+- `tests/wish.test.ts`：空场景阻塞、水密通过、多连通分量报告、开放 NURBS 警告、类别仅实体门禁、单位/尺寸检查、manifest 写入与只读性。
 - MCP 桥覆盖新的 `check` 动作与 SubD 烘焙动作。
 
 ## 第二切片已交付：证据与收尾边界
@@ -71,13 +71,13 @@ WishCheck 现在可以记录可选的 `caseId` 与收尾证据：
 - `renderPath` 与 `exportPath` 会记录存在性、字节数、mtime 以及相对于当前文档的新鲜度。缺失或空文件失败；过期文件警告。实时文档始终不被修改。
 - 参考指南与许愿契约明确区分：带 Cycles 毛发的 hero 图不能证明 GLB 含毛发。
 
-固定基准位于 [`docs/wish-eval/wishes.v1.json`](wish-eval/wishes.v1.json)，运行手册在 [docs/wish-eval/README.zh-CN.md](wish-eval/README.zh-CN.md)。它包含覆盖五类的 14 个 case，含尺寸锚点、最少实体门禁、收尾/证据要求与人工验收清单。manifest 汇总工具是 CLI 的 `tim3d eval`：校验数据集、按 `caseId` 匹配 manifest、检查自动门禁，并给出 pass / pass-with-warnings / fail / missing / invalid。它不运行 LLM，也不能替代视觉审阅。第一次正式基准运行仍待执行；本切片交付了数据集、`tim3d eval` 工具与证据 schema。
+固定基准位于 [`docs/wish-eval/wishes.v1.json`](wish-eval/wishes.v1.json)，运行手册在 [docs/wish-eval/README.zh-CN.md](wish-eval/README.zh-CN.md)。它包含覆盖五类的 14 个 case，含尺寸锚点、最少实体门禁、收尾/证据要求与人工验收清单。manifest 汇总工具是 CLI 的 `tim3d eval`：校验数据集、按 `caseId` 匹配 manifest、检查自动门禁，并给出 pass / pass-with-warnings / fail / missing / invalid。它不运行 LLM，也不能替代视觉审阅。第一次正式的全新基准运行仍待执行；本切片交付了数据集、`tim3d eval` 工具与证据 schema。对 13 个历史画廊会话的回放审计记录在 [`docs/wish-eval/baseline-v1.zh-CN.md`](wish-eval/baseline-v1.zh-CN.md)：13 个全部通过自动门禁，其中 3 个 pass-with-warnings，M02 缺失。该审计还暴露了多连通警告过宽；分组细节现在按 info 报告。
 
 ## 后续计划
 
 以下内容有意留到后续：
 
-1. **记录第一次基准基线。** 在隔离 profile 中跑完 14 个固定 case，保存 manifest、渲染、导出物与人工验收结论，并另行记录工具轮数/耗时/成本。数据集、`tim3d eval` 与证据 schema 已就绪。
+1. **记录第一次真正的基准基线。** 在隔离 profile 中跑完 14 个固定 case，保存 manifest、渲染、导出物与人工验收结论，并另行记录工具轮数/耗时/成本。回放审计覆盖了 13 个历史会话，但不是全新 prompt→模型运行；M02 从未生成。数据集、`tim3d eval` 与证据 schema 已就绪。
 2. **装配结构与更高层模式操作。** 增加组/根对象与对象级变换，增加实例、阵列、径向阵列与 scatter/noise，让多部件对象能编辑、重复，而不必手写成千上万个坐标。扁平 SolidPart 列表与 Sculta 表达式限制是毛绒与小块零件工作中最昂贵的部分。
 3. **多视角视觉证据。** 检查看不到唯一 3/4 视角是否掩盖了问题。标准 turnaround（正/背/侧）与可选的轮廓对比，会让“认得出”和“装配正确”变得可度量。
 4. **仍然真实的内核边界。** NURBS 仍是未裁剪张量积片体；Sculta 仍可能发生布尔近似，目前只作为警告暴露，不自动修复；视口对共面贴花壳仍有 z-fighting 限制。这些是已知边界，不是回归。

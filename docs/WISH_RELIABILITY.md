@@ -60,7 +60,7 @@ When NURBS bake is called without a thickness, it now attempts a descending thic
 ### 5. Automated checks
 
 - `tests/bridge.test.ts`: closed/open SubD bake, explicit NURBS auto-thickness fallback.
-- `tests/wish.test.ts`: empty-scene blocking, watertight pass, multi-component warnings, open-NURBS warnings, category solid-only gating, unit/size checks, manifest writing and non-mutation.
+- `tests/wish.test.ts`: empty-scene blocking, watertight pass, multi-component reporting, open-NURBS warnings, category solid-only gating, unit/size checks, manifest writing and non-mutation.
 - MCP bridge coverage for the new `check` action and SubD bake action.
 
 ## Second slice shipped: evidence and finish boundary
@@ -71,13 +71,13 @@ WishCheck now records optional `caseId` and finish evidence:
 - `renderPath` and `exportPath` are recorded with existence, byte size, mtime and freshness relative to the current document. Missing or empty files fail; stale files warn. The live document is never changed.
 - The reference guide and the Wish contract describe the distinction explicitly: a hero image with Cycles fur is not evidence that the GLB contains fur.
 
-The fixed benchmark is in [`docs/wish-eval/wishes.v1.json`](wish-eval/wishes.v1.json) with a runbook in [docs/wish-eval/README.md](wish-eval/README.md). It contains 14 cases across all five categories, with size anchors, minimum solid gates, finish/evidence requirements and manual-acceptance checklists. The manifest harness is `tim3d eval` (CLI), which validates a dataset, matches manifests by `caseId`, checks the automated gates, and reports pass / pass-with-warnings / fail / missing / invalid. It does not run an LLM and cannot replace visual review. The first recorded benchmark run is still pending; this slice ships the dataset and the `tim3d eval` harness.
+The fixed benchmark is in [`docs/wish-eval/wishes.v1.json`](wish-eval/wishes.v1.json) with a runbook in [docs/wish-eval/README.md](wish-eval/README.md). It contains 14 cases across all five categories, with size anchors, minimum solid gates, finish/evidence requirements and manual-acceptance checklists. The manifest harness is `tim3d eval` (CLI), which validates a dataset, matches manifests by `caseId`, checks the automated gates, and reports pass / pass-with-warnings / fail / missing / invalid. It does not run an LLM and cannot replace visual review. The first recorded fresh benchmark run is still pending; this slice ships the dataset and the `tim3d eval` harness. A retrospective audit of 13 saved gallery sessions is recorded in [`docs/wish-eval/baseline-v1.md`](wish-eval/baseline-v1.md): all 13 passed the automated gates with 3 pass-with-warnings and M02 missing. The audit also exposed that multi-component warnings were too broad; grouped detail parts are now reported as informational.
 
 ## Planned next slices
 
 These are intentionally outside the current slice:
 
-1. **Record the first benchmark baseline.** Run the 14 fixed cases in an isolated profile, capture manifests, renders, exports and manual acceptance judgments, and record tool-turn/time/cost metrics separately. The dataset, `tim3d eval` harness and evidence schema are now in place.
+1. **Record the first fresh benchmark baseline.** Run the 14 fixed cases in an isolated profile, capture manifests, renders, exports and manual acceptance judgments, and record tool-turn/time/cost metrics separately. The retrospective audit covers 13 saved sessions but is not a fresh prompt-to-model run; M02 has never been generated. The dataset, `tim3d eval` harness and evidence schema are now in place.
 2. **Assembly structure and higher-level pattern operations.** Add groups/root objects and object-level transforms, plus instancing, arrays, radial patterns and scatter/noise operations so multi-part objects can be edited and repeated without generating thousands of coordinates by hand. The flat SolidPart list and Sculta expression limits were the most expensive part of the plush and cubie work.
 3. **Multi-view visual evidence.** The check cannot see whether the one chosen 3/4 view is hiding a flaw. A standard turnaround (front/back/side) and optional silhouette comparison would make "recognizable" and "assembled correctly" measurable.
 4. **Kernel limits that remain real.** NURBS surfaces are still untrimmed tensor-product patches. Sculta boolean approximation can still occur and is surfaced as a warning, not repaired. The Viewport still has the z-fighting limit for coincident decal shells. These are known boundaries, not regressions.

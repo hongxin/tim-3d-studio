@@ -185,10 +185,13 @@ tim3d_studio action="check" category="<category>" caseId="<optional eval id>" pr
 \`\`\`
 
 The check proves document-level things: watertight solids, no non-manifold edges,
-consistent winding, single-component parts, visibility of freeform sources, units,
+consistent winding, component groups (multiple components inside grouped detail
+parts are reported as informational), visibility of freeform sources, units,
 optional size target, declared finish stage, and whether the scene is ready for
-solid-only formats. When renderPath/exportPath are supplied it records whether those
-files exist, their size, and whether they are fresh relative to the document. It does
+solid-only formats. Inspect the primary body for unintended splits; a grouped
+set such as eye glints, stickers or columns is legitimate. When renderPath/exportPath
+are supplied it records whether those files exist, their size, and whether they are
+fresh relative to the document. It does
 not judge likeness, composition, or whether a render finish is plausible; inspect the
 3/4 render yourself (and prefer a second side/back view when the object is complex).
 
