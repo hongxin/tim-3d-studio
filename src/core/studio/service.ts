@@ -2670,7 +2670,12 @@ export class StudioCore {
     if (format === '3dm') {
       const snapshot = await this.getSnapshot(sessionId);
       const rs = await this.ensureRhino();
-      const result = await build3dm(rs, { doc: session.doc, meshes: snapshot.meshes, warnings: snapshot.warnings });
+      const result = await build3dm(rs, {
+        doc: session.doc,
+        meshes: snapshot.meshes,
+        assembly: snapshot.assembly,
+        warnings: snapshot.warnings,
+      });
       return { bytes: result.bytes, warnings: result.warnings };
     }
     if (format === 'png') {

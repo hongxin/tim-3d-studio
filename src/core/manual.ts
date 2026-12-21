@@ -520,5 +520,7 @@ inst(tile, at=[(0,0,0), (22,0,0), (44,0,0), (0,16,0), (22,16,0), (44,16,0)], nam
   freeform instancing/repetition and freeform group membership are not exposed.
 - The Inspector edits base-part membership and inline-renames eligible group
   paths. Instance membership, group pivots and transform handles remain Sculta
-  code/API work; 3DM hierarchy is still flat.
+  code/API work. The 3DM export creates flat Rhino groups named by full group
+  path and adds each solid mesh to every ancestor group; Rhino groups cannot
+  nest.
 `;

@@ -4,7 +4,7 @@
 
 The Wish gallery proved that the geometry kernels can build complex, varied objects. It also showed where the product stops: specification defaults live in long, hand-written prompts; acceptance is mostly a watertight check plus a look at one render; the final hero image often needs an external render step; and assembled results are flat lists of named parts rather than structured, editable objects.
 
-The first slice addressed specification defaults, acceptance, and the SubD/NURBS bridges. The second slice adds a versioned evaluation set, an evidence harness, and a concrete finish/deliverable-evidence contract. The third slice started integrating Sculta's native assembly structure. The fourth slice adds an explicit multi-view evidence gate. The fifth slice adds whole-part transforms for NURBS and SubD. The sixth slice records the first full fresh 14-case baseline and exposes a hidden size anchor and workspace-level benchmark visibility. The seventh slice adds editable base-part group membership through the service, tools, CLI and Inspector. The eighth slice adds a four-side front/right/back/left turnaround review sheet. The ninth slice versions the size-anchor contract and re-scores the fresh baseline without the hidden P02 gate; instance membership, group pivots, freeform repetition and clean-room isolation remain open.
+The first slice addressed specification defaults, acceptance, and the SubD/NURBS bridges. The second slice adds a versioned evaluation set, an evidence harness, and a concrete finish/deliverable-evidence contract. The third slice started integrating Sculta's native assembly structure. The fourth slice adds an explicit multi-view evidence gate. The fifth slice adds whole-part transforms for NURBS and SubD. The sixth slice records the first full fresh 14-case baseline and exposes a hidden size anchor and workspace-level benchmark visibility. The seventh slice adds editable base-part group membership through the service, tools, CLI and Inspector. The eighth slice adds a four-side front/right/back/left turnaround review sheet. The ninth slice versions the size-anchor contract and re-scores the fresh baseline without the hidden P02 gate. The tenth slice carries native group paths into 3DM as flat Rhino groups with ancestor membership; instance membership, group pivots, freeform repetition and clean-room isolation remain open.
 
 ## First slice shipped
 
@@ -122,7 +122,7 @@ The native Sculta scene now has first-class editing surfaces instead of only rea
 - Validation reports unknown parts, invalid paths, no-op moves, target collisions and self-nested renames. The tool also warns when moving the base node of a shared-mesh part leaves the instance copies in their existing groups. Renaming does not recreate group `pivot=` overrides.
 - Coverage includes service, Studio-action, GLB, MCP and CLI tests, plus a real-browser group-editing flow in the UI smoke test.
 
-Still limited to Sculta base parts: instance-node membership, group pivot editing in the Inspector, freeform grouping/instancing, and 3DM group hierarchy remain open. Clean-room isolation remains planned work; the hidden size anchor is addressed in the ninth slice.
+Still limited to Sculta base parts: instance-node membership, group pivot editing in the Inspector and freeform grouping/instancing remain open. 3DM grouping is addressed in the tenth slice. Clean-room isolation remains planned work; the hidden size anchor is addressed in the ninth slice.
 
 ## Eighth slice shipped: four-side turnaround review sheets
 
@@ -147,12 +147,23 @@ Dataset v2 keeps the v1.1 prompts, categories, manual acceptance items and requi
 
 See the [v2 rescore report](wish-eval/baseline-v2-rescore.md) for the method and caveats.
 
+## Tenth slice shipped: 3DM group paths
+
+The `.3dm` export now carries the native Sculta grouping into Rhino:
+
+- Each assembly group path becomes a flat Rhino group named by that path (for example `roof` and `roof/panels`). Rhino groups cannot nest, so the full path is the hierarchy.
+- Every exported Sculta mesh node is added to its own group and to each ancestor group. Shared-mesh instance nodes receive the same treatment because they are named mesh nodes with a group path.
+- The existing `tim3d_studio` export route, CLI and browser 3DM export use the same exporter, so no new flag is needed. NURBS surfaces and SubD meshes remain ungrouped because they are not members of the Sculta group tree.
+- Group-table and membership round-tripping is covered by a test that reads the written `.3dm` back through OpenNURBS.
+
+Instance-node membership editing, group pivot editing, freeform grouping/instancing, and a nested Rhino layer tree remain open.
+
 ## Planned next slices
 
 These are intentionally outside the current slice:
 
 1. **Run the benchmark clean-room.** The size contract is corrected in dataset v2 and the old fresh manifests have been re-scored, but the sessions could read the repository and P01 still needed a timeout/resume. Future runs should use a repository-free workspace and record isolation before treating the baseline as clean. Record tool-turn/time/token effort separately as now done.
-2. **Freeform assembly and instance semantics.** Whole-part NURBS/SubD transforms now exist and base-part group membership is editable through the service, tools, CLI and Inspector. Remaining work is freeform repetition/instancing, instance-node and group-pivot editing, 3DM hierarchy, and deciding whether `minVisibleSolids` should count instance copies as separate solids. The native Sculta group/instance/pattern surface already exists.
+2. **Freeform assembly and instance semantics.** Whole-part NURBS/SubD transforms now exist, base-part group membership is editable through the service, tools, CLI and Inspector, and 3DM carries flat path-named Rhino groups with ancestor membership. Remaining work is freeform repetition/instancing, instance-node and group-pivot editing, a nested Rhino layer tree, and deciding whether `minVisibleSolids` should count instance copies as separate solids. The native Sculta group/instance/pattern surface already exists.
 3. **Visual evidence depth.** The v1.1 gate adds a labeled F/R/T/ISO review sheet, and the preview renderer now provides a true back/left F/R/B/L turnaround. Remaining work is content-level validation that the sheet actually contains multiple views, requiring a named turnaround in a future dataset version, and optional silhouette comparison.
 4. **Kernel limits that remain real.** NURBS surfaces are still untrimmed tensor-product patches. Sculta boolean approximation can still occur and is surfaced as a warning, not repaired. The Viewport still has the z-fighting limit for coincident decal shells. These are known boundaries, not regressions.
 5. **A first-class native finish stage (optional strategic bet).** Current contract labels external finishing rather than embedding it. If Studio-native hero parity becomes a product goal, integrate a finish/material stage rather than hiding external work in a companion script.

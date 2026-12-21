@@ -25,7 +25,7 @@ Tim 3D Studio 是原生 [DeepSeek Harness](https://github.com/deepseek-ai/deepse
 | **8** 种导出格式 | GLB、精确 Rhino `.3dm`、STEP、STL、OBJ、3MF、SVG 与 PNG |
 | **1** 份共享文档 | 你与 Agent 共用一条修订记录和一条撤销历史 |
 | **0** 次导出/导入往返 | Agent 与你的视口编辑同一份实时文档 |
-| **184** 个测试 | CI 执行类型检查、单元/集成测试与生产构建（v0.3.0） |
+| **185** 个测试 | CI 执行类型检查、单元/集成测试与生产构建（v0.3.0） |
 | **0** 次运行期网络请求 | DSH 工具、造型台与所有几何内核都在本地运行 |
 
 **快速链接：** [许愿模式](docs/WISHES.zh.md) · [快速开始](#quick-start) · [试一试](#try-it) · [为什么它不一样](#why-it-is-different) · [选择你的几何](#pick-your-geometry) · [NURBS](#nurbs-the-main-extension) · [对比 Sculta](#tim-3d-studio-and-sculta) · [Agent 工具与 MCP](#for-agents-and-other-clients) · [文档](#documentation)
@@ -389,7 +389,7 @@ node bin/tim3d.mjs sessions
 ```bash
 npm ci
 npm run typecheck
-npm test          # 本发行版共 184 个单元/集成测试
+npm test          # 本发行版共 185 个单元/集成测试
 npm run build
 npm run test:ui   # 用 Playwright 驱动真实 StudioView 与 /tim3d/* 协议
 npm run studio    # 构建并启动开发用 QA 服务
@@ -411,7 +411,7 @@ npm run studio    # 构建并启动开发用 QA 服务
 - Coons 曲面、直纹面与升阶已在 NURBS 内核中实现，但尚未通过 `tim3d_nurbs` 工具暴露。
 - 烘焙使用离散化。很厚或强烈扭曲的片体可能自交；省略厚度时默认烘焙会尝试更小的厚度阶梯，但显式厚度不会静默改小，除非设置 `autoThickness=true`。
 - WishCheck 与 `tim3d eval` 是文档/证据门禁。多视角证据是文件级的：校验证据文件与路径是否重叠，不验证图像中是否真的包含这些视图。预览渲染器可产出 F/R/T/ISO 四视图与真正带背面/左侧的 F/R/B/L 四向环绕图，但内容校验仍由人工完成。它不能判断模型是否像目标、相机构图是否好，或渲染收尾（例如 Cycles 程序化毛发）是否真的存在于 GLB 中。评测工具只校验 manifest，不运行建模会话，也不能替代人工审阅。
-- 装配信息与命名基础实体分开统计：实例副本出现在装配计数和边界中，但不计入 `minVisibleSolids`。GLB 只在没有可见 NURBS/SubD 源时保留 Sculta 原生分组/共享网格层级；混合场景会平铺并警告。NURBS/SubD 变换是可撤销的源编辑，不是 Sculta 场景节点。基础实体的分组归属可通过工具、CLI 与检查器编辑；实例节点归属、分组 pivot 编辑、自由曲面重复/归属与 3DM 分组尚未进入装配树。
+- 装配信息与命名基础实体分开统计：实例副本出现在装配计数和边界中，但不计入 `minVisibleSolids`。GLB 只在没有可见 NURBS/SubD 源时保留 Sculta 原生分组/共享网格层级；混合场景会平铺并警告。NURBS/SubD 变换是可撤销的源编辑，不是 Sculta 场景节点。基础实体的分组归属可通过工具、CLI 与检查器编辑。3DM 导出会把分组路径写成扁平的 Rhino 分组，并把实体网格加入其所有祖先分组。实例节点归属、分组 pivot 编辑与自由曲面重复/归属尚未进入装配树。
 - DDG 诊断运行在派生三角形网格上，结果依赖离散精度。NURBS 工艺分析是精确曲率/接缝的路径。
 - 轮廓拟合是在给定目标附近的局部优化。在一次运行中，轮廓边集合、可见性符号与最近目标分配会被固定；它不是渲染器，也不恢复任意拓扑。
 - WebGL 视口使用标准深度缓冲，不应用 polygon offset。在 1:100 这类小尺度下，重合或几乎重合的表面——例如覆盖在主体上的一层独立贴花壳——可能产生 z-fighting。请把颜色边界建在主体上，或保留足够的表面间距。

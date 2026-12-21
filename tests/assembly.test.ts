@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import rhino3dm from 'rhino3dm';
 import { StudioService } from '../src/service/studio-service.js';
 import { parseGlb } from '../src/core/geometry/glb.js';
 
@@ -68,6 +69,35 @@ test('assembly: a mixed freeform scene warns that the unified GLB flattens the n
     const parsed = parseGlb(glb.bytes);
     assert.equal(parsed.sceneStructure?.groups.length, 0);
     assert.ok(parsed.parts.some((part) => part.name === 'sheet'));
+  } finally {
+    ctx.service.dispose();
+    fs.rmSync(ctx.dir, { recursive: true, force: true });
+  }
+});
+
+test('assembly: 3DM export writes flat Rhino groups for native group paths with ancestor membership', async () => {
+  const ctx = tempService();
+  try {
+    await ctx.service.addSolidBlock('assembly-3dm', { code: GROUPED, strict: true, label: 'grouped roof' });
+    const result = await ctx.service.exportBytes('assembly-3dm', '3dm');
+    const rs = await (rhino3dm as unknown as () => Promise<any>)();
+    const file = rs.File3dm.fromByteArray(result.bytes);
+    const groups = [...file.allGroups].map((group: any) => group.name).sort();
+    assert.deepEqual(groups, ['roof', 'roof/panels']);
+    const nameByIndex = new Map<number, string>(
+      [...file.allGroups].map((group: any) => [group.index, group.name]),
+    );
+    const memberships = new Map<string, string[]>();
+    for (const object of file.objects) {
+      const members = (object.attributes.getGroupList() ?? []).map(
+        (index: number) => nameByIndex.get(index) ?? `#${index}`,
+      );
+      memberships.set(object.attributes.name, members.sort());
+    }
+    assert.deepEqual(memberships.get('base'), []);
+    for (const name of ['tile_0', 'tile_1', 'tile_2']) {
+      assert.deepEqual(memberships.get(name), ['roof', 'roof/panels']);
+    }
   } finally {
     ctx.service.dispose();
     fs.rmSync(ctx.dir, { recursive: true, force: true });

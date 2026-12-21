@@ -9,7 +9,7 @@
 import { displayToModel, type Vec3 } from '../math.js';
 import { unitToMeters, type SceneDocument, type Unit } from '../document.js';
 import { hexToRgba } from '../color.js';
-import type { MeshView } from '../../shared/contract.js';
+import type { AssemblyView, MeshView } from '../../shared/contract.js';
 import { decodeMeshView } from '../snapshot.js';
 import type { RhinoModule } from '../../ports/studio.js';
 
@@ -18,6 +18,8 @@ export type { RhinoModule } from '../../ports/studio.js';
 export interface Build3dmOptions {
   doc: SceneDocument;
   meshes: MeshView[];
+  /** Native Sculta assembly paths applied as flat Rhino groups. */
+  assembly?: AssemblyView | null;
   warnings?: string[];
 }
 
@@ -51,15 +53,59 @@ function colorFromMaterial(mesh: MeshView): { r: number; g: number; b: number; a
   };
 }
 
+function groupAncestors(path: string): string[] {
+  const segments = path.split('/');
+  const ancestors: string[] = [];
+  for (let length = 1; length <= segments.length; length++) ancestors.push(segments.slice(0, length).join('/'));
+  return ancestors;
+}
+
 /**
  * Write a .3dm file. Returns the number of placed objects.
  * Rhino3dm throws on invalid geometry here; callers convert that to a user-facing error.
  */
-export async function build3dm(rs: RhinoModule, options: Build3dmOptions): Promise<{ bytes: Uint8Array; objects: number; warnings: string[] }> {
+export async function build3dm(rs: RhinoModule, options: Build3dmOptions): Promise<{ bytes: Uint8Array; objects: number; groups: number; warnings: string[] }> {
   const { doc, meshes } = options;
   const warnings = [...(options.warnings ?? [])];
   const file = new rs.File3dm();
   file.settings.modelUnitSystem = unitToRhino(rs, doc.unit);
+  const groupIndices = new Map<string, number>();
+  const ensureGroup = (path: string): number | undefined => {
+    const existing = groupIndices.get(path);
+    if (existing !== undefined) return existing;
+    try {
+      const index = file.allGroups.addGroup();
+      if (!Number.isInteger(index) || index < 0) {
+        warnings.push(`3DM group "${path}" could not be created`);
+        return undefined;
+      }
+      const group = file.allGroups.get(index) as any;
+      if (group) group.name = path;
+      groupIndices.set(path, index);
+      return index;
+    } catch (error) {
+      warnings.push(`3DM group "${path}" could not be created: ${error instanceof Error ? error.message : String(error)}`);
+      return undefined;
+    }
+  };
+  const groupPathByPart = new Map<string, string>();
+  for (const group of options.assembly?.groups ?? []) ensureGroup(group.path);
+  for (const node of options.assembly?.meshNodes ?? []) {
+    if (node.groupPath) groupPathByPart.set(node.name, node.groupPath);
+  }
+  const assignGroups = (attrs: any, partName: string): void => {
+    const groupPath = groupPathByPart.get(partName);
+    if (!groupPath) return;
+    for (const ancestor of groupAncestors(groupPath)) {
+      const index = ensureGroup(ancestor);
+      if (index === undefined) continue;
+      try {
+        attrs.addToGroup(index);
+      } catch (error) {
+        warnings.push(`3DM group "${ancestor}" could not include "${partName}": ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
+  };
   let objects = 0;
   for (const part of doc.surfaces) {
     if (!part.visible) continue;
@@ -115,6 +161,7 @@ export async function build3dm(rs: RhinoModule, options: Build3dmOptions): Promi
         rm.faces.addFace(mesh.indices[t]!, mesh.indices[t + 1]!, mesh.indices[t + 2]!);
       }
       const attrs = attrsWith(rs, view.partName, colorFromMaterial(view));
+      if (view.source === 'sculta') assignGroups(attrs, view.partName);
       file.objects.addMesh(rm, attrs);
       objects++;
     } catch (error) {
@@ -123,5 +170,5 @@ export async function build3dm(rs: RhinoModule, options: Build3dmOptions): Promi
   }
   const bytes = file.toByteArray();
   if (!bytes || bytes.byteLength === 0) throw new Error('rhino3dm produced an empty 3dm file');
-  return { bytes: new Uint8Array(bytes), objects, warnings };
+  return { bytes: new Uint8Array(bytes), objects, groups: groupIndices.size, warnings };
 }
