@@ -565,6 +565,11 @@ export default function StudioView(props: StudioViewProps) {
     [runAction],
   );
 
+  const scaleGroup = useCallback(
+    async (group: string, scale: Vec3): Promise<boolean> => runAction({ action: 'scaleGroup', group, scale }),
+    [runAction],
+  );
+
   const deleteSurface = useCallback(
     async (partId: string): Promise<void> => {
       const surfaceId = partSurfaceId(partId);
@@ -776,6 +781,7 @@ export default function StudioView(props: StudioViewProps) {
     onMoveInstances: moveInstances,
     onTranslateGroup: translateGroup,
     onRotateGroup: rotateGroup,
+    onScaleGroup: scaleGroup,
   };
 
   return (

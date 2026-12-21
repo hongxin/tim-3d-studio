@@ -397,3 +397,145 @@ test('group rotation: CLI command persists the rotation block', async () => {
     fs.rmSync(ctx.dir, { recursive: true, force: true });
   }
 });
+
+test('group scale: scales base parts by per-axis factors around the group origin', async () => {
+  const ctx = tempService();
+  try {
+    await ctx.service.addSolidBlock('g', { code: RIG, strict: true, label: 'rig' });
+    const beforeCenters = await centers(ctx.service, 'g');
+    const beforeSnapshot = await ctx.service.getSnapshot('g');
+    const beforeVolumes = new Map(beforeSnapshot.solids.map((solid) => [solid.name, solid.volume]));
+    const result = await ctx.service.scaleGroup('g', 'rig', '2,1,1.5', 'agent');
+    assert.match(result.text, /Scaled 2 base part\(s\) in the group subtree around \(20, 0, 0\) mm/);
+    assert.equal(result.session.doc.history.at(-1)?.label, 'Scale group "rig" by (2, 1, 1.5)');
+
+    const afterCenters = await centers(ctx.service, 'g');
+    const pivot: Vec3 = [20, 0, 0];
+    const factors: Vec3 = [2, 1, 1.5];
+    const transform = { translate: [0, 0, 0] as Vec3, rotateDeg: [0, 0, 0] as Vec3, scale: factors };
+    for (const name of ['a', 'b']) {
+      const before = beforeCenters.get(name);
+      assert.ok(before);
+      const expected = modelToDisplay(
+        applyFreeformTransform(displayToModel(before, 0.001), transform, pivot),
+        0.001,
+      );
+      assertClose(afterCenters.get(name), expected, `${name} scale center`);
+    }
+    assertClose(shift(beforeCenters, afterCenters, 'c'), [0, 0, 0], 'sibling stays');
+
+    const afterSnapshot = await ctx.service.getSnapshot('g');
+    assert.equal(afterSnapshot.assembly?.meshNodes.find((node) => node.name === 'a')?.groupPath, 'rig');
+    assert.equal(afterSnapshot.assembly?.meshNodes.find((node) => node.name === 'b')?.groupPath, 'rig');
+    assertClose(afterSnapshot.assembly?.groups.find((group) => group.path === 'rig')?.origin, [20, 0, 0], 'explicit pivot stays');
+    for (const solid of afterSnapshot.solids) {
+      const factor = solid.name === 'c' ? 1 : 3;
+      assertClose([solid.volume], [(beforeVolumes.get(solid.name) ?? NaN) * factor], `${solid.name} volume`, 1e-2);
+    }
+
+    const blocks = ctx.service.getSession('g').doc.sculta.blocks;
+    assert.equal(blocks.length, 2);
+    assert.match(blocks[1]!.code, /a = a \| move\(-20, 0, 0\) \| scale\(2, 1, 1\.5\) \| move\(20, 0, 0\)/);
+    assert.match(blocks[1]!.code, /b = b \| move\(-20, 0, 0\) \| scale\(2, 1, 1\.5\) \| move\(20, 0, 0\)/);
+
+    await ctx.service.undo('g');
+    const undone = await centers(ctx.service, 'g');
+    for (const name of beforeCenters.keys()) {
+      assertClose(shift(beforeCenters, undone, name), [0, 0, 0], `${name} undo`);
+    }
+    await ctx.service.redo('g');
+    const redone = await centers(ctx.service, 'g');
+    for (const name of ['a', 'b']) {
+      assertClose(shift(afterCenters, redone, name), [0, 0, 0], `${name} redo`);
+    }
+  } finally {
+    ctx.service.dispose();
+    fs.rmSync(ctx.dir, { recursive: true, force: true });
+  }
+});
+
+test('group scale: supports a uniform factor and rejects invalid factors or targets', async () => {
+  const ctx = tempService();
+  try {
+    await ctx.service.addSolidBlock('g', { code: RIG, strict: true, label: 'rig' });
+    const revision = ctx.service.getSession('g').doc.revision;
+    const blocks = JSON.stringify(ctx.service.getSession('g').doc.sculta.blocks);
+    await assert.rejects(() => ctx.service.scaleGroup('g', 'rig', '0'), /greater than zero/);
+    await assert.rejects(() => ctx.service.scaleGroup('g', 'rig', '-2'), /greater than zero/);
+    await assert.rejects(() => ctx.service.scaleGroup('g', 'rig', '1,1,1'), /all 1/);
+    await assert.rejects(() => ctx.service.scaleGroup('g', 'missing', '2'), /No assembly group named "missing"/);
+    assert.equal(ctx.service.getSession('g').doc.revision, revision);
+    assert.equal(JSON.stringify(ctx.service.getSession('g').doc.sculta.blocks), blocks);
+
+    const result = await ctx.service.scaleGroup('g', 'rig', '2', 'agent');
+    assert.match(result.text, /Scale group "rig" by \(2, 2, 2\)/);
+    const blocksAfter = ctx.service.getSession('g').doc.sculta.blocks;
+    assert.equal(blocksAfter.length, 2);
+    assert.match(blocksAfter[1]!.code, /scale\(2, 2, 2\)/);
+    const volumes = new Map((await ctx.service.getSnapshot('g')).solids.map((solid) => [solid.name, solid.volume]));
+    assertClose([volumes.get('a') ?? NaN], [384 * 8], 'a uniform volume', 1e-2);
+  } finally {
+    ctx.service.dispose();
+    fs.rmSync(ctx.dir, { recursive: true, force: true });
+  }
+});
+
+test('group scale: rejects instance-bearing subtrees without committing', async () => {
+  const ctx = tempService();
+  try {
+    await ctx.service.addSolidBlock('g', { code: TREE, strict: true, label: 'instances' });
+    const revision = ctx.service.getSession('g').doc.revision;
+    const blocks = JSON.stringify(ctx.service.getSession('g').doc.sculta.blocks);
+    await assert.rejects(
+      () => ctx.service.scaleGroup('g', 'assembly', '2,2,2'),
+      /contains 2 instance node\(s\); group scale currently supports base-part-only subtrees/,
+    );
+    assert.equal(ctx.service.getSession('g').doc.revision, revision);
+    assert.equal(JSON.stringify(ctx.service.getSession('g').doc.sculta.blocks), blocks);
+  } finally {
+    ctx.service.dispose();
+    fs.rmSync(ctx.dir, { recursive: true, force: true });
+  }
+});
+
+test('group scale: CLI command persists the uniform factor block', async () => {
+  const ctx = tempService();
+  try {
+    await ctx.service.addSolidBlock('cli-scale', { code: RIG, strict: true, label: 'rig' });
+    ctx.service.dispose();
+    const env = {
+      ...process.env,
+      TIM3D_STATE_DIR: path.join(ctx.dir, 'state'),
+      TIM3D_EXPORT_DIR: path.join(ctx.dir, 'exports'),
+    };
+    const run = (...args: string[]): string =>
+      execFileSync(
+        process.execPath,
+        [
+          '--import',
+          'tsx',
+          '--input-type=module',
+          '-e',
+          "import('./src/cli/index.ts').then((module) => module.main(process.argv.slice(1)))",
+          ...args,
+        ],
+        { cwd: root, env, encoding: 'utf8' },
+      );
+    const output = run('scale-group', 'cli-scale', 'rig', '--scale', '2');
+    assert.match(output, /Scale group "rig" by \(2, 2, 2\)/);
+    const reader = new StudioService({
+      stateDir: path.join(ctx.dir, 'state'),
+      exportDir: path.join(ctx.dir, 'exports'),
+    });
+    try {
+      const blocks = reader.getSession('cli-scale').doc.sculta.blocks;
+      assert.equal(blocks.length, 2);
+      assert.match(blocks[1]!.code, /scale\(2, 2, 2\)/);
+    } finally {
+      reader.dispose();
+    }
+  } finally {
+    ctx.service.dispose();
+    fs.rmSync(ctx.dir, { recursive: true, force: true });
+  }
+});

@@ -462,7 +462,7 @@ export const ASSEMBLY_GUIDE = `# Tim 3D assembly guide
 
 Complex products should be assemblies, not coordinate dumps. Tim 3D keeps Sculta's
 native scene structure: group roots, mesh-sharing instances, arrays and transforms.
-Edit that structure in the Sculta block or the membership/pivot/instance/translation/rotation
+Edit that structure in the Sculta block or the membership/pivot/instance/translation/rotation/scaling
 actions; Studio and WishCheck surface it as evidence.
 
 ## Repeat before writing coordinates
@@ -558,13 +558,22 @@ inst(tile, at=[(0,0,0), (22,0,0), (44,0,0), (0,16,0), (22,16,0), (44,16,0)], nam
   are not rewritten.
 - The Inspector Assembly row has a Rotate action for base-part-only groups with
   θX/θY/θZ fields.
+- \`tim3d_studio(action="scaleGroup", group="rig/frame", scale=[2,1,1.5])\`
+  scales the base parts in a group subtree around the group's current origin.
+  Factors are positive uniform or per-axis; the CLI form is
+  \`tim3d scale-group <session> <group> --scale factor|x,y,z\`. Instance-bearing
+  subtrees are rejected. One appended block wraps each member in move-to-origin,
+  scale and move-back; replay checks centers and membership. Group pivot
+  definitions are not rewritten.
+- The Inspector Assembly row has a Scale action for base-part-only groups with
+  sX/sY/sZ fields (default 1).
 - A rename does not recreate group \`pivot=\` overrides on the new path.
   moveInstances also leaves source-path pivot overrides behind; if the target
   group is new, set its pivot afterwards (an existing target keeps its own
   pivot). Group translation moves subtree geometry but does not move explicit
-  group origins. Rotation is available for base-part-only subtrees around the
-  current group origin; group scale, rotation of instance-bearing subtrees and
-  freeform membership remain open.
+  group origins. Rotation and scaling are available for base-part-only subtrees
+  around the current group origin; rotation/scaling of instance-bearing
+  subtrees and freeform membership remain open.
 
 ## Delivery and current limits
 
@@ -579,10 +588,10 @@ inst(tile, at=[(0,0,0), (22,0,0), (44,0,0), (0,16,0), (22,16,0), (44,16,0)], nam
   freeform instancing/repetition and freeform group membership are not exposed.
 - The Inspector edits base-part membership, inline-renames eligible group
   paths, sets group pivots, moves literal-inst() instance membership and
-  translates group subtrees and rotates base-part-only group subtrees.
-  Non-literal group expressions, group scale, rotation of instance-bearing
-  subtrees, explicit group-origin movement and freeform membership remain
-  Sculta code/API work. The 3DM export creates flat Rhino groups named
+  translates group subtrees and rotates/scales base-part-only group subtrees.
+  Non-literal group expressions, rotation/scaling of instance-bearing subtrees,
+  explicit group-origin movement and freeform membership remain Sculta code/API
+  work. The 3DM export creates flat Rhino groups named
   by full group path, adds each solid mesh to every ancestor group, and writes
   a matching nested Rhino layer tree (one layer per path segment, objects on
   their deepest group layer); Rhino groups cannot nest. Ungrouped and freeform

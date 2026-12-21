@@ -195,6 +195,7 @@ export type StudioAction =
   | { action: 'moveInstances'; from: string; to: string }
   | { action: 'translateGroup'; group: string; by: string | Vec3 }
   | { action: 'rotateGroup'; group: string; rotateDeg: string | Vec3 }
+  | { action: 'scaleGroup'; group: string; scale: string | number | Vec3 }
   | { action: 'setVisibility'; surfaceId: string; visible: boolean }
   | { action: 'setSubdVisibility'; subdId: string; visible: boolean }
   | { action: 'setSubdMaterial'; subdId: string; color?: string; metallic?: number; roughness?: number; opacity?: number }

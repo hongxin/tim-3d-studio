@@ -663,6 +663,10 @@ async function main() {
       await assemblyPage.locator('.tim3d-group-row[data-group="roof/tiles"] .tim3d-rotate-action').count(),
       0,
     );
+    assert.equal(
+      await assemblyPage.locator('.tim3d-group-row[data-group="roof/tiles"] .tim3d-scale-action').count(),
+      0,
+    );
 
     // Rotation stays available for base-part-only groups; the form uses the
     // group's current origin as its pivot and reveals no fields for instance groups.
@@ -681,6 +685,29 @@ async function main() {
     await assemblyPage.getByRole('tab', { name: 'History' }).click();
     await assemblyPage.waitForFunction(
       () => document.querySelector('.tim3d-inspector')?.innerText.includes('Rotate group "frame" by (0, 0, 90) degrees'),
+      undefined,
+      { timeout: 10_000 },
+    );
+    await assemblyPage.getByRole('tab', { name: 'Objects' }).click();
+    await assemblyPage.waitForSelector('.tim3d-group-row[data-group="frame"]');
+
+    // Scale keeps the same base-part-only gate and uses the group's current
+    // origin as its pivot; the three factors default to 1.
+    await assemblyPage
+      .locator('.tim3d-group-row[data-group="frame"] .tim3d-scale-action')
+      .click();
+    await assemblyPage.waitForSelector('.tim3d-group-scale-form');
+    const scaleInputs = assemblyPage.locator('.tim3d-group-scale-form input');
+    const applyScale = assemblyPage.getByRole('button', { name: 'Apply scale to group frame' });
+    assert.equal(await applyScale.isDisabled(), true);
+    await scaleInputs.nth(0).fill('2');
+    assert.equal(await applyScale.isDisabled(), false);
+    await assemblyPage.screenshot({ path: path.join(artifactsDir, '06h-assembly-group-scale-light.png') });
+    await applyScale.click();
+    await assemblyPage.waitForSelector('.tim3d-group-scale-form', { state: 'detached' });
+    await assemblyPage.getByRole('tab', { name: 'History' }).click();
+    await assemblyPage.waitForFunction(
+      () => document.querySelector('.tim3d-inspector')?.innerText.includes('Scale group "frame" by (2, 1, 1)'),
       undefined,
       { timeout: 10_000 },
     );

@@ -25,7 +25,7 @@ Tim 3D Studio 是原生 [DeepSeek Harness](https://github.com/deepseek-ai/deepse
 | **8** 种导出格式 | GLB、精确 Rhino `.3dm`、STEP、STL、OBJ、3MF、SVG 与 PNG |
 | **1** 份共享文档 | 你与 Agent 共用一条修订记录和一条撤销历史 |
 | **0** 次导出/导入往返 | Agent 与你的视口编辑同一份实时文档 |
-| **220** 个测试 | CI 执行类型检查、单元/集成测试与生产构建（v0.3.0） |
+| **224** 个测试 | CI 执行类型检查、单元/集成测试与生产构建（v0.3.0） |
 | **0** 次运行期网络请求 | DSH 工具、造型台与所有几何内核都在本地运行 |
 
 **快速链接：** [许愿模式](docs/WISHES.zh.md) · [快速开始](#quick-start) · [试一试](#try-it) · [为什么它不一样](#why-it-is-different) · [选择你的几何](#pick-your-geometry) · [NURBS](#nurbs-the-main-extension) · [对比 Sculta](#tim-3d-studio-and-sculta) · [Agent 工具与 MCP](#for-agents-and-other-clients) · [文档](#documentation)
@@ -356,6 +356,7 @@ node bin/tim3d.mjs rename-group cli-vessel case/cover case/lid
 node bin/tim3d.mjs group-pivot cli-vessel case/lid --pivot center
 node bin/tim3d.mjs translate-group cli-vessel case/lid --by 0,0,10
 node bin/tim3d.mjs rotate-group cli-vessel case/lid --rotate 0,0,90
+node bin/tim3d.mjs scale-group cli-vessel case/lid --scale 1.1
 node bin/tim3d.mjs export cli-vessel --format step --out ./vessel.step
 node bin/tim3d.mjs render cli-vessel --out ./vessel.png --view iso --size 1600
 node bin/tim3d.mjs render cli-vessel --out ./vessel-turnaround.png --view turnaround --labels --size 2048
@@ -364,7 +365,7 @@ node bin/tim3d.mjs sessions
 
 完整命令见 `node bin/tim3d.mjs help`。状态默认保存在 `~/.tim-3d-studio/sessions`；可用 `--state-dir`/`--export-dir` 或上述环境变量覆盖。
 
-`group` 与 `rename-group` 改写命名基础实体的 Sculta 原生分组归属。`move-instances` 通过原地改写字面量 `inst()` group 参数，移动分组直属的实例节点；`""` 表示场景根。`group-pivot` 设置分组导出原点而不改变成员，接受 `origin`、`center`、`base` 或 `x,y,z`。`translate-group` 把分组子树中所有基础实体与实例节点按一个向量平移（`--by x,y,z`），重写字面量 `inst()` 的 `at=` 表达式，并为基础实体追加一个 move 块；分组 pivot 定义保持不动。`rotate-group` 让仅含基础实体的分组子树绕分组当前原点按欧拉角旋转（`--rotate x,y,z`，单位为度）；含实例节点的子树会被拒绝。
+`group` 与 `rename-group` 改写命名基础实体的 Sculta 原生分组归属。`move-instances` 通过原地改写字面量 `inst()` group 参数，移动分组直属的实例节点；`""` 表示场景根。`group-pivot` 设置分组导出原点而不改变成员，接受 `origin`、`center`、`base` 或 `x,y,z`。`translate-group` 把分组子树中所有基础实体与实例节点按一个向量平移（`--by x,y,z`），重写字面量 `inst()` 的 `at=` 表达式，并为基础实体追加一个 move 块；分组 pivot 定义保持不动。`rotate-group` 让仅含基础实体的分组子树绕分组当前原点按欧拉角旋转（`--rotate x,y,z`，单位为度）；含实例节点的子树会被拒绝。`scale-group` 接受正比例因子或 `x,y,z`（`--scale`），绕同一原点缩放仅含基础实体的子树；含实例节点的子树会被拒绝。
 
 <a id="documentation"></a>
 
@@ -396,7 +397,7 @@ node bin/tim3d.mjs sessions
 ```bash
 npm ci
 npm run typecheck
-npm test          # 本发行版共 220 个单元/集成测试
+npm test          # 本发行版共 224 个单元/集成测试
 npm run build
 npm run test:ui   # 用 Playwright 驱动真实 StudioView 与 /tim3d/* 协议
 npm run studio    # 构建并启动开发用 QA 服务
@@ -418,7 +419,7 @@ npm run studio    # 构建并启动开发用 QA 服务
 - Coons 曲面、直纹面与升阶已在 NURBS 内核中实现，但尚未通过 `tim3d_nurbs` 工具暴露。
 - 烘焙使用离散化。很厚或强烈扭曲的片体可能自交；省略厚度时默认烘焙会尝试更小的厚度阶梯，但显式厚度不会静默改小，除非设置 `autoThickness=true`。
 - WishCheck 与 `tim3d eval` 是文档/证据门禁。在能读取文件的主机上，WishCheck 会打开提供的多视角 PNG，执行结构化的复核图启发式检查（方形 2×2、四个非空面板、类似标签的标记），并验证任何内嵌的 Studio 视图计划（有序视角、规范标签、文档 id/修订/单位，以及绑定计划与解码像素的 SHA-256 摘要）。数据集 v2.1 要求带标签的 F/R/B/L turnaround 且计划验证通过；v2 接受 quad 或 turnaround。Studio 只给 quad/turnaround 两张复核图写入计划，不给单视图写入；任意重新标注的外部图片、标签像素 OCR 与轮廓对比仍需人工或尚未实现。它不能判断模型是否像目标、相机构图是否好，或外部收尾（例如 Cycles 程序化毛发）是否真的存在于 GLB 中。评测工具只校验 manifest，不运行建模会话，也不能替代人工审阅。
-- 装配信息与命名基础实体分开统计：实例副本出现在装配计数和边界中，但不计入 `minVisibleSolids`。GLB 只在没有可见 NURBS/SubD 源时保留 Sculta 原生分组/共享网格层级；混合场景会平铺并警告。NURBS/SubD 变换是可撤销的源编辑，不是 Sculta 场景节点。基础实体归属、分组 pivot、字面量 `inst()` 的实例归属、分组子树中全部成员几何的平移，以及仅含基础实体的分组子树旋转，均可通过工具、CLI 与检查器编辑；分组平移会原地重写实例的 `at=` 表达式，并为基础实体追加一个 move 块，分组旋转则按 X→Y→Z 角度绕分组当前原点旋转。分组 pivot 定义保持不动。含实例节点的分组重命名、非字面量 `group=` 表达式、含实例子树的旋转、分组缩放与自由曲面重复/归属仍不可用。3DM 导出会把分组路径写成扁平的 Rhino 分组、把实体网格加入其所有祖先分组，并额外写出对应的嵌套 Rhino 图层树；每个对象位于其最深分组图层，未分组或自由曲面对象留在 Default 图层。
+- 装配信息与命名基础实体分开统计：实例副本出现在装配计数和边界中，但不计入 `minVisibleSolids`。GLB 只在没有可见 NURBS/SubD 源时保留 Sculta 原生分组/共享网格层级；混合场景会平铺并警告。NURBS/SubD 变换是可撤销的源编辑，不是 Sculta 场景节点。基础实体归属、分组 pivot、字面量 `inst()` 的实例归属、分组子树中全部成员几何的平移，以及仅含基础实体的分组子树旋转/缩放，均可通过工具、CLI 与检查器编辑；分组平移会原地重写实例的 `at=` 表达式，并为基础实体追加一个 move 块，分组旋转/缩放则围绕分组当前原点并接受正比例因子。分组 pivot 定义保持不动。含实例节点的分组重命名、非字面量 `group=` 表达式、含实例子树的旋转/缩放与自由曲面重复/归属仍不可用。3DM 导出会把分组路径写成扁平的 Rhino 分组、把实体网格加入其所有祖先分组，并额外写出对应的嵌套 Rhino 图层树；每个对象位于其最深分组图层，未分组或自由曲面对象留在 Default 图层。
 - DDG 诊断运行在派生三角形网格上，结果依赖离散精度。NURBS 工艺分析是精确曲率/接缝的路径。
 - 轮廓拟合是在给定目标附近的局部优化。在一次运行中，轮廓边集合、可见性符号与最近目标分配会被固定；它不是渲染器，也不恢复任意拓扑。
 - WebGL 视口使用标准深度缓冲，不应用 polygon offset。在 1:100 这类小尺度下，重合或几乎重合的表面——例如覆盖在主体上的一层独立贴花壳——可能产生 z-fighting。请把颜色边界建在主体上，或保留足够的表面间距。

@@ -290,6 +290,13 @@ test('MCP stdio bridge serves the shared tim3d tools and speaks standard MCP', {
     assert.equal(rotatedGroup.error, undefined);
     assert.equal(rotatedGroup.result.isError, false);
     assert.match(rotatedGroup.result.content[0].text, /Rotate group "rig\/chassis" by \(0, 0, 30\) degrees/);
+    const scaledGroup = await client.request('tools/call', {
+      name: 'tim3d_studio',
+      arguments: { action: 'scaleGroup', group: 'rig/chassis', scale: '1.1' },
+    });
+    assert.equal(scaledGroup.error, undefined);
+    assert.equal(scaledGroup.result.isError, false);
+    assert.match(scaledGroup.result.content[0].text, /Scale group "rig\/chassis" by \(1\.1, 1\.1, 1\.1\)/);
 
     const subd = await client.request('tools/call', {
       name: 'tim3d_subd',

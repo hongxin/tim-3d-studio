@@ -58,6 +58,8 @@ Wish reliability.
 - Cover subtree/sibling behavior, base plus instance moves, source forms, failure rollback, undo/redo, CLI/MCP persistence and the browser form; document that group rotation/scale, explicit group-origin transforms and freeform repetition remain open.
 - Add `rotateGroup` to the service, Studio action, MCP tool, CLI (`tim3d rotate-group <session> <group> --rotate x,y,z`) and Inspector: rotate base-part-only group subtrees around the group's current origin with Sculta X-then-Y-then-Z degrees. Instance-bearing subtrees are rejected; translation remains available for them.
 - Append one move-to-origin / rotate / move-back block per member, replay the candidate, and compare every scene node's world-space center against the same Euler rotation before one undoable commit. Preserve group membership, siblings, volumes and pivot definitions; cover custom-origin rotation, combined-angle order, instance rejection, undo/redo, CLI/MCP and the browser form.
+- Add `scaleGroup` to the service, Studio action, MCP tool, CLI (`tim3d scale-group <session> <group> --scale factor|x,y,z`) and Inspector: scale base-part-only group subtrees around the group's current origin with positive uniform or per-axis factors. Instance-bearing subtrees are rejected.
+- Append one move-to-origin / scale / move-back block per member, replay, and compare centers plus volumes and membership before one undoable commit; cover per-axis and uniform factors, custom origins, invalid/instance rejection without commit, undo/redo, CLI/MCP and the browser form.
 
 ## [0.3.0] - 2026-12-19
 

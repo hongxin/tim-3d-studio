@@ -31,6 +31,7 @@ export interface InspectorCallbacks {
   onMoveInstances(from: string, to: string): Promise<boolean>;
   onTranslateGroup(group: string, by: Vec3): Promise<boolean>;
   onRotateGroup(group: string, rotateDeg: Vec3): Promise<boolean>;
+  onScaleGroup(group: string, scale: Vec3): Promise<boolean>;
 }
 
 interface InspectorProps extends InspectorCallbacks {
@@ -340,6 +341,7 @@ function ObjectsPanel({
   onMoveInstances,
   onTranslateGroup,
   onRotateGroup,
+  onScaleGroup,
 }: {
   snapshot: StudioSnapshot;
   selectedPartId: string | null;
@@ -357,6 +359,7 @@ function ObjectsPanel({
   onMoveInstances: InspectorCallbacks['onMoveInstances'];
   onTranslateGroup: InspectorCallbacks['onTranslateGroup'];
   onRotateGroup: InspectorCallbacks['onRotateGroup'];
+  onScaleGroup: InspectorCallbacks['onScaleGroup'];
 }) {
   const [renamingGroup, setRenamingGroup] = useState<string | null>(null);
   const [groupDraft, setGroupDraft] = useState('');
@@ -374,6 +377,9 @@ function ObjectsPanel({
   const [rotateGroup, setRotateGroup] = useState<string | null>(null);
   const [rotateDraft, setRotateDraft] = useState<[string, string, string]>(['', '', '']);
   const [rotateSaving, setRotateSaving] = useState(false);
+  const [scaleGroup, setScaleGroup] = useState<string | null>(null);
+  const [scaleDraft, setScaleDraft] = useState<[string, string, string]>(['1', '1', '1']);
+  const [scaleSaving, setScaleSaving] = useState(false);
   const selectedSolid = snapshot.solids.find((s) => solidPartId(s) === selectedPartId);
   const selectedSubd = snapshot.subdivisions.find((s) => subdivisionPartId(s) === selectedPartId);
   const hasAny = snapshot.surfaces.length > 0 || snapshot.subdivisions.length > 0 || snapshot.solids.length > 0;
@@ -399,11 +405,16 @@ function ObjectsPanel({
   const rotateValid =
     rotateNumbers.every((value) => Number.isFinite(value))
     && rotateNumbers.some((value) => value !== 0);
+  const scaleNumbers = scaleDraft.map((value) => Number(value)) as [number, number, number];
+  const scaleValid =
+    scaleNumbers.every((value) => Number.isFinite(value) && value > 0)
+    && scaleNumbers.some((value) => Math.abs(value - 1) >= 1e-9);
   const openGroupPivot = (group: { path: string; origin?: Vec3 }): void => {
     setRenamingGroup(null);
     setInstancesGroup(null);
     setTranslateGroup(null);
     setRotateGroup(null);
+    setScaleGroup(null);
     setPivotGroup(group.path);
     if (groupOriginIsZero(group.origin)) {
       setPivotMode('origin');
@@ -445,6 +456,7 @@ function ObjectsPanel({
     setPivotGroup(null);
     setTranslateGroup(null);
     setRotateGroup(null);
+    setScaleGroup(null);
     setInstancesGroup(groupPath);
     setInstancesTarget(groupPath);
   };
@@ -453,6 +465,7 @@ function ObjectsPanel({
     setPivotGroup(null);
     setInstancesGroup(null);
     setRotateGroup(null);
+    setScaleGroup(null);
     setTranslateDraft(['', '', '']);
     setTranslateGroup(groupPath);
   };
@@ -461,8 +474,18 @@ function ObjectsPanel({
     setPivotGroup(null);
     setInstancesGroup(null);
     setTranslateGroup(null);
+    setScaleGroup(null);
     setRotateDraft(['', '', '']);
     setRotateGroup(groupPath);
+  };
+  const openGroupScale = (groupPath: string): void => {
+    setRenamingGroup(null);
+    setPivotGroup(null);
+    setInstancesGroup(null);
+    setTranslateGroup(null);
+    setRotateGroup(null);
+    setScaleDraft(['1', '1', '1']);
+    setScaleGroup(groupPath);
   };
   const submitGroupTranslation = async (
     event: React.FormEvent<HTMLFormElement>,
@@ -490,6 +513,20 @@ function ObjectsPanel({
       if (ok) setRotateGroup(null);
     } finally {
       setRotateSaving(false);
+    }
+  };
+  const submitGroupScale = async (
+    event: React.FormEvent<HTMLFormElement>,
+    source: string,
+  ): Promise<void> => {
+    event.preventDefault();
+    if (scaleSaving || !scaleValid) return;
+    setScaleSaving(true);
+    try {
+      const ok = await onScaleGroup(source, scaleNumbers);
+      if (ok) setScaleGroup(null);
+    } finally {
+      setScaleSaving(false);
     }
   };
   const submitGroupInstances = async (event: React.FormEvent<HTMLFormElement>, source: string): Promise<void> => {
@@ -741,6 +778,71 @@ function ObjectsPanel({
                     </div>
                   );
                 }
+                if (scaleGroup === group.path) {
+                  return (
+                    <div
+                      key={group.path}
+                      className="tim3d-object-row tim3d-group-row"
+                      role="listitem"
+                      data-group={group.path}
+                      data-editing="true"
+                      data-scale-editing="true"
+                    >
+                      <form
+                        className="tim3d-group-pivot-form tim3d-group-scale-form"
+                        onSubmit={(event) => {
+                          void submitGroupScale(event, group.path);
+                        }}
+                      >
+                        <span className="tim3d-group-pivot-target">{group.path}</span>
+                        <span className="tim3d-group-pivot-point">
+                          {scaleDraft.map((value, index) => {
+                            const axis = ['X', 'Y', 'Z'][index] ?? String(index + 1);
+                            return (
+                              <input
+                                key={axis}
+                                type="number"
+                                step="any"
+                                value={value}
+                                placeholder={`s${axis}`}
+                                aria-label={t('objects.groupScalePointAria', { group: group.path, axis })}
+                                title={t('objects.groupScalePointAria', { group: group.path, axis })}
+                                disabled={scaleSaving}
+                                onChange={(event) => {
+                                  const next = event.currentTarget.value;
+                                  setScaleDraft((current) => {
+                                    const updated: [string, string, string] = [...current];
+                                    updated[index] = next;
+                                    return updated;
+                                  });
+                                }}
+                              />
+                            );
+                          })}
+                        </span>
+                        <button
+                          type="submit"
+                          className="tim3d-row-action"
+                          aria-label={t('objects.groupScaleSaveAria', { group: group.path })}
+                          title={t('objects.groupScaleSaveAria', { group: group.path })}
+                          disabled={scaleSaving || !scaleValid}
+                        >
+                          <Icon name="check" size={15} />
+                        </button>
+                        <button
+                          type="button"
+                          className="tim3d-row-action"
+                          aria-label={t('objects.groupScaleCancelAria')}
+                          title={t('objects.groupScaleCancelAria')}
+                          disabled={scaleSaving}
+                          onClick={() => setScaleGroup(null)}
+                        >
+                          <Icon name="close" size={15} />
+                        </button>
+                      </form>
+                    </div>
+                  );
+                }
                 if (instancesGroup === group.path) {
                   return (
                     <div
@@ -873,6 +975,7 @@ function ObjectsPanel({
                           setInstancesGroup(null);
                           setTranslateGroup(null);
                           setRotateGroup(null);
+                          setScaleGroup(null);
                           setRenamingGroup(group.path);
                           setGroupDraft(group.path);
                         }}
@@ -911,6 +1014,17 @@ function ObjectsPanel({
                         <Icon name="rotate" size={15} />
                       </button>
                     ) : null}
+                    {group.meshNodeCount > 0 && !groupHasInstanceNodes(snapshot, group.path) ? (
+                      <button
+                        type="button"
+                        className="tim3d-scale-action"
+                        aria-label={t('objects.groupScaleAria', { group: group.path })}
+                        title={t('objects.groupScaleAria', { group: group.path })}
+                        onClick={() => openGroupScale(group.path)}
+                      >
+                        <Icon name="scale" size={15} />
+                      </button>
+                    ) : null}
                     {directInstances ? (
                       <button
                         type="button"
@@ -931,6 +1045,8 @@ function ObjectsPanel({
             <p className="tim3d-hint-line">{t('objects.assemblyTranslateHint')}</p>
           ) : rotateGroup ? (
             <p className="tim3d-hint-line">{t('objects.assemblyRotateHint')}</p>
+          ) : scaleGroup ? (
+            <p className="tim3d-hint-line">{t('objects.assemblyScaleHint')}</p>
           ) : assembly.groups.length > 0 ? (
             <p className="tim3d-hint-line">{t('objects.assemblyPivotHint')}</p>
           ) : null}
@@ -1729,6 +1845,7 @@ export function Inspector({
   onMoveInstances,
   onTranslateGroup,
   onRotateGroup,
+  onScaleGroup,
 }: InspectorProps) {
   const selectedNurbs = snapshot.surfaces.find((surface) => surfacePartId(surface) === selectedPartId) ?? null;
   const objectCount = snapshot.surfaces.length + snapshot.subdivisions.length + snapshot.solids.length;
@@ -1767,6 +1884,7 @@ export function Inspector({
             onMoveInstances={onMoveInstances}
             onTranslateGroup={onTranslateGroup}
             onRotateGroup={onRotateGroup}
+            onScaleGroup={onScaleGroup}
           />
         ) : null}
         {tab === 'surface' ? (

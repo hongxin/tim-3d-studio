@@ -273,6 +273,43 @@ function parseGroupRotationVector(raw: unknown): Vec3 {
   return spec.point;
 }
 
+function parseGroupScale(raw: unknown): Vec3 {
+  const invalid = (): Tim3dError =>
+    new Tim3dError('Group scale requires a positive factor or a vector [sx, sy, sz] / "sx, sy, sz"');
+  if (raw === undefined || raw === null) throw invalid();
+  let factors: Vec3;
+  if (typeof raw === 'number') {
+    factors = [raw, raw, raw];
+  } else if (typeof raw === 'string') {
+    const text = raw.trim();
+    if (text === '') throw invalid();
+    if (!text.includes(',')) {
+      const value = Number(text.replace(/^\(/, '').replace(/\)$/, '').trim());
+      if (!Number.isFinite(value)) throw invalid();
+      factors = [value, value, value];
+    } else {
+      let spec: GroupPivotSpec;
+      try {
+        spec = parseGroupPivotSpec(raw);
+      } catch {
+        throw invalid();
+      }
+      if (spec.kind !== 'point') throw invalid();
+      factors = spec.point;
+    }
+  } else if (Array.isArray(raw) && raw.length === 3) {
+    const spec = parseGroupPivotSpec(raw);
+    if (spec.kind !== 'point') throw invalid();
+    factors = spec.point;
+  } else {
+    throw invalid();
+  }
+  if (factors.some((value) => !Number.isFinite(value) || value <= 0)) {
+    throw new Tim3dError('Group scale factors must be finite and greater than zero');
+  }
+  return factors;
+}
+
 function glbPartCenters(parsed: ParsedGlb): Map<string, Vec3> {
   const centers = new Map<string, Vec3>();
   for (const part of parsed.parts) {
@@ -1814,6 +1851,151 @@ export class StudioCore {
   }
 
   /**
+   * Scale the base parts in a group subtree around the group's current origin.
+   *
+   * Positive uniform or per-axis factors are appended as native `scale()`
+   * operations in one block. Instance nodes are rejected because scaling each
+   * instance placement and its own scale argument is not supported by the
+   * source rewriter. Group pivot definitions are not rewritten.
+   */
+  async scaleGroup(
+    sessionId: string,
+    groupRaw: unknown,
+    scaleRaw: unknown,
+    actor: HistoryActor = 'agent',
+  ): Promise<{ session: SessionState; text: string }> {
+    const group = normalizeGroupPath(groupRaw, { allowRoot: false });
+    const factors = parseGroupScale(scaleRaw);
+    if (factors.every((value) => Math.abs(value - 1) < 1e-9)) {
+      throw new Tim3dError('Group scale factors are all 1');
+    }
+    const session = this.getSession(sessionId);
+    const snapshot = await this.getSnapshot(sessionId);
+    const assembly = snapshot.assembly;
+    if (!assembly) throw new Tim3dError('No assembly structure is present');
+    const groupInfo = assembly.groups.find((entry) => entry.path === group);
+    if (!groupInfo) {
+      throw new Tim3dError(`No assembly group named "${group}" in this document`);
+    }
+    const targetNodes = assembly.meshNodes.filter((node) => withinGroup(group, node.groupPath));
+    if (targetNodes.length === 0) {
+      throw new Tim3dError(`Group "${group}" has no mesh nodes to scale`);
+    }
+    const baseNames = new Set(snapshot.solids.map((solid) => solid.name));
+    const instanceNodes = targetNodes.filter((node) => !baseNames.has(node.name));
+    if (instanceNodes.length > 0) {
+      throw new Tim3dError(
+        `Group "${group}" contains ${instanceNodes.length} instance node(s); group scale currently supports base-part-only subtrees. Use translateGroup for instance-bearing groups.`,
+      );
+    }
+    const targetBaseParts = [...new Set(targetNodes.map((node) => node.name))]
+      .sort((left, right) => left.localeCompare(right));
+    const pivot: Vec3 = groupInfo.origin ? [groupInfo.origin[0], groupInfo.origin[1], groupInfo.origin[2]] : [0, 0, 0];
+    const beforeRuntime = await this.ensureRuntime(session);
+    if (!beforeRuntime) {
+      throw new Tim3dError('Sculta runtime is unavailable — cannot verify a group scale');
+    }
+    const beforeParsed = parseGlb(beforeRuntime.exportGlb());
+    const beforeCenters = glbPartCenters(beforeParsed);
+    const beforePaths = new Map(assembly.meshNodes.map((node) => [node.name, node.groupPath]));
+
+    const candidate = cloneDocument(session.doc);
+    const px = fmtNum(pivot[0], 6);
+    const py = fmtNum(pivot[1], 6);
+    const pz = fmtNum(pivot[2], 6);
+    const sx = fmtNum(factors[0], 6);
+    const sy = fmtNum(factors[1], 6);
+    const sz = fmtNum(factors[2], 6);
+    candidate.sculta.blocks.push({
+      id: randomId('blk'),
+      code: targetBaseParts
+        .map((name) => `${name} = ${name} | move(${fmtNum(-pivot[0], 6)}, ${fmtNum(-pivot[1], 6)}, ${fmtNum(-pivot[2], 6)}) | scale(${sx}, ${sy}, ${sz}) | move(${px}, ${py}, ${pz})`)
+        .join('\n'),
+      strict: true,
+      label: `Scale group "${group}"`,
+      createdAt: nowIso(),
+    });
+
+    let engine: ScultaEngine;
+    try {
+      engine = await this.ensureEngine();
+    } catch (error) {
+      throw new Tim3dError(`Sculta engine is unavailable: ${error instanceof Error ? error.message : String(error)}`);
+    }
+    let runtime: ScultaRuntime;
+    try {
+      runtime = ScultaRuntime.replay(engine, candidate);
+    } catch (error) {
+      if (error instanceof ScultaReplayError) throw new Tim3dError(error.message, 'sculta_replay_failed');
+      throw error;
+    }
+    const unitScale = unitToMeters(session.doc.unit);
+    const transform: FreeformTransform = { translate: [0, 0, 0], rotateDeg: [0, 0, 0], scale: factors };
+    const tolerance = 1e-4;
+    try {
+      const afterParsed = parseGlb(runtime.exportGlb());
+      const afterCenters = glbPartCenters(afterParsed);
+      const afterPaths = new Map(
+        (afterParsed.sceneStructure?.meshNodes ?? []).map((node) => [node.name, node.groupPath]),
+      );
+      const missing: string[] = [];
+      const notMoved: string[] = [];
+      const outsideMoved: string[] = [];
+      for (const node of assembly.meshNodes) {
+        const target = withinGroup(group, node.groupPath);
+        const before = beforeCenters.get(node.name);
+        const after = afterCenters.get(node.name);
+        if (!before || !after) {
+          missing.push(node.name);
+          continue;
+        }
+        const expected = target
+          ? modelToDisplay(
+            applyFreeformTransform(displayToModel(before, unitScale), transform, pivot),
+            unitScale,
+          )
+          : before;
+        if (vec3Close(after, expected, tolerance)) continue;
+        if (target) notMoved.push(node.name);
+        else outsideMoved.push(node.name);
+      }
+      if (missing.length > 0) {
+        throw new Tim3dError(`Group scale validation could not find geometry for node(s): ${summarizeNodeNames(missing)}`);
+      }
+      if (notMoved.length > 0) {
+        throw new Tim3dError(`Group scale did not scale target node(s) as expected: ${summarizeNodeNames(notMoved)}.`);
+      }
+      if (outsideMoved.length > 0) {
+        throw new Tim3dError(
+          `Group scale unexpectedly moved node(s) outside "${group}": ${summarizeNodeNames(outsideMoved)}.`,
+        );
+      }
+      const changedMembership = assembly.meshNodes.filter((node) => afterPaths.get(node.name) !== beforePaths.get(node.name));
+      if (changedMembership.length > 0) {
+        throw new Tim3dError(
+          `Group scale changed group membership for node(s): ${summarizeNodeNames(changedMembership.map((node) => node.name))}`,
+        );
+      }
+    } catch (error) {
+      runtime.free();
+      throw error;
+    }
+
+    const label = `Scale group "${group}" by (${fmtNum(factors[0], 3)}, ${fmtNum(factors[1], 3)}, ${fmtNum(factors[2], 3)})`;
+    this.commit(session, candidate, { action: 'assembly', label, actor }, runtime);
+    const after = await this.getSnapshot(sessionId);
+    return {
+      session,
+      text: [
+        `OK — ${label} (rev ${session.doc.revision}, unit ${session.doc.unit})`,
+        `Scaled ${targetBaseParts.length} base part(s) in the group subtree around (${fmtNum(pivot[0], 3)}, ${fmtNum(pivot[1], 3)}, ${fmtNum(pivot[2], 3)}) ${session.doc.unit}.`,
+        'Group pivot definitions were not rewritten; center/base-derived origins follow the moved geometry.',
+        `Assembly: ${after.assembly?.groups.length ?? 0} group(s), ${after.assembly?.meshNodeCount ?? 0} mesh node(s).`,
+      ].join('\n'),
+    };
+  }
+
+  /**
    * Rename a native group path for the named Sculta base parts below it.
    *
    * Instance nodes are created as part of an `inst()` statement and cannot be
@@ -2763,6 +2945,9 @@ export class StudioCore {
           break;
         case 'rotateGroup':
           await this.rotateGroup(sessionId, action.group, action.rotateDeg, 'human');
+          break;
+        case 'scaleGroup':
+          await this.scaleGroup(sessionId, action.group, action.scale, 'human');
           break;
         case 'setVisibility':
           this.setSurfaceVisibility(sessionId, action.surfaceId, action.visible, 'human');
