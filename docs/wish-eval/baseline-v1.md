@@ -1,5 +1,7 @@
 # Wish evaluation · baseline v1 hybrid audit
 
+*For the first fully fresh 14-case run, including its caveats, see [baseline-v1.1-fresh.md](baseline-v1.1-fresh.md).*
+
 *Status: **hybrid**. Thirteen models come from saved gallery sessions that were re-rendered, re-exported and checked with the current CLI; M02 is a fresh isolated headless run. It is not yet a fully fresh 14-case prompt-to-model baseline. After dataset v1.1 added the multi-view gate, the 13 historical sessions were re-audited with labeled quad sheets and M02 was run with the same contract.*
 
 ![Retrospective baseline contact sheet](baseline-v1-contact-sheet.jpg)

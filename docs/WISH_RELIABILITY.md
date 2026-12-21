@@ -4,7 +4,7 @@
 
 The Wish gallery proved that the geometry kernels can build complex, varied objects. It also showed where the product stops: specification defaults live in long, hand-written prompts; acceptance is mostly a watertight check plus a look at one render; the final hero image often needs an external render step; and assembled results are flat lists of named parts rather than structured, editable objects.
 
-The first slice addressed specification defaults, acceptance, and the SubD/NURBS bridges. The second slice adds a versioned evaluation set, an evidence harness, and a concrete finish/deliverable-evidence contract. The third slice started integrating Sculta's native assembly structure. The fourth slice adds an explicit multi-view evidence gate. The fifth slice adds whole-part transforms for NURBS and SubD; editable groups, freeform repetition and the fresh baseline remain open.
+The first slice addressed specification defaults, acceptance, and the SubD/NURBS bridges. The second slice adds a versioned evaluation set, an evidence harness, and a concrete finish/deliverable-evidence contract. The third slice started integrating Sculta's native assembly structure. The fourth slice adds an explicit multi-view evidence gate. The fifth slice adds whole-part transforms for NURBS and SubD. The sixth slice records the first full fresh 14-case baseline and exposes a hidden size anchor and workspace-level benchmark visibility; editable groups and freeform repetition remain open.
 
 ## First slice shipped
 
@@ -71,7 +71,7 @@ WishCheck now records optional `caseId` and finish evidence:
 - `renderPath` and `exportPath` are recorded with existence, byte size, mtime and freshness relative to the current document. Missing or empty files fail; stale files warn. The live document is never changed.
 - The reference guide and the Wish contract describe the distinction explicitly: a hero image with Cycles fur is not evidence that the GLB contains fur.
 
-The fixed benchmark is in [`docs/wish-eval/wishes.v1.1.json`](wish-eval/wishes.v1.1.json) (v1 remains archived) with a runbook in [docs/wish-eval/README.md](wish-eval/README.md). It contains 14 cases across all five categories, with size anchors, minimum solid gates, finish/evidence requirements and manual-acceptance checklists. The manifest harness is `tim3d eval` (CLI), which validates a dataset, matches manifests by `caseId`, checks the automated gates, and reports pass / pass-with-warnings / fail / missing / invalid. It does not run an LLM and cannot replace visual review. The first recorded full fresh 14-case benchmark run is still pending; this slice ships the dataset and the `tim3d eval` harness. The audit in [`docs/wish-eval/baseline-v1.md`](wish-eval/baseline-v1.md) now combines 13 saved gallery sessions with a fresh current-plugin M02 gear run: 14/14 automated pass, with 11 pass and 3 pass-with-warnings. Only M02 is fresh. The audit also exposed that multi-component warnings were too broad; grouped detail parts are now reported as informational.
+The fixed benchmark is in [`docs/wish-eval/wishes.v1.1.json`](wish-eval/wishes.v1.1.json) (v1 remains archived) with a runbook in [docs/wish-eval/README.md](wish-eval/README.md). It contains 14 cases across all five categories, with size anchors, minimum solid gates, finish/evidence requirements and manual-acceptance checklists. The manifest harness is `tim3d eval` (CLI), which validates a dataset, matches manifests by `caseId`, checks the automated gates, and reports pass / pass-with-warnings / fail / missing / invalid. It does not run an LLM and cannot replace visual review. The first full fresh 14-case run is recorded in [`docs/wish-eval/baseline-v1.1-fresh.md`](wish-eval/baseline-v1.1-fresh.md): **12 pass, 1 pass-with-warnings, 1 fail** (P02 failed a 455 mm size anchor absent from its prompt), with P01 requiring a timeout/resume and a non-read-isolated workspace. The earlier audit in [`docs/wish-eval/baseline-v1.md`](wish-eval/baseline-v1.md) remains as a hybrid 13-historical-plus-M02 report. It also exposed that multi-component warnings were too broad; grouped detail parts are now reported as informational.
 
 
 ## Third slice shipped: native assembly surface
@@ -106,11 +106,16 @@ The transform fields are part of both tool schemas and are documented in the NUR
 
 Still missing: freeform repetition/instancing, membership in the Sculta scene tree or an editable group UI, transform handles in the Inspector, 3DM grouping, and a decision on counting instance copies in `minVisibleSolids`.
 
+
+## Sixth slice shipped: the first full fresh baseline
+
+All 14 fixed prompts were run in new isolated headless sessions with the plugin built from commit `614a408`. The evaluator re-rendered and checked the final sessions; results were **12 pass, 1 pass-with-warnings and 1 fail**. P02 failed only because its 455 mm target is absent from the prompt, P01 timed out at 40 minutes and completed after a 73.6-minute resumed session, and the agents could read repository artifacts, so this is fresh but not clean-room. The report and contact sheets are in [`docs/wish-eval/baseline-v1.1-fresh.md`](wish-eval/baseline-v1.1-fresh.md). The old hybrid audit remains in `baseline-v1.md`.
+
 ## Planned next slices
 
 These are intentionally outside the current slice:
 
-1. **Complete a fully fresh 14-case benchmark baseline.** Run all 14 fixed cases in an isolated profile, capture manifests, renders, exports and manual acceptance judgments, and record tool-turn/time/cost metrics separately. M02 now has a fresh current-plugin run and the hybrid audit reaches 14/14; the other 13 remain historical. The dataset, `tim3d eval` harness and evidence schema are now in place.
+1. **Repair the benchmark contract and run it clean-room.** The first full fresh run is recorded, but P02 shows that a size anchor not present in the prompt is a hidden gate; P01 needed extra budget; and agents could read the repository. Version the size contract (v2), isolate the workspace, and re-run the affected cases before treating the baseline as clean. Record tool-turn/time/token effort separately as now done.
 2. **Freeform assembly and instance semantics.** Whole-part NURBS/SubD transforms now exist; remaining work is freeform repetition/instancing, group membership with an editable UI, 3DM hierarchy, and deciding whether `minVisibleSolids` should count instance copies as separate solids. The native Sculta group/instance/pattern surface already exists.
 3. **Visual evidence depth.** The v1.1 gate adds a labeled F/R/T/ISO review sheet. Remaining work is a true back/left turnaround, content-level validation that the sheet actually contains multiple views, and optional silhouette comparison.
 4. **Kernel limits that remain real.** NURBS surfaces are still untrimmed tensor-product patches. Sculta boolean approximation can still occur and is surfaced as a warning, not repaired. The Viewport still has the z-fighting limit for coincident decal shells. These are known boundaries, not regressions.

@@ -7,6 +7,7 @@
 - [`wishes.v1.1.json`](wishes.v1.1.json) —— 当前 14 例数据集：在 v1 上增加必需的多视角复核图；prompt 与尺寸锚点不变。
 - [`wishes.v1.json`](wishes.v1.json) —— 原始 v1 数据集（prompt 相同，无多视角要求）。保留用于 v1.1 之前记录的 manifest。发布后的版本不要原地修改；增加门禁用新的 minor 版本，改 prompt 或尺寸锚点时用 `wishes.v2.json`。
 - [`baseline-v1.zh-CN.md`](baseline-v1.zh-CN.md) —— 混合基线：13 个历史画廊会话加一次 fresh M02 齿轮运行，用当前 CLI 重新渲染并检查；它不是完整的 14 例全新基线。
+- [`baseline-v1.1-fresh.zh-CN.md`](baseline-v1.1-fresh.zh-CN.md) —— 第一次完整的 14 例全新运行，附超时/恢复、隐藏尺寸锚点与工作区可见性说明。
 - CLI 中的 `tim3d eval` —— 校验数据集，并汇总匹配的 WishCheck manifest。
 
 ## 已自动化的部分

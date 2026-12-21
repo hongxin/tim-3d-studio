@@ -354,6 +354,7 @@ Run `node bin/tim3d.mjs help` for the full command list. State defaults to `~/.t
 | Read the Wish reliability plan and WishCheck contract | [Wish reliability](docs/WISH_RELIABILITY.md) |
 | Run or review the fixed Wish benchmark | [Wish evaluation](docs/wish-eval/README.md) |
 | Review the 14-case hybrid baseline audit | [Wish baseline audit](docs/wish-eval/baseline-v1.md) |
+| Review the first full fresh baseline run | [Fresh Wish baseline](docs/wish-eval/baseline-v1.1-fresh.md) |
 | Connect another MCP client | [Use the same tools over MCP](#use-the-same-tools-over-mcp) |
 | Read the installed plugin's detail page | [Plugin detail](docs/DETAIL.md) · [中文](docs/DETAIL.zh.md) |
 | See release history | [Changelog](CHANGELOG.md) |

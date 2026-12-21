@@ -4,7 +4,7 @@
 
 许愿画廊已经证明了几何内核能做出复杂、多样的对象。它也暴露了产品还缺什么：规格默认值藏在冗长的手写 prompt 里；验收基本只有水密检查和一张 3/4 渲染图；最终主视觉往往需要 Studio 之外的渲染；装配结果仍是一张有名字的零件清单，而不是结构化、可编辑的对象。
 
-第一切片解决了规格默认值、验收以及 SubD/NURBS 桥接。第二切片补上版本化评测集、证据汇总工具，以及明确的收尾与交付物证据契约。第三切片开始整合 Sculta 原生装配结构。第四切片加入显式多视角证据门禁。第五切片为 NURBS 与 SubD 加入整体变换；可编辑分组、自由曲面重复与全新基准仍未完成。
+第一切片解决了规格默认值、验收以及 SubD/NURBS 桥接。第二切片补上版本化评测集、证据汇总工具，以及明确的收尾与交付物证据契约。第三切片开始整合 Sculta 原生装配结构。第四切片加入显式多视角证据门禁。第五切片为 NURBS 与 SubD 加入整体变换。第六切片记录第一次完整的 14 例全新基准，并暴露隐藏尺寸锚点与工作区级基准可见性问题；可编辑分组与自由曲面重复仍未完成。
 
 ## 第一切片已交付
 
@@ -71,7 +71,7 @@ WishCheck 现在可以记录可选的 `caseId` 与收尾证据：
 - `renderPath` 与 `exportPath` 会记录存在性、字节数、mtime 以及相对于当前文档的新鲜度。缺失或空文件失败；过期文件警告。实时文档始终不被修改。
 - 参考指南与许愿契约明确区分：带 Cycles 毛发的 hero 图不能证明 GLB 含毛发。
 
-固定基准位于 [`docs/wish-eval/wishes.v1.1.json`](wish-eval/wishes.v1.1.json)（v1 保留归档），运行手册在 [docs/wish-eval/README.zh-CN.md](wish-eval/README.zh-CN.md)。它包含覆盖五类的 14 个 case，含尺寸锚点、最少实体门禁、收尾/证据要求与人工验收清单。manifest 汇总工具是 CLI 的 `tim3d eval`：校验数据集、按 `caseId` 匹配 manifest、检查自动门禁，并给出 pass / pass-with-warnings / fail / missing / invalid。它不运行 LLM，也不能替代视觉审阅。完整的 14 例全新基准仍待执行；本切片交付了数据集、`tim3d eval` 工具与证据 schema。[基准审计](wish-eval/baseline-v1.zh-CN.md)现在把 13 个历史画廊会话与一次当前插件 fresh M02 齿轮运行合并：14/14 自动通过，其中 11 pass、3 pass-with-warnings。只有 M02 是 fresh。该审计还暴露了多连通警告过宽；分组细节现在按 info 报告。
+固定基准位于 [`docs/wish-eval/wishes.v1.1.json`](wish-eval/wishes.v1.1.json)（v1 保留归档），运行手册在 [docs/wish-eval/README.zh-CN.md](wish-eval/README.zh-CN.md)。它包含覆盖五类的 14 个 case，含尺寸锚点、最少实体门禁、收尾/证据要求与人工验收清单。manifest 汇总工具是 CLI 的 `tim3d eval`：校验数据集、按 `caseId` 匹配 manifest、检查自动门禁，并给出 pass / pass-with-warnings / fail / missing / invalid。它不运行 LLM，也不能替代视觉审阅。第一次完整的 14 例全新运行记录在 [`docs/wish-eval/baseline-v1.1-fresh.zh-CN.md`](wish-eval/baseline-v1.1-fresh.zh-CN.md)：**12 pass、1 pass-with-warnings、1 fail**（P02 未通过其 prompt 中没有的 455 mm 尺寸锚点），P01 需要超时后恢复，且工作区没有读取隔离。[基准审计](wish-eval/baseline-v1.zh-CN.md)仍作为 13 个历史会话加 M02 的混合报告保留。该审计还暴露了多连通警告过宽；分组细节现在按 info 报告。
 
 
 ## 第三切片已交付：原生装配表面
@@ -106,11 +106,16 @@ Sculta 本来就有 `group()`、`inst()`、`array`/`pattern_linear`/`pattern_rad
 
 仍未覆盖：自由曲面重复/实例化、进入 Sculta 场景树或可编辑分组 UI、Inspector 变换手柄、3DM 分组，以及 `minVisibleSolids` 是否把实例副本计算在内。
 
+
+## 第六切片已交付：第一次完整的全新基准
+
+全部 14 个固定 prompt 已使用提交 `614a408` 构建的插件在隔离 headless 新会话中运行。评测器重新渲染并检查最终会话，结果为 **12 pass、1 pass-with-warnings、1 fail**。P02 失败只因 prompt 中没有 455 mm 目标；P01 在 40 分钟超时后，经 73.6 分钟恢复会话完成；代理可以读取仓库产物，因此这是全新但非洁净室运行。报告与联系表在 [`docs/wish-eval/baseline-v1.1-fresh.zh-CN.md`](wish-eval/baseline-v1.1-fresh.zh-CN.md)。旧混合审计保留在 `baseline-v1.zh-CN.md`。
+
 ## 后续计划
 
 以下内容有意留到后续：
 
-1. **完成完整的 14 例全新基准基线。** 在隔离 profile 中跑完全部 14 个固定 case，保存 manifest、渲染、导出物与人工验收结论，并另行记录工具轮数/耗时/成本。M02 已有当前插件 fresh 运行，混合审计达到 14/14；其余 13 个仍为历史结果。数据集、`tim3d eval` 与证据 schema 已就绪。
+1. **修复基准契约并做洁净室运行。** 第一次完整全新运行已记录，但 P02 表明 prompt 中没有的尺寸锚点会变成隐藏门禁；P01 需要额外预算；代理还能读取仓库。给尺寸契约升版（v2）、隔离工作区，并重跑受影响的 case，之后才能把基线视为洁净。工具轮数/耗时/token 投入继续单独记录。
 2. **自由曲面装配与实例语义。** NURBS/SubD 的整体变换已存在；剩余工作是自由曲面重复/实例化、带可编辑 UI 的分组归属、3DM 层级，以及决定 `minVisibleSolids` 是否应把实例副本算作独立实体。原生 Sculta 分组/实例/阵列表面已存在。
 3. **视觉证据深度。** v1.1 门禁要求一张带标签的 F/R/T/ISO 复核图。后续需要真正的背/左 turnaround、验证图片确实包含多视角的内容校验，以及可选的轮廓对比。
 4. **仍然真实的内核边界。** NURBS 仍是未裁剪张量积片体；Sculta 仍可能发生布尔近似，目前只作为警告暴露，不自动修复；视口对共面贴花壳仍有 z-fighting 限制。这些是已知边界，不是回归。

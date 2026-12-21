@@ -19,6 +19,7 @@ Wish reliability.
 - Add required multi-view evidence to WishCheck and the v1.1 evaluation dataset: a separate labeled quad review PNG with existence, freshness and path-overlap checks.
 - Add whole-part affine transforms (`translate`/`rotateDeg`/`scale`/`pivot`) to NURBS and SubD edit operations, with object-center pivots, validation and tests.
 - Record a fresh current-plugin M02 spur-gear run and merge it with the 13-case historical audit for a 14/14 hybrid benchmark result.
+- Record the first full 14-case fresh Wish baseline with contact sheets and effort metrics; document the P02 hidden size anchor, P01 timeout/resume and workspace visibility limits.
 
 ## [0.3.0] - 2026-12-19
 

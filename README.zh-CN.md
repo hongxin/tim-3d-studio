@@ -369,6 +369,7 @@ node bin/tim3d.mjs sessions
 | 阅读许愿可靠性计划与 WishCheck 契约 | [许愿可靠性](docs/WISH_RELIABILITY.zh.md) |
 | 运行或查看固定许愿基准 | [许愿评测](docs/wish-eval/README.zh-CN.md) |
 | 查看 14 例混合基线审计 | [许愿基准审计](docs/wish-eval/baseline-v1.zh-CN.md) |
+| 查看第一次完整的全新基准运行 | [全新许愿基线](docs/wish-eval/baseline-v1.1-fresh.zh-CN.md) |
 | 接入另一个 MCP 客户端 | [通过 MCP 使用同一套工具](#use-the-same-tools-over-mcp) |
 | 查看安装后的插件详情页 | [插件详情](docs/DETAIL.md) · [中文](docs/DETAIL.zh.md) |
 | 查看发行历史 | [变更记录](CHANGELOG.md) |
