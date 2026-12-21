@@ -4,6 +4,8 @@
 
 *后续：使用[数据集 v2 的尺寸锚点重评分](baseline-v2-rescore.zh-CN.md)对同一批 manifest 重新汇总，移除了隐藏尺寸失败；下面的洁净室、超时与人工审阅限制仍然成立。*
 
+*已有[无仓库洁净室协议](clean-room.zh-CN.md)与 G02 单 case [pilot](baseline-v2-clean-pilot.zh-CN.md)；完整 14 case 洁净室基线仍未完成。*
+
 ![全新基线 3/4 主渲染](baseline-v1.1-fresh-heroes.jpg)
 
 ![全新基线带标签四视图](baseline-v1.1-fresh-multiviews.jpg)

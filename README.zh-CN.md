@@ -25,7 +25,7 @@ Tim 3D Studio 是原生 [DeepSeek Harness](https://github.com/deepseek-ai/deepse
 | **8** 种导出格式 | GLB、精确 Rhino `.3dm`、STEP、STL、OBJ、3MF、SVG 与 PNG |
 | **1** 份共享文档 | 你与 Agent 共用一条修订记录和一条撤销历史 |
 | **0** 次导出/导入往返 | Agent 与你的视口编辑同一份实时文档 |
-| **189** 个测试 | CI 执行类型检查、单元/集成测试与生产构建（v0.3.0） |
+| **190** 个测试 | CI 执行类型检查、单元/集成测试与生产构建（v0.3.0） |
 | **0** 次运行期网络请求 | DSH 工具、造型台与所有几何内核都在本地运行 |
 
 **快速链接：** [许愿模式](docs/WISHES.zh.md) · [快速开始](#quick-start) · [试一试](#try-it) · [为什么它不一样](#why-it-is-different) · [选择你的几何](#pick-your-geometry) · [NURBS](#nurbs-the-main-extension) · [对比 Sculta](#tim-3d-studio-and-sculta) · [Agent 工具与 MCP](#for-agents-and-other-clients) · [文档](#documentation)
@@ -159,6 +159,8 @@ dsh plugin --profile web add "$PWD"
 ```
 
 如果不想保留本地检出，也可以直接执行 `dsh plugin --profile web add github:hongxin/tim-3d-studio`。pnpm 会要求你允许该包的 `prepare` 构建脚本；使用发行包可以省去这项额外授权。
+
+如果需要在隔离环境中运行、且不能向代理提供文档或基准材料，可以执行 `npm run pack:runtime -- --out <dir>`。它只生成包含 `lib/`、`bin/`、`locale/`、声明文件和 `cordis.patch.yml` 的运行时压缩包，不包含 `docs/`、`src/`、`scripts/` 与 `tests/`。Wish 基准使用该压缩包的方法见[洁净室说明](docs/wish-eval/clean-room.zh-CN.md)。
 
 **方案 C — 在 DSH 界面安装。** 打开 **Plugins → Add plugin**，选择本地检出目录。
 
@@ -376,6 +378,7 @@ node bin/tim3d.mjs sessions
 | 查看 14 例混合基线审计 | [许愿基准审计](docs/wish-eval/baseline-v1.zh-CN.md) |
 | 查看第一次完整的全新基准运行 | [全新许愿基线](docs/wish-eval/baseline-v1.1-fresh.zh-CN.md) |
 | 查看 v2 尺寸锚点重评分 | [v2 重评分](docs/wish-eval/baseline-v2-rescore.zh-CN.md) |
+| 查看无仓库洁净室 pilot | [G02 pilot](docs/wish-eval/baseline-v2-clean-pilot.zh-CN.md) · [协议](docs/wish-eval/clean-room.zh-CN.md) |
 | 接入另一个 MCP 客户端 | [通过 MCP 使用同一套工具](#use-the-same-tools-over-mcp) |
 | 查看安装后的插件详情页 | [插件详情](docs/DETAIL.md) · [中文](docs/DETAIL.zh.md) |
 | 查看发行历史 | [变更记录](CHANGELOG.md) |
@@ -389,7 +392,7 @@ node bin/tim3d.mjs sessions
 ```bash
 npm ci
 npm run typecheck
-npm test          # 本发行版共 189 个单元/集成测试
+npm test          # 本发行版共 190 个单元/集成测试
 npm run build
 npm run test:ui   # 用 Playwright 驱动真实 StudioView 与 /tim3d/* 协议
 npm run studio    # 构建并启动开发用 QA 服务

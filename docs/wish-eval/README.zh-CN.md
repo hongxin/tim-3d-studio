@@ -10,6 +10,8 @@
 - [`baseline-v1.zh-CN.md`](baseline-v1.zh-CN.md) —— 混合基线：13 个历史画廊会话加一次 fresh M02 齿轮运行，用当前 CLI 重新渲染并检查；它不是完整的 14 例全新基线。
 - [`baseline-v1.1-fresh.zh-CN.md`](baseline-v1.1-fresh.zh-CN.md) —— 第一次完整的 14 例全新运行，附超时/恢复、隐藏尺寸锚点与工作区可见性说明。
 - [`baseline-v2-rescore.zh-CN.md`](baseline-v2-rescore.zh-CN.md) —— 用数据集 v2 对同一批 v1.1 manifest 重新评分；不运行新模型，移除隐藏尺寸失败。
+- [`baseline-v2-clean-pilot.zh-CN.md`](baseline-v2-clean-pilot.zh-CN.md) —— 使用仅运行时插件压缩包和隔离 profile 的 G02 单 case 无仓库 pilot；不是完整的洁净室基线。
+- [`clean-room.zh-CN.md`](clean-room.zh-CN.md) —— 无仓库协议、命令与剩余隔离限制。
 - CLI 中的 `tim3d eval` —— 校验数据集，并汇总匹配的 WishCheck manifest。
 
 ## 已自动化的部分
@@ -31,7 +33,7 @@ node bin/tim3d.mjs eval docs/wish-eval/wishes.v2.json --manifests ./wishcheck-ma
 
 ## 未自动化的部分
 
-- **建模本身。** 基准 prompt 仍需在隔离的 DSH profile/会话中运行；评测工具不调用 LLM。
+- **建模本身。** 基准 prompt 仍需在隔离的 DSH profile/会话中运行；[洁净室协议](clean-room.zh-CN.md)描述了仅运行时包与临时环境。评测工具不调用 LLM。
 - **视觉验收。** 像不像、构图、细节可读性、复核图实际的相机/标签身份和毛绒收尾是否可信仍要人工看；每个 case 的 `manualAcceptance` 就是验收单。
 - **成本。** 工具轮数、墙钟时间与人工后处理不在 WishCheck 中。请在运行记录里单独填写（例如取自 DSH 会话日志）。manifest 是产物门禁，不是完整的成本记录。
 

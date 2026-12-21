@@ -4,6 +4,8 @@
 
 See the underlying fresh run in [baseline-v1.1-fresh.md](baseline-v1.1-fresh.md) and the current fixed dataset in [wishes.v2.json](wishes.v2.json).
 
+The same v2 contract has a single-case repository-free pilot in [baseline-v2-clean-pilot.md](baseline-v2-clean-pilot.md); that is not yet a full 14-case clean-room baseline.
+
 ## What changed
 
 - Dataset v2 adds `expected.maxDimensionRequired`. The default is `true` when a size anchor is present.

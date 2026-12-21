@@ -4,6 +4,8 @@
 
 底层全新运行见 [baseline-v1.1-fresh.zh-CN.md](baseline-v1.1-fresh.zh-CN.md)，当前固定数据集见 [wishes.v2.json](wishes.v2.json)。
 
+同一份 v2 契约下已有单 case 的无仓库 pilot，见 [baseline-v2-clean-pilot.zh-CN.md](baseline-v2-clean-pilot.zh-CN.md)；它还不是完整的 14 case 洁净室基线。
+
 ## 变化
 
 - 数据集 v2 增加 `expected.maxDimensionRequired`；有尺寸锚点时默认 `true`。

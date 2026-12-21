@@ -32,6 +32,8 @@ Wish reliability.
 - Record the v2 rescore and its limits (no new model run, still not clean-room) in English and Chinese reports.
 - Carry native Sculta group paths into `.3dm` as flat path-named Rhino groups; add every Sculta solid mesh to its own and ancestor groups, with OpenNURBS round-trip coverage.
 - Add an optional file-read evidence path and heuristic review-sheet diagnostics to WishCheck: square 2×2 PNG structure, four non-blank panels and label-like marks in each panel. Mismatches produce an advisory WARN, and the diagnostics are recorded in `finish.multiview.reviewSheet`.
+- Add `npm run pack:runtime` for a verified runtime-only tarball (no docs, sources, scripts, tests or benchmark material), with coverage for the excluded-file list.
+- Document the repository-free clean-room protocol and record a one-case G02 pilot under dataset v2; the full 14-case clean-room baseline, OS-level read isolation and a working nested shell remain open.
 
 ## [0.3.0] - 2026-12-19
 

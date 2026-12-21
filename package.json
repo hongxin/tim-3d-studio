@@ -90,6 +90,7 @@
     "studio": "node scripts/build.mjs standalone && node --import tsx tools/studio-server.mjs",
     "build:mcp": "node scripts/build.mjs mcp",
     "mcp": "node bin/tim3d-mcp.mjs",
+    "pack:runtime": "node scripts/pack-runtime.mjs",
     "prepack": "npm run build",
     "prepare": "node scripts/build.mjs"
   },

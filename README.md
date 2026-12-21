@@ -25,7 +25,7 @@ Tim 3D Studio is a native [DeepSeek Harness](https://github.com/deepseek-ai/deep
 | **8** export formats | GLB, exact Rhino `.3dm`, STEP, STL, OBJ, 3MF, SVG and PNG |
 | **1** shared document | one revision log and one undo history for you and your agent |
 | **0** export/import hops | the agent and your viewport edit the same live document |
-| **189** tests | typecheck, unit/integration suite and production build in CI (v0.3.0) |
+| **190** tests | typecheck, unit/integration suite and production build in CI (v0.3.0) |
 | **0** runtime network calls | DSH tools, the Studio and all geometry kernels run locally |
 
 **Quick links:** [Wish it](docs/WISHES.md) · [Install](#quick-start) · [Try it](#try-it) · [Why it is different](#why-it-is-different) · [Pick your geometry](#pick-your-geometry) · [NURBS](#nurbs-the-main-extension) · [Compare with Sculta](#tim-3d-studio-and-sculta) · [Agent tools and MCP](#for-agents-and-other-clients) · [Documentation](#documentation)
@@ -159,6 +159,8 @@ dsh plugin --profile web add "$PWD"
 ```
 
 If you prefer a GitHub source install without a local checkout, `dsh plugin --profile web add github:hongxin/tim-3d-studio` works too. pnpm will ask you to allow the package's `prepare` build script; the tarball avoids that extra permission.
+
+For an isolated agent run that must not receive docs or benchmark material, `npm run pack:runtime -- --out <dir>` writes a runtime-only tarball containing `lib/`, `bin/`, `locale/`, the notices and `cordis.patch.yml`; it excludes `docs/`, `src/`, `scripts/` and `tests/`. The [clean-room notes](docs/wish-eval/clean-room.md) describe how the Wish baseline uses it.
 
 **Option C — from the DSH UI.** Go to **Plugins → Add plugin** and select the local checkout directory.
 
@@ -361,6 +363,7 @@ Run `node bin/tim3d.mjs help` for the full command list. State defaults to `~/.t
 | Review the 14-case hybrid baseline audit | [Wish baseline audit](docs/wish-eval/baseline-v1.md) |
 | Review the first full fresh baseline run | [Fresh Wish baseline](docs/wish-eval/baseline-v1.1-fresh.md) |
 | Review the v2 size-anchor rescore | [v2 rescore](docs/wish-eval/baseline-v2-rescore.md) |
+| Review the repository-free clean-room pilot | [G02 pilot](docs/wish-eval/baseline-v2-clean-pilot.md) · [protocol](docs/wish-eval/clean-room.md) |
 | Connect another MCP client | [Use the same tools over MCP](#use-the-same-tools-over-mcp) |
 | Read the installed plugin's detail page | [Plugin detail](docs/DETAIL.md) · [中文](docs/DETAIL.zh.md) |
 | See release history | [Changelog](CHANGELOG.md) |
@@ -374,7 +377,7 @@ Run `node bin/tim3d.mjs help` for the full command list. State defaults to `~/.t
 ```bash
 npm ci
 npm run typecheck
-npm test          # 189 unit/integration tests at this release
+npm test          # 190 unit/integration tests at this release
 npm run build
 npm run test:ui   # Playwright against the real StudioView + /tim3d/* protocol
 npm run studio    # build and serve the development QA harness

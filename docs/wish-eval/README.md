@@ -10,6 +10,8 @@
 - [`baseline-v1.md`](baseline-v1.md) — hybrid audit: 13 saved gallery sessions plus one fresh M02 gear run, rendered and checked with the current CLI. It is not the fully fresh 14-case baseline.
 - [`baseline-v1.1-fresh.md`](baseline-v1.1-fresh.md) — the first full 14-case fresh run, with the timeout/resume, hidden-size-anchor and workspace-visibility caveats.
 - [`baseline-v2-rescore.md`](baseline-v2-rescore.md) — re-scores those same v1.1 manifests under dataset v2; removes the hidden size fail without a new model run.
+- [`baseline-v2-clean-pilot.md`](baseline-v2-clean-pilot.md) — one-case repository-free pilot (G02) under v2 using a runtime-only plugin tarball and an isolated profile; not the full clean-room baseline.
+- [`clean-room.md`](clean-room.md) — the repository-free protocol, commands and remaining isolation limits.
 - `tim3d eval` in the CLI — validates the dataset and aggregates matching WishCheck manifests.
 
 ## What is automated
@@ -33,7 +35,7 @@ A case with no manifest is `missing`; duplicate or malformed case data is `inval
 
 ## What is not automated
 
-- **Modeling.** The benchmark prompts still have to be run in an isolated DSH profile/session. The harness does not call an LLM.
+- **Modeling.** The benchmark prompts still have to be run in an isolated DSH profile/session; the [clean-room protocol](clean-room.md) describes the runtime-only package and temporary environment. The harness does not call an LLM.
 - **Visual acceptance.** Likeness, composition, readability of details, the actual camera/label identity of a review sheet, and whether a plush finish is convincing remain manual. The `manualAcceptance` list in each case is the review sheet.
 - **Cost.** Tool turns, wall time and human post-processing are not in WishCheck. Record them alongside the run (for example from the DSH session log or a run sheet). The check manifest is the artifact gate, not the complete cost record.
 
