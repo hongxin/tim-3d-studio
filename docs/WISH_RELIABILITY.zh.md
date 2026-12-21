@@ -4,7 +4,7 @@
 
 许愿画廊已经证明了几何内核能做出复杂、多样的对象。它也暴露了产品还缺什么：规格默认值藏在冗长的手写 prompt 里；验收基本只有水密检查和一张 3/4 渲染图；最终主视觉往往需要 Studio 之外的渲染；装配结果仍是一张有名字的零件清单，而不是结构化、可编辑的对象。
 
-第一切片解决了规格默认值、验收以及 SubD/NURBS 桥接。第二切片补上版本化评测集、证据汇总工具，以及明确的收尾与交付物证据契约。第三切片开始整合 Sculta 原生装配结构；自由曲面变换、可编辑分组与多视角证据仍未完成。
+第一切片解决了规格默认值、验收以及 SubD/NURBS 桥接。第二切片补上版本化评测集、证据汇总工具，以及明确的收尾与交付物证据契约。第三切片开始整合 Sculta 原生装配结构。第四切片加入显式多视角证据门禁；自由曲面变换与可编辑分组仍未完成。
 
 ## 第一切片已交付
 
@@ -71,7 +71,7 @@ WishCheck 现在可以记录可选的 `caseId` 与收尾证据：
 - `renderPath` 与 `exportPath` 会记录存在性、字节数、mtime 以及相对于当前文档的新鲜度。缺失或空文件失败；过期文件警告。实时文档始终不被修改。
 - 参考指南与许愿契约明确区分：带 Cycles 毛发的 hero 图不能证明 GLB 含毛发。
 
-固定基准位于 [`docs/wish-eval/wishes.v1.json`](wish-eval/wishes.v1.json)，运行手册在 [docs/wish-eval/README.zh-CN.md](wish-eval/README.zh-CN.md)。它包含覆盖五类的 14 个 case，含尺寸锚点、最少实体门禁、收尾/证据要求与人工验收清单。manifest 汇总工具是 CLI 的 `tim3d eval`：校验数据集、按 `caseId` 匹配 manifest、检查自动门禁，并给出 pass / pass-with-warnings / fail / missing / invalid。它不运行 LLM，也不能替代视觉审阅。第一次正式的全新基准运行仍待执行；本切片交付了数据集、`tim3d eval` 工具与证据 schema。对 13 个历史画廊会话的回放审计记录在 [`docs/wish-eval/baseline-v1.zh-CN.md`](wish-eval/baseline-v1.zh-CN.md)：13 个全部通过自动门禁，其中 3 个 pass-with-warnings，M02 缺失。该审计还暴露了多连通警告过宽；分组细节现在按 info 报告。
+固定基准位于 [`docs/wish-eval/wishes.v1.1.json`](wish-eval/wishes.v1.1.json)（v1 保留归档），运行手册在 [docs/wish-eval/README.zh-CN.md](wish-eval/README.zh-CN.md)。它包含覆盖五类的 14 个 case，含尺寸锚点、最少实体门禁、收尾/证据要求与人工验收清单。manifest 汇总工具是 CLI 的 `tim3d eval`：校验数据集、按 `caseId` 匹配 manifest、检查自动门禁，并给出 pass / pass-with-warnings / fail / missing / invalid。它不运行 LLM，也不能替代视觉审阅。第一次正式的全新基准运行仍待执行；本切片交付了数据集、`tim3d eval` 工具与证据 schema。对 13 个历史画廊会话的回放审计记录在 [`docs/wish-eval/baseline-v1.zh-CN.md`](wish-eval/baseline-v1.zh-CN.md)：13 个全部通过自动门禁，其中 3 个 pass-with-warnings，M02 缺失。该审计还暴露了多连通警告过宽；分组细节现在按 info 报告。
 
 
 ## 第三切片已交付：原生装配表面
@@ -85,13 +85,25 @@ Sculta 本来就有 `group()`、`inst()`、`array`/`pattern_linear`/`pattern_rad
 
 本切片仍未覆盖：NURBS/SubD 对象级变换与实例化、可视化分组编辑器、3DM 分组层级，以及 `minVisibleSolids` 是否应把实例副本算成独立实体。自动化覆盖原生分组/实例快照、WishCheck 边界和 GLB 保留。
 
+
+## 第四切片已交付：多视角证据
+
+收尾契约在 3/4 主图之外新增独立的复核文件：
+
+- `tim3d_studio(action="check")` 接受 `multiviewPath`，CLI 使用 `--multiview`。WishCheck 记录存在性、字节数、mtime 与新鲜度；若多视角路径与主渲染或导出路径重叠则失败。报告记录 `finish.multiview`。
+- 数据集 v1.1 新增 `requireMultiviewEvidence`：要求带标签的多视角复核图（front/right/top/iso 四视图，2048 px），同时保留 v1 供历史 manifest 使用。`tim3d eval` 会执行该要求。
+- Wish 默认交付物现在包含带标签的多视角 PNG。Workflow/Wish 指南与评测运行手册要求它独立于 3/4 渲染生成。
+- 13 个历史画廊会话用新的带标签四视图按 v1.1 重新审计；自动分数不变（10 pass、3 pass-with-warnings、1 missing）。
+
+该门禁只验证文件证据，不验证图像内容：quad 预设不包含真正的背/左视图，轮廓对比仍属后续工作。
+
 ## 后续计划
 
 以下内容有意留到后续：
 
 1. **记录第一次真正的基准基线。** 在隔离 profile 中跑完 14 个固定 case，保存 manifest、渲染、导出物与人工验收结论，并另行记录工具轮数/耗时/成本。回放审计覆盖了 13 个历史会话，但不是全新 prompt→模型运行；M02 从未生成。数据集、`tim3d eval` 与证据 schema 已就绪。
 2. **自由曲面装配与实例语义。** 把 NURBS 和 SubD 纳入对象/变换体系（可选择的对象级变换与重复），让分组/实例编辑不必下降到代码，在 3DM 中保留层级，并决定 `minVisibleSolids` 是否应把实例副本算作独立实体。原生 Sculta 分组/实例/阵列表面已存在。
-3. **多视角视觉证据。** 检查看不到唯一 3/4 视角是否掩盖了问题。标准 turnaround（正/背/侧）与可选的轮廓对比，会让“认得出”和“装配正确”变得可度量。
+3. **视觉证据深度。** v1.1 门禁要求一张带标签的 F/R/T/ISO 复核图。后续需要真正的背/左 turnaround、验证图片确实包含多视角的内容校验，以及可选的轮廓对比。
 4. **仍然真实的内核边界。** NURBS 仍是未裁剪张量积片体；Sculta 仍可能发生布尔近似，目前只作为警告暴露，不自动修复；视口对共面贴花壳仍有 z-fighting 限制。这些是已知边界，不是回归。
 5. **一等原生收尾阶段（可选战略投入）。** 当前契约只标注外部收尾，而不把它纳入 Studio。如果 Studio 原生 hero 质量成为产品目标，应集成材料/收尾阶段，而不是把外部步骤藏在伴随脚本里。
 

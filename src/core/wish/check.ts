@@ -36,6 +36,7 @@ export interface WishFinishRecord {
   stage: WishFinishStage;
   note?: string;
   render?: WishFileEvidence & { fresh: boolean | null };
+  multiview?: WishFileEvidence & { fresh: boolean | null };
   export?: WishFileEvidence & { fresh: boolean | null };
 }
 
@@ -145,6 +146,7 @@ export interface WishCheckInput {
   finishStage?: WishFinishStage;
   finishNote?: string;
   renderFile?: WishFileEvidence;
+  multiviewFile?: WishFileEvidence;
   exportFile?: WishFileEvidence;
   now?: string;
 }
@@ -238,7 +240,7 @@ export function formatWishCheckReport(report: WishCheckReport): string {
       ? [`Assembly: ${report.scene.assembly.groups.length} group(s), ${report.scene.assembly.meshNodeCount} mesh node(s), ${report.scene.assembly.instanceNodeCount} instance node(s), ${report.scene.assembly.sharedMeshes.length} shared mesh group(s).`]
       : []),
     `Solid-only formats ready: ${report.deliverables.solidOnlyReady ? 'yes' : 'no'}; expected: ${report.deliverables.expected.join('; ')}.`,
-    `Finish: ${report.finish.stage}${report.finish.note ? ` — ${report.finish.note}` : ''}; render: ${describeEvidence(report.finish.render)}; export: ${describeEvidence(report.finish.export)}${report.caseId ? `; case: ${report.caseId}` : ''}.`,
+    `Finish: ${report.finish.stage}${report.finish.note ? ` — ${report.finish.note}` : ''}; render: ${describeEvidence(report.finish.render)}; multi-view: ${describeEvidence(report.finish.multiview)}; export: ${describeEvidence(report.finish.export)}${report.caseId ? `; case: ${report.caseId}` : ''}.`,
     `Checks (${counts.pass} pass, ${counts.warn} warn, ${counts.fail} fail, ${counts.info} info):`,
     ...report.checks.map((check) => `  [${statusLabel(check.status)}] ${check.id} — ${check.title}: ${check.detail}`),
     'Scope: document-level acceptance only. Inspect the 3/4 render and (when complex) a side/back view for likeness and finish; this check cannot judge image composition.',
@@ -262,6 +264,7 @@ export function buildWishCheck(input: WishCheckInput): WishCheckReport {
   const finishStage: WishFinishStage = input.finishStage ?? 'unspecified';
   const finishNote = input.finishNote?.trim() || undefined;
   const renderFile = finishFileEvidence(input.renderFile, doc.updatedAt);
+  const multiviewFile = finishFileEvidence(input.multiviewFile, doc.updatedAt);
   const exportFile = finishFileEvidence(input.exportFile, doc.updatedAt);
   const solids: WishSolidRecord[] = snapshot.solids.map((part) => ({
     name: part.name,
@@ -395,11 +398,19 @@ export function buildWishCheck(input: WishCheckInput): WishCheckReport {
       add(id, title, 'pass', `${file.path} exists${file.bytes !== undefined ? ` (${file.bytes} bytes)` : ''}${file.fresh === true ? ' and is fresh' : '; freshness not verified'}.`);
     }
   };
-  if (renderFile || exportFile) {
+  if (renderFile || multiviewFile || exportFile) {
     fileCheck('deliverables.render', 'Render deliverable', renderFile);
     fileCheck('deliverables.export', 'Export deliverable', exportFile);
+    if (
+      multiviewFile
+      && ((renderFile && multiviewFile.path === renderFile.path) || (exportFile && multiviewFile.path === exportFile.path))
+    ) {
+      add('deliverables.multiview', 'Multi-view deliverable', 'fail', 'Multi-view path overlaps with the hero render or export path; supply a separate F/R/T/ISO review sheet.');
+    } else {
+      fileCheck('deliverables.multiview', 'Multi-view deliverable', multiviewFile);
+    }
   } else {
-    add('deliverables.evidence', 'Deliverable files', 'info', 'No renderPath/exportPath supplied; file existence and freshness were not verified.');
+    add('deliverables.evidence', 'Deliverable files', 'info', 'No renderPath/multiviewPath/exportPath supplied; file existence and freshness were not verified.');
   }
 
   const summary = {
@@ -471,6 +482,7 @@ export function buildWishCheck(input: WishCheckInput): WishCheckReport {
       stage: finishStage,
       ...(finishNote !== undefined ? { note: finishNote } : {}),
       ...(renderFile !== undefined ? { render: renderFile } : {}),
+      ...(multiviewFile !== undefined ? { multiview: multiviewFile } : {}),
       ...(exportFile !== undefined ? { export: exportFile } : {}),
     },
   };

@@ -49,7 +49,8 @@ do not require a second message.
 - Check WT=ok and NM=0 and the overall dimensions before finishing. If a tool
   or validation fails, fix it and retry; do not hand the error back as a
   question.
-- Deliver by default without being asked: one 2048 px 3/4 studio PNG and a GLB
+- Deliver by default without being asked: one 2048 px 3/4 studio PNG, one 2048 px
+  labeled multi-view (quad view: front/right/top/iso) review PNG and a GLB
   export. For solid-only objects, add STEP or STL when useful. Do not quietly
   ship a 1024 px hero; if a lower resolution is unavoidable, say so.
 - Finish with a short plain-language report: what you made, the main

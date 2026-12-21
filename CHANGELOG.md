@@ -16,6 +16,7 @@ Wish reliability.
 - Report grouped multi-component parts as informational instead of warnings, and record the retrospective 13-case baseline audit with its findings and limits.
 - Surface Sculta-native assembly structure: group/shared-mesh parsing, Objects-panel Assembly section, inspect and WishCheck assembly facts, instance-aware bounds, and a new `assembly` reference topic.
 - Preserve native Sculta group/shared-mesh hierarchy in solid-only GLB exports; warn when the unified mixed-source export has to flatten it.
+- Add required multi-view evidence to WishCheck and the v1.1 evaluation dataset: a separate labeled quad review PNG with existence, freshness and path-overlap checks.
 
 ## [0.3.0] - 2026-12-19
 

@@ -1,17 +1,18 @@
-# 许愿评测 · v1
+# 许愿评测 · v1.1
 
 *一个固定、版本化的许愿契约基准。交付物是许愿集合、尺寸目标与人工验收条目；评测工具负责验证每个 case 的 WishCheck 证据。*
 
 ## 文件
 
-- [`wishes.v1.json`](wishes.v1.json) —— 14 个版本化 case。`prompt` 是给建模 Agent 的中文原句；`promptEn` 是参考翻译。发布后的版本不要原地修改；需要改 prompt 或尺寸锚点时新增 `wishes.v2.json`。
+- [`wishes.v1.1.json`](wishes.v1.1.json) —— 当前 14 例数据集：在 v1 上增加必需的多视角复核图；prompt 与尺寸锚点不变。
+- [`wishes.v1.json`](wishes.v1.json) —— 原始 v1 数据集（prompt 相同，无多视角要求）。保留用于 v1.1 之前记录的 manifest。发布后的版本不要原地修改；增加门禁用新的 minor 版本，改 prompt 或尺寸锚点时用 `wishes.v2.json`。
 - [`baseline-v1.zh-CN.md`](baseline-v1.zh-CN.md) —— 对 13 个历史画廊会话的回放审计（用当前 CLI 重新渲染并检查）；它不是正式的 14 例全新基线。
 - CLI 中的 `tim3d eval` —— 校验数据集，并汇总匹配的 WishCheck manifest。
 
 ## 已自动化的部分
 
 ```bash
-node bin/tim3d.mjs eval docs/wish-eval/wishes.v1.json --manifests ./wishcheck-manifests --json
+node bin/tim3d.mjs eval docs/wish-eval/wishes.v1.1.json --manifests ./wishcheck-manifests --json
 ```
 
 会校验数据集 schema，按 `caseId` 匹配 manifest，并检查 manifest 中记录的门禁：
@@ -20,7 +21,7 @@ node bin/tim3d.mjs eval docs/wish-eval/wishes.v1.json --manifests ./wishcheck-ma
 - 尺寸目标与容差已声明，且检查通过；
 - 可见实体数量下限与仅实体就绪状态符合 case 期望（v1 统计命名基础 Sculta 实体；实例副本记录在装配信息里，不加入该数量）；
 - finish stage 已声明（external/mixed 需要 `finishNote`）；
-- render 与 export 文件存在、非空，且相对于文档修订是新鲜的。
+- render、multi-view 与 export 文件存在、非空，且相对于文档修订是新鲜的；multi-view 路径必须不同于主渲染路径。
 
 没有 manifest 的 case 记为 `missing`；重复/畸形 manifest 记为 `invalid`。没有 FAIL 但有 WARN 的 manifest 记为 `pass-with-warnings`。
 
@@ -55,25 +56,27 @@ node bin/tim3d.mjs eval docs/wish-eval/wishes.v1.json --manifests ./wishcheck-ma
 
 1. 冻结环境：记录仓库 commit、安装的插件/包版本、DSH 版本、模型/供应方与日期；每个 case 使用隔离 profile/会话。
 2. 把 case 的 `prompt` 原样交给 Agent（不要附带预期尺寸或人工验收单）。可以逐条运行或并行批量，但要记录隔离方式。
-3. 让 Agent 完成模型，产出默认 2048 px 3/4 PNG + GLB。如果用了外部收尾（例如 Cycles 毛发），记录 `finishStage` 与 `finishNote`。
-4. 对结果会话运行 WishCheck。最好由评测方在 Agent 结束后单独运行，避免目标尺寸泄漏进建模 prompt。传入 `caseId`、原样 `prompt`、category、预期单位/尺寸/容差、finish stage 和 render/export 路径；把 manifest 写为 `<caseId>.wishcheck.json`。
-5. 对照该 case 的 `manualAcceptance` 逐项检查 3/4 渲染（复杂对象加看侧面/背面），并单独记录视觉结论。
-6. 把 manifest 放进一个目录，运行上面的汇总命令。数据集、manifest、渲染和导出文件都随运行记录保存。
+3. 让 Agent 完成模型，产出默认 2048 px 3/4 PNG + GLB。另出一张独立的 2048 px 带标签四视图（`view=quad`，开启 labels）作为复核图；如果本次运行没有生成，就在最终会话上补渲染后再跑 WishCheck。如果用了外部收尾（例如 Cycles 毛发），记录 `finishStage` 与 `finishNote`。
+4. 对结果会话运行 WishCheck。最好由评测方在 Agent 结束后单独运行，避免目标尺寸泄漏进建模 prompt。传入 `caseId`、原样 `prompt`、category、预期单位/尺寸/容差、finish stage 和 render/multi-view/export 路径；把 manifest 写为 `<caseId>.wishcheck.json`。
+5. 对照该 case 的 `manualAcceptance` 逐项检查 3/4 渲染与多视角图（复杂对象加看侧面/顶部/背面），并单独记录视觉结论。
+6. 把 manifest 放进一个目录，运行上面的汇总命令。数据集、manifest、渲染、多视角图与导出文件都随运行记录保存。
 
-单个 case 示例（替换 session 与文件路径；数值来自 `wishes.v1.json`）：
+单个 case 示例（替换 session 与文件路径；数值来自 `wishes.v1.1.json`）：
 
 ```bash
+node bin/tim3d.mjs render <session> --view quad --labels --size 2048 --out ./runs/G01/g01-quad.png
 node bin/tim3d.mjs check <session> \
   --category general --case-id G01-ivory-die \
   --prompt "帮我建个象牙白骰子，圆润一点，单位 mm。" \
   --expected-unit mm --expected-max 16 --tolerance 15 \
   --finish-stage studio \
-  --render ./runs/G01/render/g01.png --export ./runs/G01/export/g01.glb \
+  --render ./runs/G01/render/g01.png --multiview ./runs/G01/g01-quad.png \
+  --export ./runs/G01/export/g01.glb \
   --out ./wishcheck-manifests/G01-ivory-die.wishcheck.json
-node bin/tim3d.mjs eval docs/wish-eval/wishes.v1.json --manifests ./wishcheck-manifests
+node bin/tim3d.mjs eval docs/wish-eval/wishes.v1.1.json --manifests ./wishcheck-manifests
 ```
 
-如果由建模 Agent 自己调用 `tim3d_studio(action="check")`，同样要传入 `caseId`、`prompt`、目标、finish stage 与证据路径；评测工具无法补回未被记录的元数据。
+如果由建模 Agent 自己调用 `tim3d_studio(action="check")`，同样要传入 `caseId`、`prompt`、目标、finish stage 与证据路径（包括独立的 `multiviewPath`）；评测工具无法补回未被记录的元数据。
 
 ## 结果解释
 

@@ -1,8 +1,12 @@
 # Wish evaluation · baseline v1 retrospective audit
 
-*Status: **retrospective**. This is an audit of saved gallery sessions that were re-rendered, re-exported and checked with the current CLI. It is not the first fresh prompt-to-model benchmark run.*
+*Status: **retrospective**. This is an audit of saved gallery sessions that were re-rendered, re-exported and checked with the current CLI. It is not the first fresh prompt-to-model benchmark run. After dataset v1.1 added the multi-view gate, the same sessions were re-audited with labeled quad sheets; the score below is unchanged.*
 
 ![Retrospective baseline contact sheet](baseline-v1-contact-sheet.jpg)
+
+Multi-view sheets for the same 13 sessions:
+
+![Retrospective baseline multi-view contact sheet](baseline-v1-multiview-contact-sheet.jpg)
 
 ## Result
 
@@ -25,14 +29,14 @@ Fourteen cases. Thirteen have a saved historical session. One case (M02 spur gea
 | `V01-tidal-vessel` | `cli-vessel` | 3 | pass | built-in reference state |
 | `V02-white-mug` | `9b1c3508` | 3 | pass | — |
 
-Automated harness summary: **13/14 present; 10 pass, 3 pass-with-warnings, 0 fail, 1 missing**. All 13 present cases passed unit, dimension, file-existence, file-freshness and finish-stage requirements. Four cases (P01, P02, L01, L02) contain multi-component detail groups reported as informational.
+Automated harness summary: **13/14 present; 10 pass, 3 pass-with-warnings, 0 fail, 1 missing**. All 13 present cases passed unit, dimension, file-existence, file-freshness, finish-stage and v1.1 multi-view evidence requirements. Four cases (P01, P02, L01, L02) contain multi-component detail groups reported as informational.
 
 ## Method
 
 1. Copied the relevant persisted session documents from `~/.tim-3d-studio/sessions` into a private workspace copy; the originals were not changed.
-2. Re-rendered each session at 2048 px from the iso view and re-exported GLB using the current repository CLI.
-3. Ran `tim3d check` with the dataset's exact prompt, category, unit, dimension target/tolerance, `caseId`, `finishStage=studio`, and the fresh render/export paths.
-4. Aggregated the manifests with `tim3d eval` against `wishes.v1.json`.
+2. Re-rendered each session at 2048 px from the iso view and a labeled quad view, and re-exported GLB using the current repository CLI.
+3. Ran `tim3d check` with the dataset's exact prompt, category, unit, dimension target/tolerance, `caseId`, `finishStage=studio`, and the fresh render, multi-view and export paths.
+4. Aggregated the manifests with `tim3d eval` against `wishes.v1.1.json`.
 
 The full local evidence (session copies, 13 manifests, renders, GLBs, check logs, result summary) is under `.qa/wish-eval-baseline/`. It is intentionally not committed; the report and contact sheet are.
 

@@ -133,6 +133,7 @@ export interface WishCheckOptions {
   finishStage?: string;
   finishNote?: string;
   renderPath?: string;
+  multiviewPath?: string;
   exportPath?: string;
   expectedUnit?: string;
   expectedMaxDimension?: number | string;
@@ -2138,6 +2139,7 @@ export class StudioCore {
       };
     };
     const renderFile = fileEvidence(options.renderPath);
+    const multiviewFile = fileEvidence(options.multiviewPath);
     const exportFile = fileEvidence(options.exportPath);
     const report = buildWishCheck({
       doc: session.doc,
@@ -2149,6 +2151,7 @@ export class StudioCore {
       finishStage,
       ...(options.finishNote !== undefined && String(options.finishNote).trim() !== '' ? { finishNote: String(options.finishNote).trim() } : {}),
       ...(renderFile !== undefined ? { renderFile } : {}),
+      ...(multiviewFile !== undefined ? { multiviewFile } : {}),
       ...(exportFile !== undefined ? { exportFile } : {}),
       ...(expectedUnit !== undefined ? { expectedUnit } : {}),
       ...(options.expectedMaxDimension !== undefined ? { expectedMaxDimension: Number(options.expectedMaxDimension) } : {}),

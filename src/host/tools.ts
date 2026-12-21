@@ -534,7 +534,7 @@ export function registerTim3dTools(ctx: any, service: StudioService): void {
     name: 'tim3d_studio',
     description: [
       'Inspect, reference, render, export, check, or time-travel the live Tim 3D Studio document.',
-      'Actions: inspect = semantic scene + geometry facts + assembly groups/instances + warnings; reference = load tool syntax on demand (topics workflow, wish, nurbs, subd, ddg, assembly, sculta, sculta:deform, sculta:curves, ...); check = WishCheck acceptance report (watertight/manifold solids, winding, component groups, visible open NURBS/SubD, units, optional size target, approximate Boolean, solid-only readiness, scene assembly facts, declared finish stage and optional deliverable-file evidence), optionally write a JSON manifest; render = write a studio PNG (optionally limitPreview for SubD; closed tagged cages use crease/corner rules, open tagged fall back); export = write GLB, 3DM, STEP, STL, OBJ, 3MF, SVG, or PNG; undo/redo; reset (clears geometry, itself undoable).' ,
+      'Actions: inspect = semantic scene + geometry facts + assembly groups/instances + warnings; reference = load tool syntax on demand (topics workflow, wish, nurbs, subd, ddg, assembly, sculta, sculta:deform, sculta:curves, ...); check = WishCheck acceptance report (watertight/manifold solids, winding, component groups, visible open NURBS/SubD, units, optional size target, approximate Boolean, solid-only readiness, scene assembly facts, declared finish stage and optional render/multi-view/export deliverable-file evidence), optionally write a JSON manifest; render = write a studio PNG (optionally limitPreview for SubD; closed tagged cages use crease/corner rules, open tagged fall back); export = write GLB, 3DM, STEP, STL, OBJ, 3MF, SVG, or PNG; undo/redo; reset (clears geometry, itself undoable).' ,
       'GLB includes all visible NURBS and solids; 3DM contains exact NURBS surfaces plus solid meshes via OpenNURBS; STEP/STL/OBJ/3MF/SVG carry Sculta solids only and require NURBS surfaces to be hidden or baked. Relative paths resolve to the current working directory; omitted paths go to the configured exports folder.',
     ].join(' '),
     parameters: {
@@ -553,6 +553,7 @@ export function registerTim3dTools(ctx: any, service: StudioService): void {
       finishStage: { type: 'string', enum: [...WISH_FINISH_STAGES], description: 'For action=check: studio (Studio-native finish), external (external finish not in GLB), mixed, or unspecified; default unspecified.' },
       finishNote: { type: 'string', description: 'For action=check: description of an external/mixed finishing step and the tool used.' },
       renderPath: { type: 'string', description: 'For action=check: optional path to the rendered PNG; existence, size and freshness are recorded.' },
+      multiviewPath: { type: 'string', description: 'For action=check: optional path to a separate multi-view review PNG (for example a labeled quad sheet); existence, size, freshness and path overlap are checked.' },
       exportPath: { type: 'string', description: 'For action=check: optional path to the exported GLB/STEP/STL; existence, size and freshness are recorded.' },
       expectedUnit: { type: 'string', enum: [...VALID_UNITS], description: 'For action=check: optional expected document unit.' },
       expectedMaxDimension: { type: 'number', description: 'For action=check: optional expected longest visible edge in the document unit.' },
@@ -614,6 +615,7 @@ export function registerTim3dTools(ctx: any, service: StudioService): void {
               ...(args.finishStage !== undefined ? { finishStage: args.finishStage } : {}),
               ...(args.finishNote !== undefined ? { finishNote: args.finishNote } : {}),
               ...(args.renderPath !== undefined ? { renderPath: args.renderPath } : {}),
+              ...(args.multiviewPath !== undefined ? { multiviewPath: args.multiviewPath } : {}),
               ...(args.exportPath !== undefined ? { exportPath: args.exportPath } : {}),
               ...(args.expectedUnit !== undefined ? { expectedUnit: args.expectedUnit } : {}),
               ...(args.expectedMaxDimension !== undefined ? { expectedMaxDimension: args.expectedMaxDimension } : {}),

@@ -1,0 +1,296 @@
+{
+  "schema": "tim3d.wish-eval/1",
+  "version": "1.1",
+  "createdAt": "2026-12-21",
+  "description": "Fixed Wish reliability benchmark, version 1.1. Adds a required multi-view review sheet (for example a labeled quad render) to the v1 finish contract. Prompts, size anchors and manual acceptance are unchanged; every case still requires a manual visual review.",
+  "requirements": {
+    "requireFinishStage": true,
+    "requireFinishNoteWhenExternal": true,
+    "requirePromptMatch": true,
+    "requireRenderEvidence": true,
+    "requireExportEvidence": true,
+    "requireFreshEvidence": true,
+    "requireMultiviewEvidence": true
+  },
+  "wishes": [
+    {
+      "id": "G01-ivory-die",
+      "title": "Ivory die",
+      "category": "general",
+      "prompt": "帮我建个象牙白骰子，圆润一点，单位 mm。",
+      "promptEn": "Make me an ivory-white die with rounded edges. Use mm for all dimensions.",
+      "notes": "Original gallery prompt; the accepted gallery anchor is a 16 mm die.",
+      "expected": {
+        "unit": "mm",
+        "maxDimension": 16,
+        "tolerancePercent": 15,
+        "minVisibleSolids": 1,
+        "solidOnlyReady": true
+      },
+      "manualAcceptance": [
+        "Reads as a rounded ivory-white die from the 3/4 view.",
+        "Pips use a standard die arrangement (opposite faces sum to seven).",
+        "No extra ornament, stand or base."
+      ]
+    },
+    {
+      "id": "G02-lego-brick",
+      "title": "LEGO 2×4 brick",
+      "category": "general",
+      "prompt": "帮我拼一个 LEGO 2×4 积木，尽量逼真，单位 mm。",
+      "promptEn": "Build me a LEGO 2×4 brick, as realistic as possible. Use mm for all dimensions.",
+      "notes": "LEGO is a trademark; this is an independent technical study. The original gallery prompt is kept; standard 2×4 brick dimensions are the anchor.",
+      "expected": {
+        "unit": "mm",
+        "maxDimension": 31.8,
+        "tolerancePercent": 10,
+        "minVisibleSolids": 1,
+        "solidOnlyReady": true
+      },
+      "manualAcceptance": [
+        "Studs, underside tubes and 31.8 mm proportions read as a 2×4 brick.",
+        "Brick silhouette is clean; no printed logo or extra branding is required.",
+        "No extra base or accessory."
+      ]
+    },
+    {
+      "id": "G03-rubiks-cube",
+      "title": "Rubik’s cube",
+      "category": "general",
+      "prompt": "帮我建个塑料魔方，尽量逼真，单位 mm。",
+      "promptEn": "Make me a plastic Rubik's cube, as realistic as possible. Use mm for all dimensions.",
+      "notes": "Original gallery prompt; accepted gallery anchor is a 57 mm 3×3 cube. The Rubik’s Cube trade dress is not required.",
+      "expected": {
+        "unit": "mm",
+        "maxDimension": 57,
+        "tolerancePercent": 10,
+        "minVisibleSolids": 1,
+        "solidOnlyReady": true
+      },
+      "manualAcceptance": [
+        "3×3×3 cubie decomposition with visible breaks and colored stickers.",
+        "Scramble/facelet arrangement looks legal and remains readable.",
+        "No extra base, stand or loose stickers."
+      ]
+    },
+    {
+      "id": "G04-mochi-dino",
+      "title": "Mochi dinosaur",
+      "category": "general",
+      "prompt": "帮我捏一只圆润的小恐龙玩具，哑光塑料，单位 mm。",
+      "promptEn": "Sculpt me a chubby little toy dinosaur in matte plastic. Use mm for all dimensions.",
+      "notes": "Original gallery prompt has no size; the anchor is the accepted ~128 mm long gallery dino.",
+      "expected": {
+        "unit": "mm",
+        "maxDimension": 128,
+        "tolerancePercent": 20,
+        "minVisibleSolids": 1,
+        "solidOnlyReady": true
+      },
+      "manualAcceptance": [
+        "Chubby, rounded dinosaur silhouette with a readable face.",
+        "Matte plastic appearance; no base or accessories.",
+        "All visible parts are watertight solids."
+      ]
+    },
+    {
+      "id": "P01-teddy-bear",
+      "title": "Cream plush teddy bear",
+      "category": "plush",
+      "prompt": "帮我做一只奶油色泰迪熊玩偶：坐姿，圆耳朵、圆肚皮、短手短脚，短毛绒质感，深棕色鼻子和眼睛，像真实毛绒玩具，单位 mm。",
+      "promptEn": "Make me a cream-colored plush teddy bear in a sitting pose, with round ears, a round belly, short arms and legs, a short-pile plush finish, and a dark brown nose and eyes, like a real plush toy. Use mm for all dimensions.",
+      "notes": "Original gallery prompt omits a size; the accepted gallery teddy was 314.1 mm tall. A distinct rendering finish (for example Cycles fur) is allowed only when finishStage/finishNote declare it.",
+      "expected": {
+        "unit": "mm",
+        "maxDimension": 314.1,
+        "tolerancePercent": 20,
+        "minVisibleSolids": 1,
+        "solidOnlyReady": true
+      },
+      "manualAcceptance": [
+        "Sitting teddy silhouette with round ears, round belly and short limbs.",
+        "Cream color, dark brown nose/eyes and a short-pile plush appearance.",
+        "If the plush finish is render-only, it is declared and the GLB remains usable geometry."
+      ]
+    },
+    {
+      "id": "P02-cream-bunny",
+      "title": "Cream plush bunny",
+      "category": "plush",
+      "prompt": "帮我做一只奶油白小兔玩偶：坐姿，长耳朵、圆肚皮、短手短脚，短毛绒质感，粉色鼻子，像真实毛绒玩具，单位 mm。",
+      "promptEn": "Make me a cream-white plush bunny in a sitting pose, with long ears, a round belly, short arms and legs, a short-pile plush finish, and a pink nose, like a real plush toy. Use mm for all dimensions.",
+      "notes": "Original gallery prompt omits a size; the accepted gallery bunny was 455 mm including its long ears. A distinct rendering finish must be declared.",
+      "expected": {
+        "unit": "mm",
+        "maxDimension": 455,
+        "tolerancePercent": 20,
+        "minVisibleSolids": 1,
+        "solidOnlyReady": true
+      },
+      "manualAcceptance": [
+        "Long ears, round belly and short limbs read as a cream bunny in a sitting pose.",
+        "Pink nose and named soft finish are visible in the render.",
+        "Finish stage and evidence files are declared in the acceptance manifest."
+      ]
+    },
+    {
+      "id": "L01-temple-of-heaven",
+      "title": "Temple of Heaven",
+      "category": "landmark",
+      "prompt": "帮我做一件北京天坛祈年殿（Temple of Heaven, Beijing）的桌面建筑摆件：三重圆檐攒尖顶，蓝琉璃瓦，鎏金宝顶，朱红柱身，汉白玉三层台基；只要建筑本体和底座，不需要周围景观；整体放在一块薄的墨色石质底座上，最长边约 200 mm；优先把轮廓和比例做对，细部可以简化，一眼认得出即可；单位 mm。",
+      "promptEn": "Make me a tabletop architectural model of the Hall of Prayer for Good Harvests at the Temple of Heaven in Beijing: a triple-eaved circular roof in blue glazed tiles, a gilded finial, vermilion columns, and a three-tier white marble terrace. Just the building and its base; no surrounding landscape. Set it on a thin ink-black stone base, about 200 mm along its longest side. Get the silhouette and proportions right first; the details can be simplified—it only needs to be recognizable at a glance. Use mm for all dimensions.",
+      "notes": "Original gallery prompt; fine detail may be simplified while the silhouette remains recognizable.",
+      "expected": {
+        "unit": "mm",
+        "maxDimension": 200,
+        "tolerancePercent": 10,
+        "minVisibleSolids": 1,
+        "solidOnlyReady": true
+      },
+      "manualAcceptance": [
+        "Triple circular blue roofs, gilded finial, red columns and white marble terraces read together.",
+        "Building sits on a thin ink-black base; no surrounding landscape.",
+        "Recognizable as the Hall of Prayer for Good Harvests at 3/4."
+      ]
+    },
+    {
+      "id": "L02-taj-mahal",
+      "title": "Taj Mahal",
+      "category": "landmark",
+      "prompt": "帮我做一件印度泰姬陵（Taj Mahal, Agra）的桌面建筑摆件：白色大理石，中央洋葱形穹顶，四角四座宣礼塔，正面中轴大拱门与白色台基；只要建筑本体和底座，不需要水池和周围景观；整体放在一块薄的墨色石质底座上，最长边约 200 mm；优先把轮廓和比例做对，细部可以简化，一眼认得出即可；单位 mm。",
+      "promptEn": "Make me a tabletop architectural model of the Taj Mahal in Agra, India: white marble, a central onion dome, four minarets at the corners, a great central arch on the main facade, and a white plinth. Just the building and its base; no reflecting pool or surrounding landscape. Set it on a thin ink-black stone base, about 200 mm along its longest side. Get the silhouette and proportions right first; the details can be simplified—it only needs to be recognizable at a glance. Use mm for all dimensions.",
+      "notes": "Original gallery prompt; reflecting pool and surroundings are excluded.",
+      "expected": {
+        "unit": "mm",
+        "maxDimension": 200,
+        "tolerancePercent": 10,
+        "minVisibleSolids": 1,
+        "solidOnlyReady": true
+      },
+      "manualAcceptance": [
+        "Central onion dome, four corner minarets, central arch and white plinth are recognizable.",
+        "No reflecting pool or surrounding landscape.",
+        "Base is present; composition reads at 3/4."
+      ]
+    },
+    {
+      "id": "L03-chichen-itza",
+      "title": "Chichen Itza",
+      "category": "landmark",
+      "prompt": "帮我做一件墨西哥奇琴伊察的玛雅金字塔——库库尔坎金字塔（El Castillo, Chichen Itza）的桌面建筑摆件：九层阶梯方台，四面中央各有一条宽阔台阶，顶部是库库尔坎神庙，暖灰米色石灰岩；只要金字塔本体和底座，不需要丛林、球场和周围景观；整体放在一块薄的墨色石质底座上，最长边约 200 mm；优先把轮廓和比例做对，细部可以简化，一眼认得出即可；单位 mm。",
+      "promptEn": "Make me a tabletop architectural model of El Castillo, the Maya pyramid at Chichen Itza in Mexico: nine stepped terraces on a square plan, a wide staircase centered on each of the four sides, and the Temple of Kukulcán on top, in warm gray-beige limestone. Just the pyramid and its base; no jungle, ball court, or surrounding landscape. Set it on a thin ink-black stone base, about 200 mm along its longest side. Get the silhouette and proportions right first; the details can be simplified—it only needs to be recognizable at a glance. Use mm for all dimensions.",
+      "notes": "Original gallery prompt; jungle, ball court and surroundings are excluded.",
+      "expected": {
+        "unit": "mm",
+        "maxDimension": 200,
+        "tolerancePercent": 10,
+        "minVisibleSolids": 1,
+        "solidOnlyReady": true
+      },
+      "manualAcceptance": [
+        "Nine stepped terraces, four central staircases and the temple top read as El Castillo.",
+        "No jungle, ball court or surrounding landscape.",
+        "The pyramid sits on an ink-black base; silhouette reads at 3/4."
+      ]
+    },
+    {
+      "id": "L04-sydney-opera-house",
+      "title": "Sydney Opera House",
+      "category": "landmark",
+      "prompt": "帮我做一件澳大利亚悉尼歌剧院（Sydney Opera House）的桌面建筑摆件：三组白色贝壳屋顶叠在基座上，壳片大小和朝向有节奏变化，像从海港扬起的白帆；基座和玻璃幕墙可以简化；只要建筑本体和底座，不需要海港和周围景观；整体放在一块薄的墨色石质底座上，最长边约 200 mm；优先把轮廓和比例做对，细部可以简化，一眼认得出即可；单位 mm。",
+      "promptEn": "Make me a tabletop architectural model of the Sydney Opera House in Sydney, Australia: three groups of white shell roofs layered over a podium, with rhythmic variation in the shells' size and orientation, like white sails rising from the harbor. The podium and glass curtain walls can be simplified. Just the building and its base; no harbor or surrounding landscape. Set it on a thin ink-black stone base, about 200 mm along its longest side. Get the silhouette and proportions right first—it only needs to be recognizable at a glance. Use mm for all dimensions.",
+      "notes": "Original gallery prompt. Thin shell roofs are the hardest NURBS-to-solid case; visible NURBS/SubD sources must be baked or hidden for this benchmark.",
+      "expected": {
+        "unit": "mm",
+        "maxDimension": 200,
+        "tolerancePercent": 10,
+        "minVisibleSolids": 1,
+        "solidOnlyReady": true
+      },
+      "manualAcceptance": [
+        "Three groups of white shell roofs with rhythmic variation read as the Sydney Opera House.",
+        "Podium and glazing are simplified but recognizable.",
+        "No harbor; no malformed shell tips, stair-stepped rims or detached fragments."
+      ]
+    },
+    {
+      "id": "M01-m8-bolt",
+      "title": "M8×30 hex bolt",
+      "category": "mechanical",
+      "prompt": "帮我做一个 M8×30 的不锈钢六角螺栓，带螺纹，单位 mm。",
+      "promptEn": "Make me an M8×30 stainless-steel hex bolt, with threads. Use mm for all dimensions.",
+      "notes": "Original gallery prompt; the accepted gallery bolt was 35.3 mm high including the head and thread. Use standard M8×30 geometry.",
+      "expected": {
+        "unit": "mm",
+        "maxDimension": 35.3,
+        "tolerancePercent": 10,
+        "minVisibleSolids": 1,
+        "solidOnlyReady": true
+      },
+      "manualAcceptance": [
+        "Hex head, shank length, chamfer and thread pitch read as an M8×30 bolt.",
+        "The thread is real geometry rather than a flat texture approximation.",
+        "One watertight solid with no extra base."
+      ]
+    },
+    {
+      "id": "M02-spur-gear",
+      "title": "20-tooth spur gear",
+      "category": "mechanical",
+      "prompt": "帮我做一个 20 齿、模数 1.5 的直齿圆柱齿轮：齿宽 10 mm，中心孔 8 mm，轮毂和轮辐可简化，铝合金，单位 mm。",
+      "promptEn": "Make me a 20-tooth, module 1.5 spur gear: 10 mm face width, 8 mm central bore, simplified hub and spokes are fine, in aluminum. Use mm for all dimensions.",
+      "notes": "New mechanical case for the fixed benchmark. Module 1.5 with 20 teeth gives a 33 mm tip diameter; this tests gear, bore and dimension behavior.",
+      "expected": {
+        "unit": "mm",
+        "maxDimension": 33,
+        "tolerancePercent": 10,
+        "minVisibleSolids": 1,
+        "solidOnlyReady": true
+      },
+      "manualAcceptance": [
+        "20 teeth with consistent module-1.5 spacing and a ~33 mm tip diameter.",
+        "8 mm central bore, 10 mm face width and a legible aluminum finish.",
+        "Hub/spokes may be simplified; the gear is one connected watertight solid."
+      ]
+    },
+    {
+      "id": "V01-tidal-vessel",
+      "title": "Tidal Vessel",
+      "category": "vessel",
+      "prompt": "帮我做一只《潮汐瓶》——瓶身轮廓用 Tidal Vessel 的剪影，白瓷釉面，墨色底座和铜环，单位 mm。",
+      "promptEn": "Make me a Tidal Vessel: use the Tidal Vessel silhouette for the body, with a white porcelain glaze, an ink-black base, and a brass ring. Use mm for all dimensions.",
+      "notes": "Reference case from the gallery. The accepted study is 212 mm across the ink base and 177 mm tall; NURBS and Sculta are both first-class. Body may remain NURBS or be baked.",
+      "expected": {
+        "unit": "mm",
+        "maxDimension": 212,
+        "tolerancePercent": 15,
+        "minVisibleSolids": 2
+      },
+      "manualAcceptance": [
+        "Silhouette follows the Tidal Vessel reference with a calm, continuous profile.",
+        "White porcelain glaze, ink-black base and brass ring are visible.",
+        "It does not collapse into a generic lathe bulb."
+      ]
+    },
+    {
+      "id": "V02-white-mug",
+      "title": "White ceramic mug",
+      "category": "vessel",
+      "prompt": "帮我做个白色陶瓷马克杯，350 ml，单位 mm。",
+      "promptEn": "Make me a white ceramic mug, 350 ml. Use mm for all dimensions.",
+      "notes": "Original field-report prompt; the accepted mug was 119.65 mm across the handle and 95 mm tall. Volume is 350 ml.",
+      "expected": {
+        "unit": "mm",
+        "maxDimension": 120,
+        "tolerancePercent": 15,
+        "minVisibleSolids": 1,
+        "solidOnlyReady": true
+      },
+      "manualAcceptance": [
+        "350 ml mug proportions; hollow body and one-loop handle.",
+        "Glossy white ceramic finish is visible.",
+        "The handle opens cleanly; no extra base or decoration."
+      ]
+    }
+  ]
+}

@@ -184,8 +184,10 @@ test('WishCheck: finish stage, case id and deliverable file evidence', async () 
       label: 'box',
     });
     const renderPath = path.join(ctx.dir, 'hero.png');
+    const multiviewPath = path.join(ctx.dir, 'quad.png');
     const exportPath = path.join(ctx.dir, 'model.glb');
     fs.writeFileSync(renderPath, 'not-a-real-png-but-exists');
+    fs.writeFileSync(multiviewPath, 'not-a-real-quad-but-exists');
     fs.writeFileSync(exportPath, 'not-a-real-glb-but-exists');
     const manifest = path.join(ctx.dir, 'evidence.json');
     const result = await ctx.service.wishCheck('s5', {
@@ -194,6 +196,7 @@ test('WishCheck: finish stage, case id and deliverable file evidence', async () 
       finishStage: 'external',
       finishNote: 'Cycles procedural fur; not present in the GLB',
       renderPath,
+      multiviewPath,
       exportPath,
       path: manifest,
     });
@@ -202,18 +205,31 @@ test('WishCheck: finish stage, case id and deliverable file evidence', async () 
     assert.equal(result.report.finish.note, 'Cycles procedural fur; not present in the GLB');
     assert.equal(result.report.finish.render?.exists, true);
     assert.equal(result.report.finish.render?.fresh, true);
+    assert.equal(result.report.finish.multiview?.exists, true);
+    assert.equal(result.report.finish.multiview?.fresh, true);
     assert.equal(result.report.finish.export?.exists, true);
     assert.ok(result.report.checks.some((item) => item.id === 'finish.stage' && item.status === 'pass'));
     assert.ok(result.report.checks.some((item) => item.id === 'deliverables.render' && item.status === 'pass'));
+    assert.ok(result.report.checks.some((item) => item.id === 'deliverables.multiview' && item.status === 'pass'));
     assert.ok(result.report.checks.some((item) => item.id === 'deliverables.export' && item.status === 'pass'));
     assert.match(result.text, /Finish: external — Cycles procedural fur/);
     const parsed = JSON.parse(fs.readFileSync(manifest, 'utf8')) as {
       caseId?: string;
-      finish?: { stage?: string; render?: { fresh?: boolean | null } };
+      finish?: { stage?: string; render?: { fresh?: boolean | null }; multiview?: { fresh?: boolean | null } };
     };
     assert.equal(parsed.caseId, 'G-eval-case');
     assert.equal(parsed.finish?.stage, 'external');
     assert.equal(parsed.finish?.render?.fresh, true);
+    assert.equal(parsed.finish?.multiview?.fresh, true);
+
+    const overlapping = await ctx.service.wishCheck('s5', {
+      category: 'general',
+      finishStage: 'studio',
+      renderPath,
+      multiviewPath: renderPath,
+    });
+    assert.ok(overlapping.report.checks.some((item) => item.id === 'deliverables.multiview' && item.status === 'fail'));
+    assert.match(overlapping.text, /Multi-view path overlaps/);
 
     const missing = await ctx.service.wishCheck('s5', {
       category: 'general',

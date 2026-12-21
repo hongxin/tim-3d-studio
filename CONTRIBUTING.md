@@ -13,7 +13,7 @@ npm test
 npm run build
 ```
 
-`npm test` currently runs 168 unit/integration tests. `npm run test:ui` drives
+`npm test` currently runs 169 unit/integration tests. `npm run test:ui` drives
 the real StudioView and `/tim3d/*` protocol with Playwright and needs Chrome or
 Chromium. `npm run studio` serves the development QA harness.
 

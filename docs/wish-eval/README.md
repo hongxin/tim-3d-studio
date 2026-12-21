@@ -1,10 +1,11 @@
-# Wish evaluation · v1
+# Wish evaluation · v1.1
 
 *One fixed, versioned benchmark for the Wish contract. The artifact is the set of prompts, expected measurements, and review prompts; the harness validates the WishCheck evidence produced for each case.*
 
 ## Files
 
-- [`wishes.v1.json`](wishes.v1.json) — 14 versioned cases. The `prompt` field is the Chinese prompt to give the modeling agent; `promptEn` is a reference translation. Do not edit a published version in place: add `wishes.v2.json` when changing prompts or anchors.
+- [`wishes.v1.1.json`](wishes.v1.1.json) — current 14-case dataset: v1 plus a required multi-view review sheet. Prompts and size anchors are unchanged.
+- [`wishes.v1.json`](wishes.v1.json) — the original v1 dataset (same prompts, no multi-view requirement). Kept for manifests recorded before v1.1. Do not edit a published version in place: make a new minor version for added gates, and use `wishes.v2.json` when prompts or anchors change.
 - [`baseline-v1.md`](baseline-v1.md) — retrospective audit of 13 saved gallery sessions, rendered and checked with the current CLI. It is not the fresh 14-case baseline.
 - `tim3d eval` in the CLI — validates the dataset and aggregates matching WishCheck manifests.
 
@@ -13,7 +14,7 @@
 The evaluator can run:
 
 ```bash
-node bin/tim3d.mjs eval docs/wish-eval/wishes.v1.json --manifests ./wishcheck-manifests --json
+node bin/tim3d.mjs eval docs/wish-eval/wishes.v1.1.json --manifests ./wishcheck-manifests --json
 ```
 
 It checks the dataset schema, matches manifests by `caseId`, and verifies the automated gates recorded in each manifest:
@@ -22,7 +23,7 @@ It checks the dataset schema, matches manifests by `caseId`, and verifies the au
 - the dimension target and tolerance were declared and passed;
 - minimum visible solids and solid-only readiness match the case expectations (v1 counts named base Sculta solids; instanced copies are reported under assembly facts, not added to that count);
 - the finish stage was declared (external/mixed finishes need a `finishNote`);
-- render and export files exist, are non-empty, and are fresh relative to the document revision.
+- render, multi-view and export files exist, are non-empty, and are fresh relative to the document revision; the multi-view path must differ from the hero render path.
 
 A case with no manifest is `missing`; duplicate or malformed case data is `invalid`. A manifest with no FAIL but with WARN items is `pass-with-warnings`.
 
@@ -57,25 +58,27 @@ Anchors for prompts that do not state a size (for example the original teddy, bu
 
 1. Freeze the environment: repo commit, installed plugin/package version, DSH version, model/provider and date. Use an isolated profile/session per case.
 2. Give the agent exactly the case `prompt` (do not add the expected dimensions or the manual review sheet). One run may be one session or a parallel batch, but record the isolation method.
-3. Let the agent finish the model and the default 2048 px 3/4 PNG + GLB. If an external finishing step is used (for example Cycles fur), record its `finishStage` and `finishNote`.
-4. Run WishCheck against the resulting session. Prefer an evaluator-run check after the agent finishes so target dimensions do not leak into the modeling prompt. Supply `caseId`, the exact `prompt`, category, expected unit/size/tolerance, finish stage, and the render/export paths. Write the manifest as `<caseId>.wishcheck.json`.
-5. Review the 3/4 render (and a side/back view for complex objects) against that case's `manualAcceptance`; mark the visual result separately.
-6. Put all manifests in one directory and run the CLI aggregation command above. Keep the dataset, manifests, renders and export files with the run record.
+3. Let the agent finish the model and the default 2048 px 3/4 PNG + GLB. Render a separate 2048 px labeled quad review sheet (`view=quad`, labels on); if the run did not produce one, render it from the final session before WishCheck. If an external finishing step is used (for example Cycles fur), record its `finishStage` and `finishNote`.
+4. Run WishCheck against the resulting session. Prefer an evaluator-run check after the agent finishes so target dimensions do not leak into the modeling prompt. Supply `caseId`, the exact `prompt`, category, expected unit/size/tolerance, finish stage, and the render, multi-view and export paths. Write the manifest as `<caseId>.wishcheck.json`.
+5. Review the 3/4 render and the multi-view sheet (side/top/back for complex objects) against that case's `manualAcceptance`; mark the visual result separately.
+6. Put all manifests in one directory and run the CLI aggregation command above. Keep the dataset, manifests, renders, multi-view sheets and export files with the run record.
 
-Example for one case (fill in the session and file paths; values come from `wishes.v1.json`):
+Example for one case (fill in the session and file paths; values come from `wishes.v1.1.json`):
 
 ```bash
+node bin/tim3d.mjs render <session> --view quad --labels --size 2048 --out ./runs/G01/g01-quad.png
 node bin/tim3d.mjs check <session> \
   --category general --case-id G01-ivory-die \
   --prompt "帮我建个象牙白骰子，圆润一点，单位 mm。" \
   --expected-unit mm --expected-max 16 --tolerance 15 \
   --finish-stage studio \
-  --render ./runs/G01/render/g01.png --export ./runs/G01/export/g01.glb \
+  --render ./runs/G01/render/g01.png --multiview ./runs/G01/g01-quad.png \
+  --export ./runs/G01/export/g01.glb \
   --out ./wishcheck-manifests/G01-ivory-die.wishcheck.json
-node bin/tim3d.mjs eval docs/wish-eval/wishes.v1.json --manifests ./wishcheck-manifests
+node bin/tim3d.mjs eval docs/wish-eval/wishes.v1.1.json --manifests ./wishcheck-manifests
 ```
 
-If the modeling agent calls `tim3d_studio(action="check")` itself, it must still pass the same `caseId`, `prompt`, target, finish stage and evidence paths. The evaluation harness cannot recover metadata that was never recorded.
+If the modeling agent calls `tim3d_studio(action="check")` itself, it must still pass the same `caseId`, `prompt`, target, finish stage and evidence paths, including a distinct `multiviewPath`. The evaluation harness cannot recover metadata that was never recorded.
 
 ## Interpretation
 

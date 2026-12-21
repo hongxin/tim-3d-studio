@@ -20,6 +20,7 @@ export interface WishEvalRequirements {
   requireFinishNoteWhenExternal: boolean;
   requirePromptMatch: boolean;
   requireRenderEvidence: boolean;
+  requireMultiviewEvidence: boolean;
   requireExportEvidence: boolean;
   requireFreshEvidence: boolean;
 }
@@ -106,6 +107,7 @@ const DEFAULT_REQUIREMENTS: WishEvalRequirements = {
   requireFinishNoteWhenExternal: true,
   requirePromptMatch: true,
   requireRenderEvidence: true,
+  requireMultiviewEvidence: false,
   requireExportEvidence: true,
   requireFreshEvidence: true,
 };
@@ -139,6 +141,7 @@ function parseRequirements(value: unknown): WishEvalRequirements {
     requireFinishNoteWhenExternal: bool(value.requireFinishNoteWhenExternal, 'requirements.requireFinishNoteWhenExternal', DEFAULT_REQUIREMENTS.requireFinishNoteWhenExternal),
     requirePromptMatch: bool(value.requirePromptMatch, 'requirements.requirePromptMatch', DEFAULT_REQUIREMENTS.requirePromptMatch),
     requireRenderEvidence: bool(value.requireRenderEvidence, 'requirements.requireRenderEvidence', DEFAULT_REQUIREMENTS.requireRenderEvidence),
+    requireMultiviewEvidence: bool(value.requireMultiviewEvidence, 'requirements.requireMultiviewEvidence', DEFAULT_REQUIREMENTS.requireMultiviewEvidence),
     requireExportEvidence: bool(value.requireExportEvidence, 'requirements.requireExportEvidence', DEFAULT_REQUIREMENTS.requireExportEvidence),
     requireFreshEvidence: bool(value.requireFreshEvidence, 'requirements.requireFreshEvidence', DEFAULT_REQUIREMENTS.requireFreshEvidence),
   };
@@ -291,6 +294,8 @@ function evaluateManifest(caseSpec: WishEvalCase, manifest: WishEvalManifest, re
   }
   const render = fileRequirement(finish.render, requirements.requireRenderEvidence, requirements.requireFreshEvidence, 'render');
   if (!render.ok && render.reason) reasons.push(render.reason);
+  const multiview = fileRequirement(finish.multiview, requirements.requireMultiviewEvidence, requirements.requireFreshEvidence, 'multi-view');
+  if (!multiview.ok && multiview.reason) reasons.push(multiview.reason);
   const exportFile = fileRequirement(finish.export, requirements.requireExportEvidence, requirements.requireFreshEvidence, 'export');
   if (!exportFile.ok && exportFile.reason) reasons.push(exportFile.reason);
   if (report.expectedUnit !== caseSpec.expected.unit) {

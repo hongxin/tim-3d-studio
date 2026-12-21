@@ -53,6 +53,7 @@ const VALUE_FLAGS = new Set([
   'finish-stage',
   'finish-note',
   'render',
+  'multiview',
   'export',
   'manifests',
 ]);
@@ -517,6 +518,7 @@ async function checkCommand(args: CliArguments, service: StudioService): Promise
     ...(optionString(args.options, 'finish-stage') !== undefined ? { finishStage: optionString(args.options, 'finish-stage')! } : {}),
     ...(optionString(args.options, 'finish-note') !== undefined ? { finishNote: optionString(args.options, 'finish-note')! } : {}),
     ...(optionString(args.options, 'render') !== undefined ? { renderPath: optionString(args.options, 'render')! } : {}),
+    ...(optionString(args.options, 'multiview') !== undefined ? { multiviewPath: optionString(args.options, 'multiview')! } : {}),
     ...(optionString(args.options, 'export') !== undefined ? { exportPath: optionString(args.options, 'export')! } : {}),
     ...(optionString(args.options, 'expected-unit') !== undefined ? { expectedUnit: optionString(args.options, 'expected-unit')! } : {}),
     ...(optionString(args.options, 'expected-max') !== undefined ? { expectedMaxDimension: optionString(args.options, 'expected-max')! } : {}),
@@ -568,7 +570,8 @@ Usage:
   tim3d check <session> [--category general|landmark|plush|mechanical|vessel]
                 [--expected-unit <u>] [--expected-max <u>] [--tolerance <pct>]
                 [--case-id <id>] [--prompt <wish>] [--finish-stage studio|external|mixed]
-                [--finish-note <text>] [--render <png>] [--export <glb/step/stl>]
+                [--finish-note <text>] [--render <png>] [--multiview <png>]
+                [--export <glb/step/stl>]
                 [--json] [--out <wishcheck.json>]
   tim3d hide <session> <surface>
   tim3d show <session> <surface>
@@ -592,8 +595,8 @@ Examples:
   tim3d export cli-vessel --format 3dm --out ./vessel.3dm
   tim3d inspect cli-vessel
   tim3d bake cli-vessel tidal_vessel
-  tim3d check cli-vessel --category vessel --expected-unit mm --out ./wishcheck.json
-  tim3d eval docs/wish-eval/wishes.v1.json --manifests ./wishcheck-manifests
+  tim3d check cli-vessel --category vessel --expected-unit mm --render ./hero.png --multiview ./quad.png --out ./wishcheck.json
+  tim3d eval docs/wish-eval/wishes.v1.1.json --manifests ./wishcheck-manifests
   tim3d export cli-vessel --format step --out ./vessel.step
   tim3d sessions
 
@@ -603,7 +606,8 @@ Data:
   The DSH plugin and the Studio view use the same persisted documents.
   bake turns a NURBS sheet or SubD cage into a Sculta solid; the source is hidden
   by default (pass --keep-source to retain it). check is the read-only WishCheck
-  acceptance report; --out writes its JSON manifest. eval validates the versioned
+  acceptance report; --out writes its JSON manifest. --multiview records a separate
+  multi-view review sheet (for example a labeled quad render). eval validates the versioned
   Wish evaluation dataset and aggregates matching manifests; --json makes either
   command machine-readable. Hiding or baking visible freeform sources unlocks
   STEP/STL/OBJ/3MF/SVG.`);

@@ -17,6 +17,7 @@ import {
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const datasetPath = path.join(root, 'docs', 'wish-eval', 'wishes.v1.json');
+const datasetV11Path = path.join(root, 'docs', 'wish-eval', 'wishes.v1.1.json');
 
 test('The tracked Wish evaluation dataset is valid and covers every category', () => {
   const dataset = parseWishEvalDataset(JSON.parse(fs.readFileSync(datasetPath, 'utf8')));
@@ -29,6 +30,15 @@ test('The tracked Wish evaluation dataset is valid and covers every category', (
     assert.ok(wish.manualAcceptance.length > 0);
     assert.equal(wish.expected.unit, 'mm');
   }
+});
+
+test('Wish eval v1.1 adds the multi-view requirement without changing prompts', () => {
+  const v1 = parseWishEvalDataset(JSON.parse(fs.readFileSync(datasetPath, 'utf8')));
+  const v11 = parseWishEvalDataset(JSON.parse(fs.readFileSync(datasetV11Path, 'utf8')));
+  assert.equal(v1.requirements.requireMultiviewEvidence, false);
+  assert.equal(v11.version, '1.1');
+  assert.equal(v11.requirements.requireMultiviewEvidence, true);
+  assert.deepEqual(v11.wishes, v1.wishes);
 });
 
 test('Wish eval dataset validation rejects malformed and duplicate cases', () => {
@@ -55,8 +65,10 @@ test('Wish eval aggregates a complete manifest set and reports missing cases', a
       label: 'eval box',
     });
     const renderPath = path.join(dir, 'render.png');
+    const multiviewPath = path.join(dir, 'multiview.png');
     const exportPath = path.join(dir, 'export.glb');
     fs.writeFileSync(renderPath, 'render');
+    fs.writeFileSync(multiviewPath, 'multiview');
     fs.writeFileSync(exportPath, 'export');
     const check = await service.wishCheck('s', {
       category: 'general',
@@ -67,6 +79,7 @@ test('Wish eval aggregates a complete manifest set and reports missing cases', a
       tolerancePercent: 10,
       finishStage: 'studio',
       renderPath,
+      multiviewPath,
       exportPath,
     });
     const dataset: WishEvalDataset = {
@@ -78,6 +91,7 @@ test('Wish eval aggregates a complete manifest set and reports missing cases', a
         requireFinishNoteWhenExternal: true,
         requirePromptMatch: true,
         requireRenderEvidence: true,
+        requireMultiviewEvidence: true,
         requireExportEvidence: true,
         requireFreshEvidence: true,
       },
@@ -125,6 +139,21 @@ test('Wish eval aggregates a complete manifest set and reports missing cases', a
     const blocked = summarizeWishEval({ ...dataset, wishes: [dataset.wishes[0]!] }, [{ report: missingFiles.report }]);
     assert.equal(blocked.fail, 1);
     assert.match(blocked.outcomes[0]!.reasons.join(' '), /WishCheck is blocked/);
+
+    const noMultiview = await service.wishCheck('s', {
+      category: 'general',
+      caseId: 'EV-1',
+      prompt: 'Make a 20 mm box.',
+      expectedUnit: 'mm',
+      expectedMaxDimension: 20,
+      tolerancePercent: 10,
+      finishStage: 'studio',
+      renderPath,
+      exportPath,
+    });
+    const multiviewMissing = summarizeWishEval({ ...dataset, wishes: [dataset.wishes[0]!] }, [{ report: noMultiview.report }]);
+    assert.equal(multiviewMissing.fail, 1);
+    assert.match(multiviewMissing.outcomes[0]!.reasons.join(' '), /multi-view evidence was not supplied/);
 
     const parsed = parseWishCheckReport(JSON.parse(JSON.stringify(check.report)));
     assert.equal(parsed.schema, 'tim3d.wishcheck/1');

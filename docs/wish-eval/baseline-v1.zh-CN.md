@@ -1,8 +1,12 @@
 # 许愿评测 · 基准 v1 回放审计
 
-*状态：**回放审计**。本文用当前 CLI 重新渲染、导出并检查了历史画廊会话；它不是第一次真正的 prompt → 模型基准运行。*
+*状态：**回放审计**。本文用当前 CLI 重新渲染、导出并检查了历史画廊会话；它不是第一次真正的 prompt → 模型基准运行。数据集 v1.1 加入多视角门禁后，同样这些会话补充了带标签的四视图并重新审计；下面的分数不变。*
 
 ![回放基准联系表](baseline-v1-contact-sheet.jpg)
+
+同样 13 个会话的多视角图：
+
+![回放基准多视角联系表](baseline-v1-multiview-contact-sheet.jpg)
 
 ## 结果
 
@@ -25,14 +29,14 @@
 | `V01-tidal-vessel` | `cli-vessel` | 3 | pass | 内置参考状态 |
 | `V02-white-mug` | `9b1c3508` | 3 | pass | — |
 
-自动汇总：**14 个中 13 个有 manifest；10 pass、3 pass-with-warnings、0 fail、1 missing**。有 manifest 的 13 个全部通过单位、尺寸、文件存在性、新鲜度与 finish stage 要求。P01、P02、L01、L02 的多连通细节组以 info 报告。
+自动汇总：**14 个中 13 个有 manifest；10 pass、3 pass-with-warnings、0 fail、1 missing**。有 manifest 的 13 个全部通过单位、尺寸、文件存在性、新鲜度、finish stage 与 v1.1 多视角证据要求。P01、P02、L01、L02 的多连通细节组以 info 报告。
 
 ## 方法
 
 1. 把 `~/.tim-3d-studio/sessions` 中相关历史会话复制到工作区私有副本；原会话未修改。
-2. 用当前仓库 CLI 按 iso 视角重新渲染 2048 px，并重新导出 GLB。
-3. 用数据集中的原样 prompt、category、单位、尺寸/容差、`caseId` 和 `finishStage=studio`，加上新生成的 render/export 路径，运行 `tim3d check`。
-4. 用 `tim3d eval` 对 `wishes.v1.json` 汇总 manifest。
+2. 用当前仓库 CLI 按 iso 与带标签四视图各重新渲染 2048 px，并重新导出 GLB。
+3. 用数据集中的原样 prompt、category、单位、尺寸/容差、`caseId` 和 `finishStage=studio`，加上新生成的 render、multi-view 与 export 路径，运行 `tim3d check`。
+4. 用 `tim3d eval` 对 `wishes.v1.1.json` 汇总 manifest。
 
 完整本地证据（会话副本、13 份 manifest、渲染、GLB、check 日志、结果 JSON）在 `.qa/wish-eval-baseline/`；不提交到仓库，只提交本报告与联系表。
 

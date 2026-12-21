@@ -4,7 +4,7 @@
 
 The Wish gallery proved that the geometry kernels can build complex, varied objects. It also showed where the product stops: specification defaults live in long, hand-written prompts; acceptance is mostly a watertight check plus a look at one render; the final hero image often needs an external render step; and assembled results are flat lists of named parts rather than structured, editable objects.
 
-The first slice addressed specification defaults, acceptance, and the SubD/NURBS bridges. The second slice adds a versioned evaluation set, an evidence harness, and a concrete finish/deliverable-evidence contract. The third slice starts integrating Sculta's native assembly structure; freeform transforms, editable groups and multi-view evidence remain open.
+The first slice addressed specification defaults, acceptance, and the SubD/NURBS bridges. The second slice adds a versioned evaluation set, an evidence harness, and a concrete finish/deliverable-evidence contract. The third slice started integrating Sculta's native assembly structure. The fourth slice adds an explicit multi-view evidence gate; freeform transforms and editable groups remain open.
 
 ## First slice shipped
 
@@ -71,7 +71,7 @@ WishCheck now records optional `caseId` and finish evidence:
 - `renderPath` and `exportPath` are recorded with existence, byte size, mtime and freshness relative to the current document. Missing or empty files fail; stale files warn. The live document is never changed.
 - The reference guide and the Wish contract describe the distinction explicitly: a hero image with Cycles fur is not evidence that the GLB contains fur.
 
-The fixed benchmark is in [`docs/wish-eval/wishes.v1.json`](wish-eval/wishes.v1.json) with a runbook in [docs/wish-eval/README.md](wish-eval/README.md). It contains 14 cases across all five categories, with size anchors, minimum solid gates, finish/evidence requirements and manual-acceptance checklists. The manifest harness is `tim3d eval` (CLI), which validates a dataset, matches manifests by `caseId`, checks the automated gates, and reports pass / pass-with-warnings / fail / missing / invalid. It does not run an LLM and cannot replace visual review. The first recorded fresh benchmark run is still pending; this slice ships the dataset and the `tim3d eval` harness. A retrospective audit of 13 saved gallery sessions is recorded in [`docs/wish-eval/baseline-v1.md`](wish-eval/baseline-v1.md): all 13 passed the automated gates with 3 pass-with-warnings and M02 missing. The audit also exposed that multi-component warnings were too broad; grouped detail parts are now reported as informational.
+The fixed benchmark is in [`docs/wish-eval/wishes.v1.1.json`](wish-eval/wishes.v1.1.json) (v1 remains archived) with a runbook in [docs/wish-eval/README.md](wish-eval/README.md). It contains 14 cases across all five categories, with size anchors, minimum solid gates, finish/evidence requirements and manual-acceptance checklists. The manifest harness is `tim3d eval` (CLI), which validates a dataset, matches manifests by `caseId`, checks the automated gates, and reports pass / pass-with-warnings / fail / missing / invalid. It does not run an LLM and cannot replace visual review. The first recorded fresh benchmark run is still pending; this slice ships the dataset and the `tim3d eval` harness. A retrospective audit of 13 saved gallery sessions is recorded in [`docs/wish-eval/baseline-v1.md`](wish-eval/baseline-v1.md): all 13 passed the automated gates with 3 pass-with-warnings and M02 missing. The audit also exposed that multi-component warnings were too broad; grouped detail parts are now reported as informational.
 
 
 ## Third slice shipped: native assembly surface
@@ -85,13 +85,25 @@ Sculta already had `group()`, `inst()`, `array`/`pattern_linear`/`pattern_radial
 
 Still separate in this slice: NURBS/SubD object-level transforms and instancing, a visual group editor, 3DM group hierarchy, and instance-aware solid-count semantics for `minVisibleSolids`. Automated coverage includes the native group/instance snapshot, WishCheck bounds and GLB preservation.
 
+
+## Fourth slice shipped: multi-view evidence
+
+The finish contract now has a separate multi-view review file in addition to the 3/4 hero:
+
+- `tim3d_studio(action="check")` accepts `multiviewPath`; CLI uses `--multiview`. WishCheck records existence, size, mtime and freshness and fails if the multi-view path overlaps the hero render or export path. The report records `finish.multiview`.
+- Dataset v1.1 adds `requireMultiviewEvidence`; it requires a labeled multi-view review sheet (front/right/top/iso quad, 2048 px) while keeping v1 intact for archived manifests. `tim3d eval` enforces the new requirement.
+- Default Wish deliverables now include the labeled multi-view PNG. The Workflow/Wish guides and eval runbook instruct producing it separately from the 3/4 render.
+- The 13 historical gallery sessions were re-audited against v1.1 with new labeled quad sheets; the automated score did not change (10 pass, 3 pass-with-warnings, 1 missing).
+
+The gate verifies file evidence, not image content: the quad preset does not include a true back/left view, and silhouette comparison is still future work.
+
 ## Planned next slices
 
 These are intentionally outside the current slice:
 
 1. **Record the first fresh benchmark baseline.** Run the 14 fixed cases in an isolated profile, capture manifests, renders, exports and manual acceptance judgments, and record tool-turn/time/cost metrics separately. The retrospective audit covers 13 saved sessions but is not a fresh prompt-to-model run; M02 has never been generated. The dataset, `tim3d eval` harness and evidence schema are now in place.
 2. **Freeform assembly and instance semantics.** Bring NURBS and SubD parts into the object/transform story (selectable object-level transforms and repetition), make group/instance editing possible without dropping to code, preserve hierarchy in 3DM, and decide whether `minVisibleSolids` should count instance copies as separate solids. The native Sculta group/instance/pattern surface already exists.
-3. **Multi-view visual evidence.** The check cannot see whether the one chosen 3/4 view is hiding a flaw. A standard turnaround (front/back/side) and optional silhouette comparison would make "recognizable" and "assembled correctly" measurable.
+3. **Visual evidence depth.** The v1.1 gate adds a labeled F/R/T/ISO review sheet. Remaining work is a true back/left turnaround, content-level validation that the sheet actually contains multiple views, and optional silhouette comparison.
 4. **Kernel limits that remain real.** NURBS surfaces are still untrimmed tensor-product patches. Sculta boolean approximation can still occur and is surfaced as a warning, not repaired. The Viewport still has the z-fighting limit for coincident decal shells. These are known boundaries, not regressions.
 5. **A first-class native finish stage (optional strategic bet).** Current contract labels external finishing rather than embedding it. If Studio-native hero parity becomes a product goal, integrate a finish/material stage rather than hiding external work in a companion script.
 
