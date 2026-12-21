@@ -203,6 +203,41 @@ function groupCall(path: string, names: readonly string[]): string {
   return `group(${scultaString(path)}, [${names.map(scultaString).join(', ')}])`;
 }
 
+type GroupPivotSpec =
+  | { kind: 'origin' | 'center' | 'base' }
+  | { kind: 'point'; point: [number, number, number] };
+
+function parseGroupPivotSpec(raw: unknown): GroupPivotSpec {
+  if (typeof raw === 'string') {
+    const value = raw.trim().toLowerCase();
+    if (value === 'origin' || value === 'center' || value === 'base') return { kind: value };
+    const candidate = value.replace(/^\(/, '').replace(/\)$/, '');
+    const parts = candidate.split(',').map((part) => part.trim());
+    if (parts.length === 3 && parts.every((part) => part !== '' && Number.isFinite(Number(part)))) {
+      return { kind: 'point', point: [Number(parts[0]), Number(parts[1]), Number(parts[2])] };
+    }
+  } else if (Array.isArray(raw) && raw.length === 3 && raw.every((value) => Number.isFinite(Number(value)))) {
+    return { kind: 'point', point: [Number(raw[0]), Number(raw[1]), Number(raw[2])] };
+  }
+  throw new Tim3dError('Group pivot must be "origin", "center", "base", or a point [x, y, z] / "x, y, z"');
+}
+
+function groupPivotLiteral(spec: GroupPivotSpec): string {
+  return spec.kind === 'point'
+    ? `(${spec.point.map((value) => fmtNum(value, 6)).join(', ')})`
+    : scultaString(spec.kind);
+}
+
+function groupPivotCall(path: string, spec: GroupPivotSpec): string {
+  return `group(${scultaString(path)}, [], pivot=${groupPivotLiteral(spec)})`;
+}
+
+function groupPivotLabel(spec: GroupPivotSpec): string {
+  return spec.kind === 'point'
+    ? `(${spec.point.map((value) => fmtNum(value, 3)).join(', ')})`
+    : spec.kind;
+}
+
 function withinGroup(path: string, groupPath: string | undefined): boolean {
   return groupPath === path || (groupPath?.startsWith(`${path}/`) ?? false);
 }
@@ -1266,6 +1301,46 @@ export class StudioCore {
   }
 
   /**
+   * Set an existing group's pivot without changing its membership.
+   * `pivot="origin"` clears an override. "center" and "base" resolve from the
+   * descendant world bounds at export; a point is a world position in document
+   * units. Child world positions stay fixed; only the exported group origin
+   * (and therefore its parent-relative translation) changes.
+   */
+  async setGroupPivot(
+    sessionId: string,
+    groupRaw: unknown,
+    pivotRaw: unknown,
+    actor: HistoryActor = 'agent',
+  ): Promise<{ session: SessionState; text: string }> {
+    const group = normalizeGroupPath(groupRaw, { allowRoot: false });
+    const spec = parseGroupPivotSpec(pivotRaw);
+    const snapshot = await this.getSnapshot(sessionId);
+    const current = snapshot.assembly?.groups.find((entry) => entry.path === group);
+    if (!current) throw new Tim3dError(`No assembly group named "${group}" in this document`);
+    const label = `Set pivot of group "${group}" to ${groupPivotLabel(spec)}`;
+    const committed = await this.addSolidBlock(sessionId, {
+      code: groupPivotCall(group, spec),
+      strict: true,
+      label,
+      actor,
+    });
+    const after = await this.getSnapshot(sessionId);
+    const next = after.assembly?.groups.find((entry) => entry.path === group);
+    const originText = (origin: Vec3 | undefined): string =>
+      origin ? `(${origin.map((value) => fmtNum(value, 3)).join(', ')})` : '(unavailable)';
+    return {
+      session: committed.session,
+      text: [
+        `OK — ${label} (rev ${committed.session.doc.revision}, unit ${committed.session.doc.unit})`,
+        `Group origin: ${originText(current.origin)} → ${originText(next?.origin)} ${committed.session.doc.unit}`,
+        'Group pivots change the exported group origin; child mesh world positions stay fixed.',
+        `Assembly: ${after.assembly?.groups.length ?? 0} group(s), ${after.assembly?.meshNodeCount ?? 0} mesh node(s).`,
+      ].join('\n'),
+    };
+  }
+
+  /**
    * Rename a native group path for the named Sculta base parts below it.
    *
    * Instance nodes are created as part of an `inst()` statement and cannot be
@@ -2202,6 +2277,9 @@ export class StudioCore {
           break;
         case 'renameGroup':
           await this.renameGroup(sessionId, action.from, action.to, 'human');
+          break;
+        case 'setGroupPivot':
+          await this.setGroupPivot(sessionId, action.group, action.pivot, 'human');
           break;
         case 'setVisibility':
           this.setSurfaceVisibility(sessionId, action.surfaceId, action.visible, 'human');

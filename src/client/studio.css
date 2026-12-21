@@ -1154,7 +1154,8 @@
   white-space: nowrap;
 }
 
-.tim3d-row-action {
+.tim3d-row-action,
+.tim3d-pivot-action {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1172,17 +1173,21 @@
 }
 
 .tim3d-object-row:hover .tim3d-row-action,
+.tim3d-object-row:hover .tim3d-pivot-action,
 .tim3d-object-row:focus-within .tim3d-row-action,
+.tim3d-object-row:focus-within .tim3d-pivot-action,
 .tim3d-object-row[data-hidden='true'] .tim3d-row-action {
   opacity: 1;
 }
 
-.tim3d-row-action:hover {
+.tim3d-row-action:hover,
+.tim3d-pivot-action:hover {
   background: var(--tim3d-hover);
   color: var(--tim3d-text);
 }
 
-.tim3d-row-action:disabled {
+.tim3d-row-action:disabled,
+.tim3d-pivot-action:disabled {
   opacity: 0.3;
   cursor: default;
 }
@@ -1205,6 +1210,8 @@
 }
 
 .tim3d-group-rename input,
+.tim3d-group-pivot-form input,
+.tim3d-group-pivot-form select,
 .tim3d-group-inline-form input,
 .tim3d-group-field select {
   height: 29px;
@@ -1226,12 +1233,16 @@
 }
 
 .tim3d-group-rename input:hover,
+.tim3d-group-pivot-form input:hover,
+.tim3d-group-pivot-form select:hover,
 .tim3d-group-inline-form input:hover,
 .tim3d-group-field select:hover {
   border-color: var(--tim3d-border);
 }
 
 .tim3d-group-rename input:focus,
+.tim3d-group-pivot-form input:focus,
+.tim3d-group-pivot-form select:focus,
 .tim3d-group-inline-form input:focus,
 .tim3d-group-field select:focus {
   border-color: var(--tim3d-accent);
@@ -1276,6 +1287,42 @@
 .tim3d-group-inline-form .tim3d-btn {
   height: 29px;
   padding: 0 10px;
+}
+
+.tim3d-group-pivot-form {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.tim3d-group-pivot-target {
+  flex: 1 1 100%;
+  overflow: hidden;
+  color: var(--tim3d-text-soft);
+  font-family: var(--tim3d-mono);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tim3d-group-pivot-form select {
+  flex: 1 1 120px;
+  min-width: 0;
+  font-family: inherit;
+  font-size: 10.5px;
+}
+
+.tim3d-group-pivot-point {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.tim3d-group-pivot-point input {
+  width: 52px;
+  padding: 0 5px;
 }
 
 .tim3d-status-dot {

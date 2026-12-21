@@ -541,16 +541,17 @@ export function registerTim3dTools(ctx: any, service: StudioService): void {
   ctx.tools.register(defineTool({
     name: 'tim3d_studio',
     description: [
-      'Inspect, edit assembly membership, reference, render, export, check, or time-travel the live Tim 3D Studio document.',
-      'Actions: inspect = semantic scene + geometry facts + assembly groups/instances + warnings; setSolidGroup = move one named Sculta base part to a native group path (group="" returns it to the scene root); renameGroup = rename a group path for all named base parts below it; reference = load tool syntax on demand (topics workflow, wish, nurbs, subd, ddg, assembly, sculta, sculta:deform, sculta:curves, ...); check = WishCheck acceptance report (watertight/manifold solids, winding, component groups, visible open NURBS/SubD, units, optional size target, approximate Boolean, solid-only readiness, scene assembly facts, declared finish stage, optional render/multi-view/export deliverable-file evidence, and a structural review-sheet check when a multi-view PNG can be read), optionally write a JSON manifest; render = write a studio PNG (view=turnaround composes a front/right/back/left review sheet; optionally limitPreview for SubD; closed tagged cages use crease/corner rules, open tagged fall back); export = write GLB, 3DM, STEP, STL, OBJ, 3MF, SVG, or PNG; undo/redo; reset (clears geometry, itself undoable).' ,
+      'Inspect, edit assembly structure, reference, render, export, check, or time-travel the live Tim 3D Studio document.',
+      'Actions: inspect = semantic scene + geometry facts + assembly groups/instances + warnings; setSolidGroup = move one named Sculta base part to a native group path (group="" returns it to the scene root); renameGroup = rename a group path for all named base parts below it; setGroupPivot = set an existing group pivot to origin/center/base or a world point without changing membership; reference = load tool syntax on demand (topics workflow, wish, nurbs, subd, ddg, assembly, sculta, sculta:deform, sculta:curves, ...); check = WishCheck acceptance report (watertight/manifold solids, winding, component groups, visible open NURBS/SubD, units, optional size target, approximate Boolean, solid-only readiness, scene assembly facts, declared finish stage, optional render/multi-view/export deliverable-file evidence, and a structural review-sheet check when a multi-view PNG can be read), optionally write a JSON manifest; render = write a studio PNG (view=turnaround composes a front/right/back/left review sheet; optionally limitPreview for SubD; closed tagged cages use crease/corner rules, open tagged fall back); export = write GLB, 3DM, STEP, STL, OBJ, 3MF, SVG, or PNG; undo/redo; reset (clears geometry, itself undoable).' ,
       'GLB includes all visible NURBS and solids; 3DM contains exact NURBS surfaces plus solid meshes via OpenNURBS and carries native Sculta group paths as flat Rhino groups with ancestor membership; STEP/STL/OBJ/3MF/SVG carry Sculta solids only and require NURBS surfaces to be hidden or baked. Relative paths resolve to the current working directory; omitted paths go to the configured exports folder.',
     ].join(' '),
     parameters: {
-      action: { type: 'string', enum: ['inspect', 'setSolidGroup', 'renameGroup', 'reference', 'render', 'export', 'check', 'undo', 'redo', 'reset'], required: true },
+      action: { type: 'string', enum: ['inspect', 'setSolidGroup', 'renameGroup', 'setGroupPivot', 'reference', 'render', 'export', 'check', 'undo', 'redo', 'reset'], required: true },
       part: { type: 'string', description: 'For action=setSolidGroup: existing named Sculta base part to move.' },
-      group: { type: 'string', description: 'For action=setSolidGroup: target group path, or "" to move the part to the scene root. Load reference topic="assembly" for path rules.' },
+      group: { type: 'string', description: 'For action=setSolidGroup: target group path, or "" to move the part to the scene root. For setGroupPivot: existing group path. Load reference topic="assembly" for path rules.' },
       from: { type: 'string', description: 'For action=renameGroup: existing group path to rename.' },
       to: { type: 'string', description: 'For action=renameGroup: new, unused group path. Groups containing instance nodes cannot be renamed this way.' },
+      pivot: { type: 'string', description: 'For action=setGroupPivot: "origin" (clear override), "center", "base", or a world point "x,y,z" in document units. Membership is unchanged.' },
       topic: { type: 'string', description: 'For reference: workflow | wish | nurbs | subd | ddg | sculta | sculta:<topic>.' },
       format: { type: 'string', enum: ['glb', '3dm', 'png', 'step', 'stl', 'obj', '3mf', 'svg'], description: 'For export: output format.' },
       path: { type: 'string', description: 'For render/export: output path (absolute, or relative to cwd). Extension must match format. For check: optional .json manifest path.' },
@@ -604,7 +605,12 @@ export function registerTim3dTools(ctx: any, service: StudioService): void {
             if (snapshot.warnings.length) lines.push(`Warnings: ${snapshot.warnings.slice(0, 5).join(' | ')}`);
             if (snapshot.assembly && (snapshot.assembly.groups.length > 0 || snapshot.assembly.sharedMeshes.length > 0)) {
               lines.push(`Assembly (${snapshot.assembly.groups.length} group(s), ${snapshot.assembly.meshNodeCount} mesh node(s)):`);
-              for (const group of snapshot.assembly.groups.slice(0, 8)) lines.push(`- group "${group.path}": ${group.meshNodeCount} mesh node(s)`);
+              for (const group of snapshot.assembly.groups.slice(0, 8)) {
+                const origin = group.origin
+                  ? `, origin (${group.origin.map((value) => fmtNum(value, 3)).join(', ')}) ${snapshot.unit}`
+                  : '';
+                lines.push(`- group "${group.path}": ${group.meshNodeCount} mesh node(s)${origin}`);
+              }
               if (snapshot.assembly.groups.length > 8) lines.push(`- … ${snapshot.assembly.groups.length - 8} more group(s)`);
               for (const share of snapshot.assembly.sharedMeshes.slice(0, 4)) {
                 lines.push(`- shared mesh ${share.meshIndex}: ${share.nodes.slice(0, 8).join(', ')}${share.nodes.length > 8 ? `, … ${share.nodes.length - 8} more` : ''}`);
@@ -641,6 +647,13 @@ export function registerTim3dTools(ctx: any, service: StudioService): void {
               return 'ERROR: setSolidGroup requires part and group strings (use group="" to return to the scene root).';
             }
             const result = await service.setSolidGroup(sessionId, args.part, args.group, 'agent');
+            return truncate(result.text, 4000);
+          }
+          case 'setGroupPivot': {
+            if (typeof args.group !== 'string' || args.pivot === undefined) {
+              return 'ERROR: setGroupPivot requires group and pivot arguments.';
+            }
+            const result = await service.setGroupPivot(sessionId, args.group, args.pivot, 'agent');
             return truncate(result.text, 4000);
           }
           case 'renameGroup': {

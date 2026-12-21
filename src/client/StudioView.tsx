@@ -545,6 +545,11 @@ export default function StudioView(props: StudioViewProps) {
     [runAction],
   );
 
+  const setGroupPivot = useCallback(
+    async (group: string, pivot: string | Vec3): Promise<boolean> => runAction({ action: 'setGroupPivot', group, pivot }),
+    [runAction],
+  );
+
   const deleteSurface = useCallback(
     async (partId: string): Promise<void> => {
       const surfaceId = partSurfaceId(partId);
@@ -752,6 +757,7 @@ export default function StudioView(props: StudioViewProps) {
     onBake: bakeSurface,
     onSetSolidGroup: setSolidGroup,
     onRenameGroup: renameGroup,
+    onSetGroupPivot: setGroupPivot,
   };
 
   return (

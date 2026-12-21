@@ -4,7 +4,7 @@
 
 The Wish gallery proved that the geometry kernels can build complex, varied objects. It also showed where the product stops: specification defaults live in long, hand-written prompts; acceptance is mostly a watertight check plus a look at one render; the final hero image often needs an external render step; and assembled results are flat lists of named parts rather than structured, editable objects.
 
-The first slice addressed specification defaults, acceptance, and the SubD/NURBS bridges. The second slice adds a versioned evaluation set, an evidence harness, and a concrete finish/deliverable-evidence contract. The third slice started integrating Sculta's native assembly structure. The fourth slice adds an explicit multi-view evidence gate. The fifth slice adds whole-part transforms for NURBS and SubD. The sixth slice records the first full fresh 14-case baseline and exposes a hidden size anchor and workspace-level benchmark visibility. The seventh slice adds editable base-part group membership through the service, tools, CLI and Inspector. The eighth slice adds a four-side front/right/back/left turnaround review sheet. The ninth slice versions the size-anchor contract and re-scores the fresh baseline without the hidden P02 gate. The tenth slice carries native group paths into 3DM as flat Rhino groups with ancestor membership. The eleventh slice adds a structural review-sheet check for multi-view evidence. The twelfth slice adds runtime-only packaging and a one-case repository-free pilot; the full 14-case clean-room baseline, instance membership, group pivots and freeform repetition remain open.
+The first slice addressed specification defaults, acceptance, and the SubD/NURBS bridges. The second slice adds a versioned evaluation set, an evidence harness, and a concrete finish/deliverable-evidence contract. The third slice started integrating Sculta's native assembly structure. The fourth slice adds an explicit multi-view evidence gate. The fifth slice adds whole-part transforms for NURBS and SubD. The sixth slice records the first full fresh 14-case baseline and exposes a hidden size anchor and workspace-level benchmark visibility. The seventh slice adds editable base-part group membership through the service, tools, CLI and Inspector. The eighth slice adds a four-side front/right/back/left turnaround review sheet. The ninth slice versions the size-anchor contract and re-scores the fresh baseline without the hidden P02 gate. The tenth slice carries native group paths into 3DM as flat Rhino groups with ancestor membership. The eleventh slice adds a structural review-sheet check for multi-view evidence. The twelfth slice adds runtime-only packaging and a one-case repository-free pilot. The thirteenth slice exposes group origins and adds editable group pivots through the service, tools, CLI and Inspector; the full 14-case clean-room baseline, instance membership and freeform repetition remain open.
 
 ## First slice shipped
 
@@ -122,7 +122,7 @@ The native Sculta scene now has first-class editing surfaces instead of only rea
 - Validation reports unknown parts, invalid paths, no-op moves, target collisions and self-nested renames. The tool also warns when moving the base node of a shared-mesh part leaves the instance copies in their existing groups. Renaming does not recreate group `pivot=` overrides.
 - Coverage includes service, Studio-action, GLB, MCP and CLI tests, plus a real-browser group-editing flow in the UI smoke test.
 
-Still limited to Sculta base parts: instance-node membership, group pivot editing in the Inspector and freeform grouping/instancing remain open. 3DM grouping is addressed in the tenth slice. Clean-room isolation remains planned work; the hidden size anchor is addressed in the ninth slice.
+At that slice, instance-node membership, group pivot editing in the Inspector and freeform grouping/instancing remained open; group pivots are addressed in the thirteenth slice, while the other two remain open. 3DM grouping is addressed in the tenth slice. Clean-room isolation remains planned work; the hidden size anchor is addressed in the ninth slice.
 
 ## Eighth slice shipped: four-side turnaround review sheets
 
@@ -156,7 +156,7 @@ The `.3dm` export now carries the native Sculta grouping into Rhino:
 - The existing `tim3d_studio` export route, CLI and browser 3DM export use the same exporter, so no new flag is needed. NURBS surfaces and SubD meshes remain ungrouped because they are not members of the Sculta group tree.
 - Group-table and membership round-tripping is covered by a test that reads the written `.3dm` back through OpenNURBS.
 
-Instance-node membership editing, group pivot editing, freeform grouping/instancing, and a nested Rhino layer tree remain open.
+Instance-node membership editing, freeform grouping/instancing, and a nested Rhino layer tree remain open. Group pivots are addressed in the thirteenth slice.
 
 ## Eleventh slice shipped: review-sheet structure check
 
@@ -177,12 +177,24 @@ The clean-room path now has a reproducible runtime packaging step and a validate
 - Fresh G02 under v2 passed the evaluator-side checks (`1/1 pass`, verdict `ready`) with a 2048 px labeled quad; its logs contained no checkout path or dataset-file name, though the run directory used the G02 label. The run took 197.4 s and 67 tool calls, with one failed `bash` call because the harness itself was nested under a sandbox that denied recursive `sandbox-exec`.
 - The pilot is not the full clean-room baseline. The repository is still present on the machine, network access remains, and the pilot had no working inner shell. See the [pilot report](wish-eval/baseline-v2-clean-pilot.md) and [clean-room protocol](wish-eval/clean-room.md).
 
+## Thirteenth slice shipped: editable group pivots
+
+Group origins are now both visible and editable, without reopening the membership rules:
+
+- The GLB scene reader records each group node's world origin and the snapshot exposes it in document units. `inspect`, `tim3d_studio` text and the WishCheck assembly section report group origins; the Objects panel shows non-zero pivot origins next to the group.
+- `tim3d_studio(action="setGroupPivot", group=..., pivot=...)` appends a membership-neutral `group(path, [], pivot=...)` block. `"origin"` clears the override; `"center"` and `"base"` resolve from descendant world bounds; `[x,y,z]` or `"x,y,z"` sets a world point. The CLI form is `tim3d group-pivot <session> <group> --pivot origin|center|base|x,y,z`.
+- Pivot-only calls work for groups containing `inst()` instance nodes: membership, child groups, child pivots, instance nodes and world-space geometry all stay in place. Parent pivots preserve descendant group structure and child pivots. Only the exported group origin (and its local translation relative to the parent) changes.
+- The Inspector adds an inline pivot editor on every assembly group row: origin, bounding-box center, bounding-box base, or a custom world point. Inline rename eligibility still excludes instance-bearing groups; pivot editing does not.
+- Coverage includes service tests for leaf, parent and instance-only pivots, membership/bounds preservation, undo, validation, Studio action, CLI, MCP, snapshot/WishCheck origins, plus a real-browser pivot flow in the UI smoke test.
+
+This closes group-pivot editing and read-only group-origin evidence. True instance-node membership editing (changing the `group=` of an existing `inst()` call), group transforms and freeform repetition remain open.
+
 ## Planned next slices
 
 These are intentionally outside the current slice:
 
 1. **Run the full benchmark clean-room.** The size contract is corrected in dataset v2, a runtime-only package exists and G02 has completed a repository-free pilot. The full 14-case baseline still needs fresh sessions with per-case temporary roots, a working inner shell backend and P01's known timeout/resume handled explicitly. Record tool-turn/time/token effort separately as now done.
-2. **Freeform assembly and instance semantics.** Whole-part NURBS/SubD transforms now exist, base-part group membership is editable through the service, tools, CLI and Inspector, and 3DM carries flat path-named Rhino groups with ancestor membership. Remaining work is freeform repetition/instancing, instance-node and group-pivot editing, a nested Rhino layer tree, and deciding whether `minVisibleSolids` should count instance copies as separate solids. The native Sculta group/instance/pattern surface already exists.
+2. **Freeform assembly and instance semantics.** Whole-part NURBS/SubD transforms now exist, base-part group membership and group pivots are editable through the service, tools, CLI and Inspector, and 3DM carries flat path-named Rhino groups with ancestor membership. Remaining work is freeform repetition/instancing, instance-node membership editing, group transforms, a nested Rhino layer tree, and deciding whether `minVisibleSolids` should count instance copies as separate solids. The native Sculta group/instance/pattern surface already exists.
 3. **Visual evidence depth.** The v1.1 gate adds a labeled F/R/T/ISO review sheet, the preview renderer now provides a true back/left F/R/B/L turnaround, and WishCheck performs a structural review-sheet check. Remaining work is semantic verification of view identity and label correctness, requiring a named turnaround in a future dataset version, and optional silhouette comparison.
 4. **Kernel limits that remain real.** NURBS surfaces are still untrimmed tensor-product patches. Sculta boolean approximation can still occur and is surfaced as a warning, not repaired. The Viewport still has the z-fighting limit for coincident decal shells. These are known boundaries, not regressions.
 5. **A first-class native finish stage (optional strategic bet).** Current contract labels external finishing rather than embedding it. If Studio-native hero parity becomes a product goal, integrate a finish/material stage rather than hiding external work in a companion script.

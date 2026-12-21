@@ -101,7 +101,7 @@ export interface WishCheckReport {
     visible: { solids: number; surfaces: number; subdivisions: number; total: number };
     hidden: { surfaces: number; subdivisions: number };
     assembly: {
-      groups: Array<{ path: string; meshNodeCount: number }>;
+      groups: Array<{ path: string; meshNodeCount: number; origin?: Vec3 }>;
       meshNodeCount: number;
       baseSolidNodeCount: number;
       instanceNodeCount: number;
@@ -294,7 +294,11 @@ export function buildWishCheck(input: WishCheckInput): WishCheckReport {
   const baseSolidNames = new Set(snapshot.solids.map((solid) => solid.name));
   const assembly = snapshot.assembly
     ? {
-        groups: snapshot.assembly.groups.map((group) => ({ path: group.path, meshNodeCount: group.meshNodeCount })),
+        groups: snapshot.assembly.groups.map((group) => ({
+          path: group.path,
+          meshNodeCount: group.meshNodeCount,
+          ...(group.origin ? { origin: group.origin } : {}),
+        })),
         meshNodeCount: snapshot.assembly.meshNodeCount,
         baseSolidNodeCount: snapshot.solids.filter((solid) => snapshot.assembly!.meshNodes.some((node) => node.name === solid.name)).length,
         instanceNodeCount: snapshot.assembly.sharedMeshes.reduce((sum, share) => sum + Math.max(0, share.nodes.length - share.nodes.filter((name) => baseSolidNames.has(name)).length), 0),

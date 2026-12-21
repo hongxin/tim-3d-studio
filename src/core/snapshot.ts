@@ -431,7 +431,10 @@ export function buildSnapshot(options: BuildSnapshotOptions): StudioSnapshot {
         warnings.push(...result.warnings);
         if (parsed.sceneStructure) {
           assembly = {
-            groups: parsed.sceneStructure.groups,
+            groups: parsed.sceneStructure.groups.map((group) => ({
+              ...group,
+              ...(group.origin ? { origin: displayToModel(group.origin, unitScale) } : {}),
+            })),
             meshNodes: parsed.sceneStructure.meshNodes,
             sharedMeshes: parsed.sceneStructure.sharedMeshes,
             meshNodeCount: parsed.sceneStructure.meshNodes.length,

@@ -221,10 +221,13 @@ and deterministic \`rand(i, seed)\` scatter. Load
 \`tim3d_studio(action="reference", topic="assembly")\` for recipes and current
 limits. \`tim3d_studio(action="inspect")\` reports the resulting groups and
 shared meshes; the Studio objects panel shows the same structure and can edit
-base-part membership. After creation, \`tim3d_studio(action="setSolidGroup", ...)\`
-and \`renameGroup\` are the structured route for moving named Sculta base parts;
-instance nodes stay with their \`inst()\` group. WishCheck reports base-solid
-counts separately from assembly mesh/instance counts.
+base-part membership and group pivots. After creation,
+\`tim3d_studio(action="setSolidGroup", ...)\` and \`renameGroup\` are the
+structured route for moving named Sculta base parts; instance nodes stay with
+their \`inst()\` group. \`setGroupPivot\` sets a group's exported origin without
+changing membership and also works for instance-bearing groups. WishCheck
+reports base-solid counts separately from assembly mesh/instance counts and
+records each group's origin.
 
 ## Finish contract
 

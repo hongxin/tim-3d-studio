@@ -110,6 +110,9 @@ Rules of thumb
   \`tim3d_studio(action="renameGroup", from=..., to=...)\` renames a group path
   for its base Sculta parts. Instance nodes stay with the group set by
   \`inst()\` and cannot be reparented by these actions.
+  \`tim3d_studio(action="setGroupPivot", group=..., pivot=...)\` sets a group's
+  export pivot/origin without changing its members; \`pivot="origin"\` clears
+  the override, while \`"center"\`, \`"base"\` or a world point \`[x,y,z]\` set it.
 - For detail of the latest freeform, call tim3d_nurbs(action="inspect").
 - For quantitative derived-mesh checks (topology, quality, discrete curvature,
   Laplacian residuals and Sculta contact lint), use tim3d_ddg(action="inspect")
@@ -122,8 +125,8 @@ Rules of thumb
   cage, use that tool's edit op transform (pivot defaults to the control-net
   bounding-box center). These are undoable source edits; Sculta scene groups
   and transforms remain separate. Native group membership is edited through
-  setSolidGroup/renameGroup; group pivots and inst() member groups remain
-  Sculta code edits.
+  setSolidGroup/renameGroup and group pivots through setGroupPivot; inst()
+  member groups remain Sculta code edits.
 - For NURBS surface-craft and inter-surface continuity diagnostics, use
   tim3d_nurbs(action="analyze"): it is read-only and reports exact degree,
   span, rational-weight, closed/collapsed-boundary facts plus an analytic seam
@@ -443,7 +446,7 @@ LIMITS OF THIS P0
 
 export const TOOL_SUMMARY = `tim3d_solid: run transactional Sculta-Pipe blocks in the live document.
 tim3d_nurbs: create/edit/inspect/analyze/bake exact rational NURBS surfaces.
-tim3d_studio: inspect, setSolidGroup, renameGroup, reference, render, export,
+tim3d_studio: inspect, setSolidGroup, renameGroup, setGroupPivot, reference, render, export,
 check, undo/redo/reset.
 tim3d_fit: dry-run or apply silhouette-target fits to live NURBS surfaces and SubD cages.
 tim3d_ddg: read-only topology, curvature, Laplacian and contact diagnostics on derived meshes.
@@ -456,7 +459,8 @@ export const ASSEMBLY_GUIDE = `# Tim 3D assembly guide
 
 Complex products should be assemblies, not coordinate dumps. Tim 3D keeps Sculta's
 native scene structure: group roots, mesh-sharing instances, arrays and transforms.
-Edit that structure in the Sculta block; Studio and WishCheck surface it read-only.
+Edit that structure in the Sculta block or the membership/pivot actions; Studio and
+WishCheck surface it as evidence.
 
 ## Repeat before writing coordinates
 
@@ -483,8 +487,9 @@ inst(tile, at=[(0,0,0), (22,0,0), (44,0,0), (0,16,0), (22,16,0), (44,16,0)], nam
 - \`group("desk/monitor", ["stand", "screen"], pivot="base")\` assigns existing parts.
 - Use a clear tree such as \`car/body\`, \`car/wheels\`, \`roof/panels\`; keep member
   names unique. The source part and a group can intentionally share a name.
-- \`tim3d_studio action="inspect"\` reports groups and shared meshes; the Studio
-  Objects tab has an Assembly section.
+- \`tim3d_studio action="inspect"\` reports groups, shared meshes and each group's
+  world origin; the Studio Objects tab has an Assembly section with membership
+  and pivot controls.
 - For group origins/pivots and export details, load
   \`tim3d_studio action="reference" topic="sculta:scene"\`.
 
@@ -498,6 +503,13 @@ inst(tile, at=[(0,0,0), (22,0,0), (44,0,0), (0,16,0), (22,16,0), (44,16,0)], nam
   named base part under that path and preserves descendant suffixes
   (\`desk/cover\` becomes \`case/cover\`). The CLI form is
   \`tim3d rename-group <session> <from> <to>\`.
+- \`tim3d_studio(action="setGroupPivot", group="desk/cover", pivot="base")\`
+  sets the group origin/pivot without changing membership. Use \`"origin"\` to
+  clear an override, \`"center"\` or \`"base"\` for descendant-bounds anchors, or
+  \`[x,y,z]\` / \`"x,y,z"\` for an explicit world point. The CLI form is
+  \`tim3d group-pivot <session> <group> --pivot origin|center|base|x,y,z\`.
+  This works for groups containing instance nodes too, because the appended
+  \`group(path, [], pivot=...)\` call carries no membership changes.
 - Sculta's last \`group()\` call wins, so rewriting membership never duplicates
   a base part. Each tool/CLI/Inspector edit is one undoable revision and remains
   visible as a normal Sculta block.
@@ -509,8 +521,8 @@ inst(tile, at=[(0,0,0), (22,0,0), (44,0,0), (0,16,0), (22,16,0), (44,16,0)], nam
   instance node is rejected by rename. Its base part can still be moved (the
   instance copies stay behind and the tool says so).
 - A rename does not recreate group \`pivot=\` overrides on the new path; set
-  those in Sculta code. Group pivot editing, instance membership edits and
-  freeform membership are not part of the Inspector.
+  the new path's pivot afterwards. Instance membership edits and freeform
+  membership are not part of the Inspector.
 
 ## Delivery and current limits
 
@@ -523,9 +535,9 @@ inst(tile, at=[(0,0,0), (22,0,0), (44,0,0), (0,16,0), (22,16,0), (44,16,0)], nam
 - NURBS and SubD controls are still outside the Sculta scene tree. Whole-part
   affine transform is available through each guide's edit \`transform\` op, but
   freeform instancing/repetition and freeform group membership are not exposed.
-- The Inspector edits base-part membership and inline-renames eligible group
-  paths. Instance membership, group pivots and transform handles remain Sculta
-  code/API work. The 3DM export creates flat Rhino groups named by full group
-  path and adds each solid mesh to every ancestor group; Rhino groups cannot
-  nest.
+- The Inspector edits base-part membership, inline-renames eligible group
+  paths and sets group pivots. Instance membership, transform handles and
+  freeform membership remain Sculta code/API work. The 3DM export creates flat
+  Rhino groups named by full group path and adds each solid mesh to every
+  ancestor group; Rhino groups cannot nest.
 `;

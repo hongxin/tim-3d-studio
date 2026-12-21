@@ -131,6 +131,8 @@ export interface AssemblyGroupView {
   path: string;
   /** Number of descendant mesh nodes. */
   meshNodeCount: number;
+  /** World-space group origin / pivot in document units. */
+  origin?: Vec3;
 }
 
 export interface AssemblyMeshNodeView {
@@ -189,6 +191,7 @@ export type StudioAction =
   | { action: 'setTitle'; title: string }
   | { action: 'setSolidGroup'; part: string; group: string }
   | { action: 'renameGroup'; from: string; to: string }
+  | { action: 'setGroupPivot'; group: string; pivot: string | Vec3 }
   | { action: 'setVisibility'; surfaceId: string; visible: boolean }
   | { action: 'setSubdVisibility'; subdId: string; visible: boolean }
   | { action: 'setSubdMaterial'; subdId: string; color?: string; metallic?: number; roughness?: number; opacity?: number }

@@ -592,6 +592,22 @@ async function main() {
     assert.match(editedAssemblyText, /3 groups · 4 mesh nodes/);
     await assemblyPage.screenshot({ path: path.join(artifactsDir, '06c-assembly-group-editing-light.png') });
 
+    // Group pivot editing: the instance-bearing group is also editable because
+    // a pivot-only Sculta group call leaves its inst() membership untouched.
+    await assemblyPage.locator('.tim3d-group-row[data-group="roof/panels"] .tim3d-pivot-action').click();
+    await assemblyPage.waitForSelector('.tim3d-group-pivot-form');
+    await assemblyPage.locator('.tim3d-group-row[data-group="roof/panels"] .tim3d-group-pivot-form select').selectOption('base');
+    await assemblyPage.getByRole('button', { name: 'Save pivot for group roof/panels' }).click();
+    await assemblyPage.waitForSelector('.tim3d-group-pivot-form', { state: 'detached' });
+    await assemblyPage.waitForFunction(
+      () => document
+        .querySelector('.tim3d-group-row[data-group="roof/panels"] .tim3d-object-meta')
+        ?.textContent?.includes('pivot (10, 10, 0) mm'),
+      undefined,
+      { timeout: 10_000 },
+    );
+    await assemblyPage.screenshot({ path: path.join(artifactsDir, '06d-assembly-group-pivot-light.png') });
+
     seedLimitSession(studio);
     const limitPage = await context.newPage();
     limitPage.on('pageerror', (error) => errors.push(`limit pageerror: ${error.message}`));

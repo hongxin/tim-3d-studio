@@ -40,6 +40,8 @@ export interface GlbSceneGroup {
   path: string;
   /** Number of descendant mesh nodes. */
   meshNodeCount: number;
+  /** World-space position of the group node's origin, in glTF display units (metres). */
+  origin?: Vec3;
 }
 
 /** One leaf mesh node after world transforms, retaining its parent group path. */
@@ -343,6 +345,7 @@ export function parseGlb(bytes: Uint8Array): ParsedGlb {
   const visited = new Set<number>();
   const groupPaths: string[] = [];
   const knownGroupPaths = new Set<string>();
+  const groupOrigins = new Map<string, Vec3>();
   const sceneMeshNodes: GlbSceneMeshNode[] = [];
   const walk = (nodeIndex: number, parentMatrix: Mat4, groupPath: string[]): void => {
     if (nodeIndex < 0 || nodeIndex >= nodes.length || visited.has(nodeIndex)) return;
@@ -362,6 +365,7 @@ export function parseGlb(bytes: Uint8Array): ParsedGlb {
       if (!knownGroupPaths.has(path)) {
         knownGroupPaths.add(path);
         groupPaths.push(path);
+        groupOrigins.set(path, [world[12] ?? 0, world[13] ?? 0, world[14] ?? 0]);
       }
     }
     if (node.mesh !== undefined) {
@@ -453,6 +457,7 @@ export function parseGlb(bytes: Uint8Array): ParsedGlb {
     groups: groupPaths.map((path) => ({
       path,
       meshNodeCount: sceneMeshNodes.filter((node) => node.groupPath === path || (node.groupPath?.startsWith(`${path}/`) ?? false)).length,
+      ...(groupOrigins.has(path) ? { origin: groupOrigins.get(path)! } : {}),
     })),
     meshNodes: sceneMeshNodes,
     sharedMeshes: [...meshNodesByIndex.entries()]

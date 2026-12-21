@@ -57,6 +57,7 @@ const VALUE_FLAGS = new Set([
   'export',
   'manifests',
   'group',
+  'pivot',
 ]);
 const BOOLEAN_FLAGS = new Set(['json', 'help', 'version', 'transparent', 'labels', 'keep-source', 'auto-thickness']);
 
@@ -326,7 +327,10 @@ async function inspectSession(service: StudioService, sessionId: string, asJson:
   }
   if (snapshot.assembly && (snapshot.assembly.groups.length > 0 || snapshot.assembly.sharedMeshes.length > 0)) {
     console.log(`Assembly: ${snapshot.assembly.groups.length} group(s), ${snapshot.assembly.meshNodeCount} mesh node(s)`);
-    for (const group of snapshot.assembly.groups) console.log(`  group ${group.path} · ${group.meshNodeCount} mesh node(s)`);
+    for (const group of snapshot.assembly.groups) {
+      const origin = group.origin ? ` · origin (${group.origin.map((value) => fmtNum(value, 3)).join(', ')}) ${doc.unit}` : '';
+      console.log(`  group ${group.path} · ${group.meshNodeCount} mesh node(s)${origin}`);
+    }
     for (const share of snapshot.assembly.sharedMeshes) console.log(`  shared mesh ${share.meshIndex} · ${share.nodes.join(', ')}`);
   }
   for (const warning of snapshot.warnings) console.log(`warn: ${warning}`);
@@ -432,6 +436,18 @@ async function renameGroupCommand(args: CliArguments, service: StudioService): P
   const to = positionalAfterSession(args, 1);
   if (!from || !to) throw new Error('An existing group and a new group path are required (positional after the session)');
   const result = await service.renameGroup(sessionId, from, to, 'human');
+  console.log(result.text);
+}
+
+async function groupPivotCommand(args: CliArguments, service: StudioService): Promise<void> {
+  const sessionId = sessionFrom(args);
+  const group = positionalAfterSession(args, 0);
+  if (!group) throw new Error('An existing group path is required (positional after the session)');
+  const pivot = optionString(args.options, 'pivot');
+  if (pivot === undefined) {
+    throw new Error('A pivot is required with --pivot origin|center|base|x,y,z');
+  }
+  const result = await service.setGroupPivot(sessionId, group, pivot, 'human');
   console.log(result.text);
 }
 
@@ -597,6 +613,7 @@ Usage:
   tim3d bake <session> <surface|subd> [--thickness <u>] [--name <solid>] [--keep-source] [--auto-thickness]
   tim3d group <session> <part> --group <path>   (--group "" for the scene root)
   tim3d rename-group <session> <from> <to>
+  tim3d group-pivot <session> <group> --pivot origin|center|base|x,y,z
   tim3d eval <dataset.json> [--manifests <dir|file>] [--json]
   tim3d check <session> [--category general|landmark|plush|mechanical|vessel]
                 [--expected-unit <u>] [--expected-max <u>] [--tolerance <pct>]
@@ -629,6 +646,7 @@ Examples:
   tim3d bake cli-vessel tidal_vessel
   tim3d group cli-vessel rim --group "bike/wheels"
   tim3d rename-group cli-vessel "bike/wheels" "bike/rims"
+  tim3d group-pivot cli-vessel "bike/wheels" --pivot base
   tim3d check cli-vessel --category vessel --expected-unit mm --render ./hero.png --multiview ./quad.png --out ./wishcheck.json
   tim3d eval docs/wish-eval/wishes.v2.json --manifests ./wishcheck-manifests
   tim3d export cli-vessel --format step --out ./vessel.step
@@ -684,6 +702,8 @@ export async function main(argv: string[]): Promise<void> {
       await groupCommand(args, service);
     } else if (command === 'rename-group') {
       await renameGroupCommand(args, service);
+    } else if (command === 'group-pivot') {
+      await groupPivotCommand(args, service);
     } else if (command === 'check') {
       await checkCommand(args, service);
     } else if (command === 'hide') {

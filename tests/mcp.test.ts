@@ -249,6 +249,14 @@ test('MCP stdio bridge serves the shared tim3d tools and speaks standard MCP', {
     assert.equal(renamedGroup.result.isError, false);
     assert.match(renamedGroup.result.content[0].text, /rig\/chassis/);
 
+    const pivotedGroup = await client.request('tools/call', {
+      name: 'tim3d_studio',
+      arguments: { action: 'setGroupPivot', group: 'rig/chassis', pivot: 'center' },
+    });
+    assert.equal(pivotedGroup.error, undefined);
+    assert.equal(pivotedGroup.result.isError, false);
+    assert.match(pivotedGroup.result.content[0].text, /Group origin: \(0, 0, 0\) → \(0, 0, 2\) mm/);
+
     const subd = await client.request('tools/call', {
       name: 'tim3d_subd',
       arguments: {
@@ -297,7 +305,7 @@ test('MCP stdio bridge serves the shared tim3d tools and speaks standard MCP', {
     assert.match(inspect.result.content[0].text, /mcp_subd/);
     assert.match(inspect.result.content[0].text, /b: WT=ok/);
     assert.match(inspect.result.content[0].text, /group "rig": 1 mesh node/);
-    assert.match(inspect.result.content[0].text, /group "rig\/chassis": 1 mesh node/);
+    assert.match(inspect.result.content[0].text, /group "rig\/chassis": 1 mesh node\(s\), origin \(0, 0, 2\) mm/);
 
     const wishCheck = await client.request('tools/call', {
       name: 'tim3d_studio',

@@ -34,6 +34,26 @@ group("kit2", ["d"])`;
 const INSTANCED = `base = box(10, 10, 2, z0=0)
 inst(base, at=[(0,0,0),(20,0,0)], name="tile", group="roof/panels")`;
 
+function assertClose(actual: readonly number[] | undefined, expected: readonly number[], label: string): void {
+  assert.ok(actual, `${label}: expected a point`);
+  assert.equal(actual.length, expected.length, `${label}: point length`);
+  for (let i = 0; i < expected.length; i++) {
+    assert.ok(Math.abs(actual[i]! - expected[i]!) < 1e-4, `${label}[${i}]: ${actual[i]} vs ${expected[i]}`);
+  }
+}
+
+function assertBoundsClose(
+  actual: { min: number[]; max: number[]; size: number[] } | null | undefined,
+  expected: { min: number[]; max: number[]; size: number[] } | null | undefined,
+  label: string,
+): void {
+  assert.ok(actual, `${label}: missing actual bounds`);
+  assert.ok(expected, `${label}: missing expected bounds`);
+  assertClose(actual.min, expected.min, `${label} min`);
+  assertClose(actual.max, expected.max, `${label} max`);
+  assertClose(actual.size, expected.size, `${label} size`);
+}
+
 test('group editing: setSolidGroup moves a named base part and returns it to the root', async () => {
   const ctx = tempService();
   try {
@@ -89,6 +109,110 @@ test('group editing: setSolidGroup moves only the named base part of a shared me
     assert.equal(snapshot.assembly?.meshNodes.find((node) => node.name === 'base')?.groupPath, 'body');
     assert.equal(snapshot.assembly?.meshNodes.find((node) => node.name === 'tile_0')?.groupPath, 'roof/panels');
     assert.equal(snapshot.assembly?.meshNodes.find((node) => node.name === 'tile_1')?.groupPath, 'roof/panels');
+  } finally {
+    ctx.service.dispose();
+    fs.rmSync(ctx.dir, { recursive: true, force: true });
+  }
+});
+
+test('group editing: setGroupPivot sets a leaf pivot without changing membership or world bounds', async () => {
+  const ctx = tempService();
+  try {
+    await ctx.service.addSolidBlock('g', { code: NESTED, strict: true, label: 'nested groups' });
+    const before = await ctx.service.getSnapshot('g');
+    const beforeBounds = before.assembly?.bounds;
+    const beforeGroups = before.assembly?.groups.map((group) => group.path).sort();
+    const beforeNodes = before.assembly?.meshNodes.map((node) => [node.name, node.groupPath]).sort();
+    assertClose(before.assembly?.groups.find((group) => group.path === 'kit/tools')?.origin, [0, 0, 0], 'initial pivot');
+
+    const result = await ctx.service.setGroupPivot('g', 'kit/tools', 'center');
+    assert.match(result.text, /Group origin: \(0, 0, 0\) → \(10, 0, 0\) mm/);
+    assert.equal(result.session.doc.sculta.blocks.at(-1)?.code, 'group("kit/tools", [], pivot="center")');
+    assert.equal(result.session.doc.history.at(-1)?.label, 'Set pivot of group "kit/tools" to center');
+
+    const after = await ctx.service.getSnapshot('g');
+    assertClose(after.assembly?.groups.find((group) => group.path === 'kit/tools')?.origin, [10, 0, 0], 'center pivot');
+    assert.deepEqual(after.assembly?.groups.map((group) => group.path).sort(), beforeGroups);
+    assert.deepEqual(after.assembly?.meshNodes.map((node) => [node.name, node.groupPath]).sort(), beforeNodes);
+    assertBoundsClose(after.assembly?.bounds, beforeBounds, 'leaf pivot bounds');
+
+    const check = await ctx.service.wishCheck('g', { category: 'general' });
+    assertClose(check.report.scene.assembly?.groups.find((group) => group.path === 'kit/tools')?.origin, [10, 0, 0], 'reported pivot');
+
+    await ctx.service.undo('g');
+    const undone = await ctx.service.getSnapshot('g');
+    assertClose(undone.assembly?.groups.find((group) => group.path === 'kit/tools')?.origin, [0, 0, 0], 'undone pivot');
+  } finally {
+    ctx.service.dispose();
+    fs.rmSync(ctx.dir, { recursive: true, force: true });
+  }
+});
+
+test('group editing: parent pivots preserve child groups and child pivots', async () => {
+  const ctx = tempService();
+  try {
+    await ctx.service.addSolidBlock('g', { code: NESTED, strict: true, label: 'nested groups' });
+    await ctx.service.setGroupPivot('g', 'kit/tools', 'center');
+    const before = await ctx.service.getSnapshot('g');
+    const childOrigin = before.assembly?.groups.find((group) => group.path === 'kit/tools')?.origin;
+    assert.ok(childOrigin, 'expected the child pivot origin');
+    const beforeBounds = before.assembly?.bounds;
+
+    const result = await ctx.service.setGroupPivot('g', 'kit', [12, -3, 4]);
+    assert.match(result.text, /Set pivot of group "kit" to \(12, -3, 4\)/);
+    assert.equal(result.session.doc.sculta.blocks.at(-1)?.code, 'group("kit", [], pivot=(12, -3, 4))');
+
+    const after = await ctx.service.getSnapshot('g');
+    assertClose(after.assembly?.groups.find((group) => group.path === 'kit')?.origin, [12, -3, 4], 'parent point pivot');
+    assertClose(after.assembly?.groups.find((group) => group.path === 'kit/tools')?.origin, childOrigin, 'child pivot');
+    assert.ok(after.assembly?.groups.some((group) => group.path === 'kit/tools/deep'));
+    assert.equal(after.assembly?.meshNodes.find((node) => node.name === 'b')?.groupPath, 'kit/tools/deep');
+    assert.equal(after.assembly?.meshNodes.find((node) => node.name === 'c')?.groupPath, 'kit');
+    assertBoundsClose(after.assembly?.bounds, beforeBounds, 'parent pivot bounds');
+  } finally {
+    ctx.service.dispose();
+    fs.rmSync(ctx.dir, { recursive: true, force: true });
+  }
+});
+
+test('group editing: instance-only groups can be pivoted without changing inst() membership', async () => {
+  const ctx = tempService();
+  try {
+    await ctx.service.addSolidBlock('g', { code: INSTANCED, strict: true, label: 'instanced parts' });
+    const before = await ctx.service.getSnapshot('g');
+    const result = await ctx.service.setGroupPivot('g', 'roof/panels', 'center');
+    assert.match(result.text, /Group origin: \(0, 0, 0\) → \(10, 0, 1\) mm/);
+    assert.equal(result.session.doc.sculta.blocks.at(-1)?.code, 'group("roof/panels", [], pivot="center")');
+    const after = await ctx.service.getSnapshot('g');
+    assertClose(after.assembly?.groups.find((group) => group.path === 'roof/panels')?.origin, [10, 0, 1], 'instance group center');
+    assert.equal(after.assembly?.meshNodes.find((node) => node.name === 'base')?.groupPath, undefined);
+    assert.equal(after.assembly?.meshNodes.find((node) => node.name === 'tile_0')?.groupPath, 'roof/panels');
+    assert.equal(after.assembly?.meshNodes.find((node) => node.name === 'tile_1')?.groupPath, 'roof/panels');
+    assertBoundsClose(after.assembly?.bounds, before.assembly?.bounds, 'instance pivot bounds');
+  } finally {
+    ctx.service.dispose();
+    fs.rmSync(ctx.dir, { recursive: true, force: true });
+  }
+});
+
+test('group editing: setGroupPivot validates groups and pivot inputs', async () => {
+  const ctx = tempService();
+  try {
+    await ctx.service.addSolidBlock('g', { code: NESTED, strict: true, label: 'nested groups' });
+    await assert.rejects(() => ctx.service.setGroupPivot('g', 'missing', 'origin'), /No assembly group/);
+    await assert.rejects(() => ctx.service.setGroupPivot('g', '', 'origin'), /Group path is required/);
+    await assert.rejects(() => ctx.service.setGroupPivot('g', 'kit', 'middle'), /Group pivot must be/);
+    await assert.rejects(() => ctx.service.setGroupPivot('g', 'kit', [1, 2]), /Group pivot must be/);
+    await assert.rejects(() => ctx.service.setGroupPivot('g', 'kit', [1, Number.NaN, 3]), /Group pivot must be/);
+    await assert.rejects(() => ctx.service.setGroupPivot('g', 'kit', '1,2'), /Group pivot must be/);
+    await assert.rejects(() => ctx.service.setGroupPivot('g', 'kit', null), /Group pivot must be/);
+
+    const cleared = await ctx.service.setGroupPivot('g', 'kit', 'origin');
+    assert.equal(cleared.session.doc.sculta.blocks.at(-1)?.code, 'group("kit", [], pivot="origin")');
+    const clearedSnapshot = await ctx.service.getSnapshot('g');
+    assertClose(clearedSnapshot.assembly?.groups.find((group) => group.path === 'kit')?.origin, [0, 0, 0], 'cleared pivot');
+    const pointString = await ctx.service.setGroupPivot('g', 'kit', '7, 8, 9');
+    assert.equal(pointString.session.doc.sculta.blocks.at(-1)?.code, 'group("kit", [], pivot=(7, 8, 9))');
   } finally {
     ctx.service.dispose();
     fs.rmSync(ctx.dir, { recursive: true, force: true });
@@ -158,10 +282,16 @@ test('group editing: Studio actions update the shared snapshot and report errors
     const renamed = await ctx.service.handleAction('g', { action: 'renameGroup', from: 'kit', to: 'box' });
     assert.equal(renamed.ok, true);
     assert.equal(renamed.snapshot?.assembly?.meshNodes.find((node) => node.name === 'c')?.groupPath, 'box/tools/extra');
+    const pivoted = await ctx.service.handleAction('g', { action: 'setGroupPivot', group: 'box', pivot: 'base' });
+    assert.equal(pivoted.ok, true);
+    assertClose(pivoted.snapshot?.assembly?.groups.find((group) => group.path === 'box')?.origin, [10, 10, -1], 'action pivot');
 
     const failed = await ctx.service.handleAction('g', { action: 'setSolidGroup', part: 'missing', group: 'box' });
     assert.equal(failed.ok, false);
     assert.match(failed.error ?? '', /No Sculta solid/);
+    const failedPivot = await ctx.service.handleAction('g', { action: 'setGroupPivot', group: 'box', pivot: 'somewhere' });
+    assert.equal(failedPivot.ok, false);
+    assert.match(failedPivot.error ?? '', /Group pivot must be/);
   } finally {
     ctx.service.dispose();
     fs.rmSync(ctx.dir, { recursive: true, force: true });
@@ -195,6 +325,8 @@ test('group editing: CLI group and rename-group commands use the same persisted 
     assert.match(grouped, /"lid": \(root\) → case\/cover/);
     const renamed = run('rename-group', 'cli-groups', 'case/cover', 'case/lid');
     assert.match(renamed, /case\/lid/);
+    const pivoted = run('group-pivot', 'cli-groups', 'case/lid', '--pivot', 'base');
+    assert.match(pivoted, /Group origin: \(0, 0, 0\) → \(0, 0, -1\) mm/);
 
     const reader = new StudioService({
       stateDir: path.join(ctx.dir, 'state'),
@@ -204,6 +336,7 @@ test('group editing: CLI group and rename-group commands use the same persisted 
       const snapshot = await reader.getSnapshot('cli-groups');
       assert.equal(snapshot.assembly?.meshNodes.find((node) => node.name === 'lid')?.groupPath, 'case/lid');
       assert.equal(snapshot.assembly?.groups.some((group) => group.path === 'case/cover'), false);
+      assertClose(snapshot.assembly?.groups.find((group) => group.path === 'case/lid')?.origin, [0, 0, -1], 'cli pivot');
     } finally {
       reader.dispose();
     }

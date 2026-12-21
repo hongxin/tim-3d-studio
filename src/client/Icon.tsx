@@ -25,7 +25,8 @@ export type IconName =
   | 'sparkle'
   | 'view'
   | 'cube'
-  | 'arrowUpRight';
+  | 'arrowUpRight'
+  | 'pivot';
 
 const PATHS: Record<IconName, string[]> = {
   undo: ['M9 14 4 9l5-5', 'M4 9h9a6 6 0 0 1 0 12h-3'],
@@ -51,6 +52,7 @@ const PATHS: Record<IconName, string[]> = {
   view: ['M3 12s3.2-5.5 9-5.5S21 12 21 12s-3.2 5.5-9 5.5S3 12 3 12Z', 'M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z'],
   cube: ['m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z', 'M4 7.5 12 12l8-4.5', 'M12 12v9'],
   arrowUpRight: ['M7 17 17 7', 'M9 7h8v8'],
+  pivot: ['M12 3v4', 'M12 17v4', 'M3 12h4', 'M17 12h4', 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z'],
 };
 
 export function Icon({ name, size = 16 }: { name: IconName; size?: number }) {

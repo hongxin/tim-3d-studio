@@ -34,6 +34,9 @@ Wish reliability.
 - Add an optional file-read evidence path and heuristic review-sheet diagnostics to WishCheck: square 2×2 PNG structure, four non-blank panels and label-like marks in each panel. Mismatches produce an advisory WARN, and the diagnostics are recorded in `finish.multiview.reviewSheet`.
 - Add `npm run pack:runtime` for a verified runtime-only tarball (no docs, sources, scripts, tests or benchmark material), with coverage for the excluded-file list.
 - Document the repository-free clean-room protocol and record a one-case G02 pilot under dataset v2; the full 14-case clean-room baseline, OS-level read isolation and a working nested shell remain open.
+- Expose native Sculta group origins in snapshots, `inspect`, WishCheck and the Objects panel, and add membership-neutral group-pivot editing: `tim3d_studio(action="setGroupPivot")` and CLI `group-pivot` accept `origin`, `center`, `base` or a world point. Pivot-only `group(path, [], pivot=...)` blocks preserve membership, child groups, child pivots, instance nodes and world geometry.
+- Add an inline group-pivot editor to the Inspector (origin, center, base or custom point), with origin readout for non-zero pivots; instance-bearing groups remain pivot-editable even though inline rename remains limited to base groups.
+- Cover group pivots with service, Studio action, CLI, MCP, snapshot/WishCheck, undo and real-browser UI smoke tests; document that true instance-node membership editing, group transforms and freeform repetition remain open.
 
 ## [0.3.0] - 2026-12-19
 
