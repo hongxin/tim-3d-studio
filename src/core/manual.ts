@@ -106,6 +106,10 @@ Rules of thumb
 - For semantic arbitrary-topology surfaces, use tim3d_subd when available and
   load tim3d_studio(action="reference", topic="subd") for the cage format,
   display levels and current limits.
+- For object-level movement, rotation or scaling of a NURBS surface or SubD
+  cage, use that tool's edit op transform (pivot defaults to the control-net
+  bounding-box center). These are undoable source edits; Sculta scene groups
+  and transforms remain separate.
 - For NURBS surface-craft and inter-surface continuity diagnostics, use
   tim3d_nurbs(action="analyze"): it is read-only and reports exact degree,
   span, rational-weight, closed/collapsed-boundary facts plus an analytic seam
@@ -139,8 +143,8 @@ CREATE (tim3d_nurbs action="create")
   360). Rotation is about +Z; full circles are exact rational quadratic
   arcs, not sampled. U follows the profile, V is the angle.
 - Common: name (required, [A-Za-z_][A-Za-z0-9_-]*, unique), color (#RRGGBB),
-  metallic/roughness/opacity. Coordinates are absolute; there is no
-  placement operator — plan them directly.
+  metallic/roughness/opacity. Coordinates are absolute; use the edit op
+  transform (below) to move, rotate or scale the whole control net.
 
 EDIT (tim3d_nurbs action="edit", name=..., ops=[...])
 - op="set_point": i,j (0-based control indices), point=[x,y,z].
@@ -150,6 +154,11 @@ EDIT (tim3d_nurbs action="edit", name=..., ops=[...])
   control points. Do not exceed the degree's multiplicity.
 - op="set_material": color/metallic/roughness/opacity.
 - op="set_visible": visible=false|true.
+- op="transform": optional translate=[x,y,z] (applied last),
+  rotateDeg=[rx,ry,rz] (degrees, right-handed X then Y then Z), positive
+  scale=[sx,sy,sz] (applied first), pivot=[x,y,z] (default: control-net
+  bounding-box center). This is an exact affine map of the control net;
+  knots and weights are unchanged.
 - Several ops in one action are atomic and one undo step.
 
 READING RESULTS
@@ -348,6 +357,10 @@ EDIT (\`action="edit"\`, \`name\`, \`ops=[...]\`)
 - \`set_limit_preview\` with \`limitPreview\` true/false.
 - \`set_material\` with color/metallic/roughness/opacity.
 - \`set_visible\` with \`visible\`.
+- \`transform\` with optional \`translate=[x,y,z]\`, \`rotateDeg=[rx,ry,rz]\`,
+  positive \`scale=[sx,sy,sz]\` and \`pivot=[x,y,z]\` (default: cage
+  bounding-box center). Applies scale, X/Y/Z rotation, then translation in
+  model space; topology and tags are preserved.
 - Operations in one call are atomic and one undo step. Creation and edits are
   ordinary document revisions; undo/redo works.
 
@@ -468,8 +481,9 @@ inst(tile, at=[(0,0,0), (22,0,0), (44,0,0), (0,16,0), (22,16,0), (44,16,0)], nam
 - GLB export keeps Sculta's native group and shared-mesh hierarchy when only
   solids are visible. Visible NURBS/SubD sources force the flattened unified GLB
   for now; that export carries a warning.
-- NURBS and SubD controls are still outside the Sculta scene tree. Transform or
-  repeat them separately.
+- NURBS and SubD controls are still outside the Sculta scene tree. Whole-part
+  affine transform is available through each guide's edit \`transform\` op, but
+  freeform instancing/repetition and group membership are not yet exposed.
 - The Inspector shows group structure read-only. Group and instance editing is
   done in Sculta code or with \`tim3d_solid\`; there is no visual group editor yet.
 `;

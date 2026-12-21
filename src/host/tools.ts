@@ -246,7 +246,7 @@ export function registerTim3dTools(ctx: any, service: StudioService): void {
     name: 'tim3d_nurbs',
     description: [
       'Create, edit, inspect, delete, analyze or bake exact rational B-spline (NURBS) surfaces in the live 3D Studio document. Works with real control nets (points, weights, knot insertion), not mesh approximations.',
-      'Kinds: grid = interpolating B-spline surface through a 2D row grid of 3D points (degree 3 where the grid allows); loft = skinned sections; sweep = 2D profile along a 3D rail; revolve = [r,z] profile around +Z (exact rational circles). Use action="edit" with several ops for atomic point/weight/knot/material changes. Use action="bake" to convert a sheet into a watertight Sculta solid (keeps the NURBS source hidden by default). With thickness omitted, bake automatically retries smaller thicknesses when solidify self-intersects; explicit thickness can opt in with autoThickness=true.',
+      'Kinds: grid = interpolating B-spline surface through a 2D row grid of 3D points (degree 3 where the grid allows); loft = skinned sections; sweep = 2D profile along a 3D rail; revolve = [r,z] profile around +Z (exact rational circles). Use action="edit" with several ops for atomic point/weight/knot/material changes, including whole-surface affine transforms via op="transform" (translate/rotateDeg/scale about a pivot). Use action="bake" to convert a sheet into a watertight Sculta solid (keeps the NURBS source hidden by default). With thickness omitted, bake automatically retries smaller thicknesses when solidify self-intersects; explicit thickness can opt in with autoThickness=true.',
       'All coordinates use the document unit and Z-up. Call action="inspect" to get indices and quality before editing. For a detailed recipe call tim3d_studio(action="reference", topic="nurbs").',
       'Action analyze runs read-only Craft Graph diagnostics: exact parameter-domain/rational-weight facts, plus analytic boundary seam relations with symmetric G0 distances, oriented and tangent-plane G1 angles, and G2 directional normal-curvature mismatch when G0/G1 are within threshold. It uses exact NURBS evaluation, not a mesh; it does not modify geometry or history. Nearest boundary relations are reported even outside tolerance (wide untrimmed gaps remain visible).',
     ].join(' '),
@@ -277,10 +277,14 @@ export function registerTim3dTools(ctx: any, service: StudioService): void {
           type: 'object',
           additionalProperties: false,
           properties: {
-            op: { type: 'string', enum: ['set_point', 'set_weight', 'insert_knot', 'set_material', 'set_visible'], required: true },
+            op: { type: 'string', enum: ['set_point', 'set_weight', 'insert_knot', 'set_material', 'set_visible', 'transform'], required: true },
             i: { type: 'integer', description: 'Control row index (U) for set_point/set_weight.' },
             j: { type: 'integer', description: 'Control column index (V) for set_point/set_weight.' },
             point: { type: 'array', items: { type: 'number' }, description: 'New world [x,y,z] for set_point.' },
+            translate: { type: 'array', items: { type: 'number' }, description: 'For op=transform: [x,y,z] translation applied after scale/rotation.' },
+            rotateDeg: { type: 'array', items: { type: 'number' }, description: 'For op=transform: [rx,ry,rz] degrees around the pivot, right-handed, X then Y then Z.' },
+            scale: { type: 'array', items: { type: 'number' }, description: 'For op=transform: positive [sx,sy,sz] scale factors around the pivot.' },
+            pivot: { type: 'array', items: { type: 'number' }, description: 'For op=transform: optional [x,y,z] pivot; default is the current control-net bounding-box center.' },
             weight: { type: 'number', description: 'Positive rational weight for set_weight.' },
             direction: { type: 'string', enum: ['u', 'v'], description: 'Knot direction for insert_knot.' },
             value: { type: 'number', description: 'Knot parameter inside the domain for insert_knot.' },
@@ -382,7 +386,7 @@ export function registerTim3dTools(ctx: any, service: StudioService): void {
     name: 'tim3d_subd',
     description: [
       'Create, edit, inspect, or delete semantic subdivision surfaces in the live 3D Studio document. A SubD object is a face-vertex control cage with a Catmull–Clark or Loop scheme; the smooth surface is derived non-destructively from the cage at displayLevel. The cage may be arbitrary topology (Catmull–Clark supports n-gons; Loop requires triangles), open or closed, with boundary loops.',
-      'Create with action="create" and explicit vertices/faces arrays. Use action="edit" with atomic ops to move cage vertices (set_point by vertex index), change displayLevel (0–4), material or visibility, refine the cage once/twice while preserving the limit surface (subdivide_cage; reduces displayLevel), insert a closed edge loop through a closed quad ring at edge midpoints (insert_ring_loop), or replace crease/corner tags: set_creases for infinitely sharp edges, set_semi_sharp for finite-positive semi-sharp edges, and set_corners for fixed corners. Crease tags affect the derived smooth mesh immediately; one incident sharp edge is a dart (smooth rule), two use the crease rule, three or more act as automatic corners; explicit corners stay fixed.',
+      'Create with action="create" and explicit vertices/faces arrays. Use action="edit" with atomic ops to move cage vertices (set_point by vertex index), apply whole-cage affine transforms (op="transform"), change displayLevel (0–4), material or visibility, refine the cage once/twice while preserving the limit surface (subdivide_cage; reduces displayLevel), insert a closed edge loop through a closed quad ring at edge midpoints (insert_ring_loop), or replace crease/corner tags: set_creases for infinitely sharp edges, set_semi_sharp for finite-positive semi-sharp edges, and set_corners for fixed corners. Crease tags affect the derived smooth mesh immediately; one incident sharp edge is a dart (smooth rule), two use the crease rule, three or more act as automatic corners; explicit corners stay fixed.',
       'The derived display mesh is generated in the Studio viewport and GLB export; .3dm writes it as a mesh. STEP/STL/OBJ/3MF/SVG remain Sculta-solid formats and require visible SubD (like NURBS) to be hidden or baked. Use action="bake" to convert a SubD cage into a watertight Sculta solid; closed cages load their derived mesh directly, open cages use solidify with a thickness. The source cage stays editable and is hidden by default. Semi-sharp crease tags are persisted and exposed here; exact smooth limit positions and interior/boundary limit normals are implemented in the core and can be probed per cage vertex with action="limit" (probe is untagged only); `limitPreview`/`set_limit_preview` request exact limit projection in the viewport/snapshot for smooth cages and closed tagged cages via crease/corner rules, while open tagged cages fall back with a warning, and the Inspector exposes the toggle; cage limits are 32,000 vertices/faces with display estimate up to 300,000 faces. Coordinates use the document unit and Z-up. Inspect returns cage statistics, face-type/valence topology notes, tag counts and derived display counts. Load tim3d_studio(action="reference", topic="subd") for the cage format, rules and limits.',
     ].join(' '),
     parameters: {
@@ -412,9 +416,13 @@ export function registerTim3dTools(ctx: any, service: StudioService): void {
           type: 'object',
           additionalProperties: false,
           properties: {
-            op: { type: 'string', enum: ['set_point', 'subdivide_cage', 'insert_ring_loop', 'set_creases', 'set_semi_sharp', 'set_corners', 'set_display_level', 'set_limit_preview', 'set_material', 'set_visible'], required: true },
+            op: { type: 'string', enum: ['set_point', 'subdivide_cage', 'insert_ring_loop', 'set_creases', 'set_semi_sharp', 'set_corners', 'set_display_level', 'set_limit_preview', 'set_material', 'set_visible', 'transform'], required: true },
             i: { type: 'integer', description: 'Cage vertex index for set_point.' },
             point: { type: 'array', items: { type: 'number' }, description: 'New model-space [x,y,z] for set_point.' },
+            translate: { type: 'array', items: { type: 'number' }, description: 'For op=transform: [x,y,z] translation applied after scale/rotation.' },
+            rotateDeg: { type: 'array', items: { type: 'number' }, description: 'For op=transform: [rx,ry,rz] degrees around the pivot, right-handed, X then Y then Z.' },
+            scale: { type: 'array', items: { type: 'number' }, description: 'For op=transform: positive [sx,sy,sz] scale factors around the pivot.' },
+            pivot: { type: 'array', items: { type: 'number' }, description: 'For op=transform: optional [x,y,z] pivot; default is the current cage bounding-box center.' },
             edges: { type: 'array', items: { type: 'array' }, description: 'For set_creases: full replacement list of [i,j] infinitely sharp crease edges. Empty list clears creases.' },
             semiSharpEdges: { type: 'array', items: { type: 'object', additionalProperties: false, properties: { edge: { type: 'array', items: { type: 'number' } }, sharpness: { type: 'number' } } }, description: 'For set_semi_sharp: full replacement list of {edge:[i,j], sharpness}. Empty list clears semi-sharp edges.' },
             corners: { type: 'array', items: { type: 'number' }, description: 'For set_corners: full replacement list of corner vertex indices. Empty list clears corners.' },

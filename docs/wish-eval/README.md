@@ -6,7 +6,7 @@
 
 - [`wishes.v1.1.json`](wishes.v1.1.json) — current 14-case dataset: v1 plus a required multi-view review sheet. Prompts and size anchors are unchanged.
 - [`wishes.v1.json`](wishes.v1.json) — the original v1 dataset (same prompts, no multi-view requirement). Kept for manifests recorded before v1.1. Do not edit a published version in place: make a new minor version for added gates, and use `wishes.v2.json` when prompts or anchors change.
-- [`baseline-v1.md`](baseline-v1.md) — retrospective audit of 13 saved gallery sessions, rendered and checked with the current CLI. It is not the fresh 14-case baseline.
+- [`baseline-v1.md`](baseline-v1.md) — hybrid audit: 13 saved gallery sessions plus one fresh M02 gear run, rendered and checked with the current CLI. It is not the fully fresh 14-case baseline.
 - `tim3d eval` in the CLI — validates the dataset and aggregates matching WishCheck manifests.
 
 ## What is automated

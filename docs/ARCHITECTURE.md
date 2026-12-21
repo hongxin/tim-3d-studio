@@ -89,6 +89,8 @@ The commit path in detail: the agent's in-process tool mutation and the human's 
 
 `tim3d_nurbs(action="analyze")` calls the exact evaluator and second fundamental form; it never tessellates or mutates history. The surface tool exposes grid, loft, sweep and revolve. Degree elevation, Coons patches and ruled surfaces are implemented and tested in the kernel but not yet exposed through that tool.
 
+`tim3d_nurbs` edit ops include `transform`: translate, rotate (X then Y then Z about a pivot) and positive scale applied to the whole control net. The default pivot is the control-net bounding-box center; the map is affine and exact, leaving knots and weights unchanged. The transform is an undoable source edit, not a Sculta scene node.
+
 The kernel follows standard published algorithms and was cross-checked against Zhejiang University course material. No third-party NURBS source is vendored. See [NURBS in Tim 3D Studio](NURBS.md).
 
 ## Subdivision surfaces
@@ -100,7 +102,7 @@ The kernel follows standard published algorithms and was cross-checked against Z
 - `display.ts` derives the display-level triangle mesh with area-weighted normals. `tagged.ts` and `limit.ts` implement crease, semi-sharp and corner rules plus exact limit positions, tangents and normals. `ring-loop.ts` inserts edge loops; `topology-lint.ts` reports cage facts such as extraordinary vertices.
 - A SubD part stores the cage as source. Display, limit previews, GLB, `.3dm` and PNG use derived meshes; README limits document what is still partial.
 
-`tim3d_subd` exposes create/edit/inspect/delete/limit/bake. The inspector lists, selects, hides, deletes, changes material and display level, and toggles limit preview. Cage-point and crease-tag edits are available through the tool, not the inspector.
+`tim3d_subd` exposes create/edit/inspect/delete/limit/bake. The inspector lists, selects, hides, deletes, changes material and display level, and toggles limit preview. Cage-point, crease-tag and whole-cage transform edits are available through the tool, not the inspector; transforms preserve topology and tags.
 
 ## Sculta runtime and the NURBS bridge
 

@@ -30,7 +30,7 @@ function makeService(): StudioService {
 const SKILL_NAME = 'tim-3d-modeling';
 
 const SKILL_DESCRIPTION =
-  'Create, edit, inspect and diagnose AI-native 3D models in Tim 3D Studio with DeepSeek Harness: exact rational NURBS surfaces, semantic Catmull–Clark/Loop subdivision surfaces, Sculta watertight solids, native group/instance/pattern assemblies, Wish category templates, multi-view evidence and WishCheck acceptance, read-only mesh/DDG diagnostics, silhouette fitting for live NURBS/SubD parts, live studio, renders, and GLB/3DM/STEP export.';
+  'Create, edit, inspect and diagnose AI-native 3D models in Tim 3D Studio with DeepSeek Harness: exact rational NURBS surfaces with whole-surface transforms, semantic Catmull–Clark/Loop subdivision surfaces with whole-cage transforms, Sculta watertight solids, native group/instance/pattern assemblies, Wish category templates, multi-view evidence and WishCheck acceptance, read-only mesh/DDG diagnostics, silhouette fitting for live NURBS/SubD parts, live studio, renders, and GLB/3DM/STEP export.';
 
 export function apply(ctx: any): void {
   const service = makeService();

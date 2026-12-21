@@ -33,7 +33,7 @@ interface NurbsSurface {
 | `sweep` | `profile`: 2D `[x, y]` points; `path`: 3D rail points | The profile is swept along the rail with rotation-minimizing frames, rebuilt into sections and skinned. `pathSamples` is 2–48 (default 16); `vSamples` is 4–64 (default 24); `closedProfile` defaults to true. Profile x maps to the transported normal, profile y to the binormal. |
 | `revolve` | `profile`: `[r, z]` points, rotation about +Z | The profile is interpolated (degree ≤ 3). The angular direction is degree 2 with rational quadratic arcs; a full circle is exact. `angleDeg` must satisfy `0 < |angleDeg| <= 360`; default 360. Radii must be non-negative. U follows the profile, V follows the angle. |
 
-Common create options: a unique `name`, `#RRGGBB` color, metallic/roughness/opacity material factors. Coordinates are absolute model coordinates; there is no separate placement operation.
+Common create options: a unique `name`, `#RRGGBB` color, metallic/roughness/opacity material factors. Coordinates are absolute model coordinates. Use the edit `transform` operation for whole-surface movement, rotation or scaling.
 
 ## Editing
 
@@ -44,6 +44,7 @@ Common create options: a unique `name`, `#RRGGBB` color, metallic/roughness/opac
 - `insert_knot` — insert a knot in `direction: "u" | "v"` at a value inside the parameter domain, optionally `times`. Knot insertion preserves the geometry exactly and only adds control rows/columns; it must not exceed the degree's multiplicity limit.
 - `set_material` — color, metallic, roughness, opacity.
 - `set_visible` — show/hide the surface.
+- `transform` — whole-surface affine map: optional `translate: [x,y,z]` (last), `rotateDeg: [rx,ry,rz]` (right-handed X then Y then Z), positive `scale: [sx,sy,sz]` (first) and `pivot: [x,y,z]`. The pivot defaults to the control-net bounding-box center; use `[0,0,0]` for the model origin. Knots and weights are unchanged.
 
 Several operations in one call are one transaction and one undo step. A failed operation leaves the document untouched.
 

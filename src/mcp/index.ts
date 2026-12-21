@@ -31,8 +31,8 @@ const DEFAULT_PROTOCOL = '2024-11-05';
 const INSTRUCTIONS = [
   'Tim 3D Studio is an AI-native live modeling document with NURBS, SubD and Sculta solids.',
   'Use tim3d_solid for Sculta-Pipe watertight solids (mechanical parts, booleans, shells, threads, print/STEP).',
-  'Use tim3d_nurbs for exact rational B-spline freeform surfaces (interpolated grids, lofted sections, swept profiles, revolved [r,z] profiles); action="analyze" is a read-only NURBS craft / analytic seam-continuity graph.',
-  'Use tim3d_subd for semantic Catmull-Clark/Loop subdivision surfaces with a face-vertex cage.',
+  'Use tim3d_nurbs for exact rational B-spline freeform surfaces (interpolated grids, lofted sections, swept profiles, revolved [r,z] profiles); edit ops include whole-surface transforms; action="analyze" is a read-only NURBS craft / analytic seam-continuity graph.',
+  'Use tim3d_subd for semantic Catmull-Clark/Loop subdivision surfaces with a face-vertex cage; edit ops include whole-cage transforms.',
   'Use tim3d_ddg for read-only topology/curvature/seam/contact diagnostics on derived meshes.',
   'Use tim3d_fit to fit a live NURBS surface or SubD cage to orthographic silhouette targets (dry-run by default; apply=true commits one undoable revision).',
   'Use tim3d_studio to inspect, fetch syntax references (including wish and assembly), render, export, run read-only WishCheck acceptance (including optional render/multi-view/export file evidence), undo/redo, or reset.',

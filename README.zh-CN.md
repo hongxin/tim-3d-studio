@@ -294,13 +294,13 @@ Sculta 依据其 GPL-3.0-or-later 许可证使用。Sculta 的版权仍归其作
 | 工具 | 用途 |
 | --- | --- |
 | `tim3d_solid` | 执行一段事务式 Sculta-Pipe 程序：水密实体、CSG、倒角、壳体、管道、齿轮、螺纹与材质。`strict` 模式会回滚非水密结果。 |
-| `tim3d_nurbs` | 创建精确有理 NURBS 曲面（`grid`、`loft`、`sweep`、`revolve`），检查、编辑控制点/权重/节点/材质、删除、烘焙为 Sculta 实体，或执行只读的解析工艺分析。 |
-| `tim3d_subd` | 创建、检查、编辑或删除语义化 Catmull–Clark/Loop 控制笼：控制点、显示级别、锐边、半锐边、角点、控制笼细分、环线插入与极限探测；闭合控制笼可直接烘焙，开放控制笼按厚度烘焙为 Sculta 实体。 |
+| `tim3d_nurbs` | 创建精确有理 NURBS 曲面（`grid`、`loft`、`sweep`、`revolve`），检查、编辑控制点/权重/节点/材质、对整个曲面应用仿射变换、删除、烘焙为 Sculta 实体，或执行只读的解析工艺分析。 |
+| `tim3d_subd` | 创建、检查、编辑或删除语义化 Catmull–Clark/Loop 控制笼：控制点、整体仿射变换、显示级别、锐边、半锐边、角点、控制笼细分、环线插入与极限探测；闭合控制笼可直接烘焙，开放控制笼按厚度烘焙为 Sculta 实体。 |
 | `tim3d_studio` | 检查实时场景（含装配分组/实例）、加载语法参考（含 `wish` 与 `assembly`）、渲染、导出、执行带收尾与文件证据的只读 WishCheck 验收、撤销/重做或重置。 |
 | `tim3d_ddg` | 对 Sculta 部件、焊接后的 NURBS 网格与派生的 SubD 网格执行只读的网格与离散微分几何（DDG）诊断：拓扑、质量、曲率、Laplace 残差、接缝、边界到曲面关系，以及可选的包含采样。 |
 | `tim3d_fit` | 把实时 NURBS 曲面或 SubD 控制笼拟合到正交轮廓目标；默认只试算，`apply=true` 才提交。 |
 
-宿主还会在提供 skills 服务时注册 `tim-3d-modeling` 技能，让 Agent 按需加载完整流程、语法参考与规则。推荐的 Agent 循环是：`tim3d_studio(action="inspect")` → 必要时选择愿望类别契约 → 用合适的内核创建或修改 → 阅读返回的几何事实 → 对交付结果运行 `tim3d_studio(action="check")` → 确认有效后再渲染或导出。`tim3d_studio(action="reference", topic="wish" | "nurbs" | "subd" | "ddg" | "sculta")` 可按需加载内置语法参考。
+宿主还会在提供 skills 服务时注册 `tim-3d-modeling` 技能，让 Agent 按需加载完整流程、语法参考与规则。推荐的 Agent 循环是：`tim3d_studio(action="inspect")` → 必要时选择愿望类别契约 → 用合适的内核创建或修改 → 阅读返回的几何事实 → 对交付结果运行 `tim3d_studio(action="check")` → 确认有效后再渲染或导出。`tim3d_studio(action="reference", topic="wish" | "nurbs" | "subd" | "ddg" | "assembly" | "sculta")` 可按需加载内置语法参考。
 
 <a id="use-the-same-tools-over-mcp"></a>
 
@@ -368,7 +368,7 @@ node bin/tim3d.mjs sessions
 | 查看许愿模式实测 | [许愿。握住它。](docs/WISHES.zh.md) |
 | 阅读许愿可靠性计划与 WishCheck 契约 | [许愿可靠性](docs/WISH_RELIABILITY.zh.md) |
 | 运行或查看固定许愿基准 | [许愿评测](docs/wish-eval/README.zh-CN.md) |
-| 查看 13 例历史回放基线审计 | [许愿基准审计](docs/wish-eval/baseline-v1.zh-CN.md) |
+| 查看 14 例混合基线审计 | [许愿基准审计](docs/wish-eval/baseline-v1.zh-CN.md) |
 | 接入另一个 MCP 客户端 | [通过 MCP 使用同一套工具](#use-the-same-tools-over-mcp) |
 | 查看安装后的插件详情页 | [插件详情](docs/DETAIL.md) · [中文](docs/DETAIL.zh.md) |
 | 查看发行历史 | [变更记录](CHANGELOG.md) |
@@ -404,7 +404,7 @@ npm run studio    # 构建并启动开发用 QA 服务
 - Coons 曲面、直纹面与升阶已在 NURBS 内核中实现，但尚未通过 `tim3d_nurbs` 工具暴露。
 - 烘焙使用离散化。很厚或强烈扭曲的片体可能自交；省略厚度时默认烘焙会尝试更小的厚度阶梯，但显式厚度不会静默改小，除非设置 `autoThickness=true`。
 - WishCheck 与 `tim3d eval` 是文档/证据门禁。多视角证据是文件级的：校验证据文件与路径是否重叠，不验证图像中是否真的包含这些视图。它不能判断模型是否像目标、相机构图是否好，或渲染收尾（例如 Cycles 程序化毛发）是否真的存在于 GLB 中。评测工具只校验 manifest，不运行建模会话，也不能替代人工审阅。
-- 装配信息与命名基础实体分开统计：实例副本出现在装配计数和边界中，但不计入 `minVisibleSolids`。GLB 只在没有可见 NURBS/SubD 源时保留 Sculta 原生分组/共享网格层级；混合场景会平铺并警告。NURBS/SubD 对象级变换与 3DM 分组尚未进入装配树。
+- 装配信息与命名基础实体分开统计：实例副本出现在装配计数和边界中，但不计入 `minVisibleSolids`。GLB 只在没有可见 NURBS/SubD 源时保留 Sculta 原生分组/共享网格层级；混合场景会平铺并警告。NURBS/SubD 变换是可撤销的源编辑，不是 Sculta 场景节点；自由曲面重复/分组归属与 3DM 分组尚未进入装配树。
 - DDG 诊断运行在派生三角形网格上，结果依赖离散精度。NURBS 工艺分析是精确曲率/接缝的路径。
 - 轮廓拟合是在给定目标附近的局部优化。在一次运行中，轮廓边集合、可见性符号与最近目标分配会被固定；它不是渲染器，也不恢复任意拓扑。
 - WebGL 视口使用标准深度缓冲，不应用 polygon offset。在 1:100 这类小尺度下，重合或几乎重合的表面——例如覆盖在主体上的一层独立贴花壳——可能产生 z-fighting。请把颜色边界建在主体上，或保留足够的表面间距。

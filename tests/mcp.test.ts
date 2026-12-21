@@ -382,6 +382,29 @@ test('MCP stdio bridge serves the shared tim3d tools and speaks standard MCP', {
     assert.equal(bakeSubd.result.isError, false);
     assert.match(bakeSubd.result.content[0].text, /Baked SubD "mcp_subd"/);
 
+    const nurbsTransform = await client.request('tools/call', {
+      name: 'tim3d_nurbs',
+      arguments: {
+        action: 'edit',
+        name: 'mcp_probe',
+        ops: [{ op: 'transform', translate: [1, 2, 3], scale: [2, 2, 2], rotateDeg: [0, 0, 90] }],
+      },
+    });
+    assert.equal(nurbsTransform.error, undefined);
+    assert.equal(nurbsTransform.result.isError, false);
+    assert.match(nurbsTransform.result.content[0].text, /Updated "mcp_probe" \(1 op\)/);
+    const subdTransform = await client.request('tools/call', {
+      name: 'tim3d_subd',
+      arguments: {
+        action: 'edit',
+        name: 'mcp_smooth',
+        ops: [{ op: 'transform', translate: [0, 0, 5], pivot: [0, 0, 0] }],
+      },
+    });
+    assert.equal(subdTransform.error, undefined);
+    assert.equal(subdTransform.result.isError, false);
+    assert.match(subdTransform.result.content[0].text, /Updated SubD "mcp_smooth" \(1 op\)/);
+
     const badArgs = await client.request('tools/call', {
       name: 'tim3d_nurbs',
       arguments: { action: 'create', name: 'mcp_bad', kind: 'grid', grid: [] },

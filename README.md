@@ -283,13 +283,13 @@ The six tools are the agent's hands on the same document:
 | Tool | Purpose |
 | --- | --- |
 | `tim3d_solid` | Run one transactional Sculta-Pipe program: watertight solids, CSG, bevels, shells, pipes, gears, threads and materials. `strict` mode rolls back non-watertight results. |
-| `tim3d_nurbs` | Create exact rational NURBS surfaces (`grid`, `loft`, `sweep`, `revolve`), inspect, edit points/weights/knots/materials, delete, bake to a Sculta solid, or run the read-only analytic craft analysis. |
-| `tim3d_subd` | Create, inspect, edit or delete semantic Catmull–Clark/Loop cages: cage points, display level, creases, semi-sharp tags, corners, cage refinement, ring loops and limit probes; bake closed cages directly or open cages with a solidify thickness into Sculta solids. |
+| `tim3d_nurbs` | Create exact rational NURBS surfaces (`grid`, `loft`, `sweep`, `revolve`), inspect, edit points/weights/knots/materials, apply whole-surface affine transforms, delete, bake to a Sculta solid, or run the read-only analytic craft analysis. |
+| `tim3d_subd` | Create, inspect, edit or delete semantic Catmull–Clark/Loop cages: cage points, whole-cage affine transforms, display level, creases, semi-sharp tags, corners, cage refinement, ring loops and limit probes; bake closed cages directly or open cages with a solidify thickness into Sculta solids. |
 | `tim3d_studio` | Inspect the live scene (including assembly groups/instances), load syntax references (including `wish` and `assembly`), render, export, run read-only WishCheck acceptance with finish/file evidence, undo/redo, or reset. |
 | `tim3d_ddg` | Read-only mesh and discrete differential-geometry (DDG) diagnostics over Sculta parts, welded NURBS tessellations and derived SubD meshes: topology, quality, curvature, Laplacian residuals, seams, boundary-to-surface relations and optional containment sampling. |
 | `tim3d_fit` | Fit a live NURBS surface or SubD cage to orthographic silhouette targets. Dry-run unless `apply=true`. |
 
-The host also registers the `tim-3d-modeling` skill when its skills service is available, so the agent can load the full workflow, syntax references and rules on demand. A good agent loop is: `tim3d_studio(action="inspect")` → choose a wish category contract when relevant → create or edit with the appropriate kernel → read the returned geometry facts → run `tim3d_studio(action="check")` for a Wish delivery → render or export only when the result is valid. `tim3d_studio(action="reference", topic="wish" | "nurbs" | "subd" | "ddg" | "sculta")` loads the built-in syntax reference on demand.
+The host also registers the `tim-3d-modeling` skill when its skills service is available, so the agent can load the full workflow, syntax references and rules on demand. A good agent loop is: `tim3d_studio(action="inspect")` → choose a wish category contract when relevant → create or edit with the appropriate kernel → read the returned geometry facts → run `tim3d_studio(action="check")` for a Wish delivery → render or export only when the result is valid. `tim3d_studio(action="reference", topic="wish" | "nurbs" | "subd" | "ddg" | "assembly" | "sculta")` loads the built-in syntax reference on demand.
 
 ### Use the same tools over MCP
 
@@ -353,7 +353,7 @@ Run `node bin/tim3d.mjs help` for the full command list. State defaults to `~/.t
 | See the Wish-mode field report | [Wish it. Hold it.](docs/WISHES.md) |
 | Read the Wish reliability plan and WishCheck contract | [Wish reliability](docs/WISH_RELIABILITY.md) |
 | Run or review the fixed Wish benchmark | [Wish evaluation](docs/wish-eval/README.md) |
-| Review the retrospective 13-case baseline audit | [Wish baseline audit](docs/wish-eval/baseline-v1.md) |
+| Review the 14-case hybrid baseline audit | [Wish baseline audit](docs/wish-eval/baseline-v1.md) |
 | Connect another MCP client | [Use the same tools over MCP](#use-the-same-tools-over-mcp) |
 | Read the installed plugin's detail page | [Plugin detail](docs/DETAIL.md) · [中文](docs/DETAIL.zh.md) |
 | See release history | [Changelog](CHANGELOG.md) |
@@ -387,7 +387,7 @@ Issues and pull requests are welcome. Read [Contributing](CONTRIBUTING.md) for t
 - Coons patches, ruled surfaces and degree elevation exist in the NURBS kernel but are not exposed through the `tim3d_nurbs` tool yet.
 - Baking uses tessellation. A thick, strongly twisted sheet can self-intersect; the default bake retries a decreasing thickness ladder when thickness is omitted, but an explicit thickness still fails rather than silently changing unless `autoThickness=true`.
 - WishCheck and `tim3d eval` are document/evidence gates. The multi-view evidence is file-level: it checks the evidence file and path overlap, not that the image actually contains the named views. They cannot judge whether the model looks like the subject, whether the camera composition is good, or whether a rendered finish (for example procedural Cycles fur) is actually present in the GLB. The eval harness validates manifests; it does not run modeling sessions or replace manual review.
-- Assembly facts are reported separately from named base solids: instance node copies appear in assembly counts and bounds, not in the `minVisibleSolids` count. GLB preserves native Sculta group/shared-mesh hierarchy only while no NURBS/SubD source is visible; mixed exports flatten and warn. NURBS/SubD object transforms and 3DM grouping are not yet part of the group tree.
+- Assembly facts are reported separately from named base solids: instance node copies appear in assembly counts and bounds, not in the `minVisibleSolids` count. GLB preserves native Sculta group/shared-mesh hierarchy only while no NURBS/SubD source is visible; mixed exports flatten and warn. NURBS/SubD transforms are undoable source edits and are not Sculta scene nodes; freeform repetition/group membership and 3DM grouping are not yet part of the group tree.
 - DDG diagnostics run on derived triangle meshes and are tessellation-dependent. The NURBS craft analysis is the exact-curvature/seam path.
 - Silhouette fitting is a local optimizer around supplied targets. Silhouette edge sets, visibility signs and nearest-target assignments are held fixed for a run; it is not a renderer and does not recover arbitrary topology.
 - The WebGL viewport uses a standard depth buffer and does not apply polygon offset. Coincident or nearly coincident surfaces — for example a separate decal shell on top of a body — can z-fight at small scales. Model color boundaries as part of the body or keep enough surface separation.

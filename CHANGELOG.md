@@ -17,6 +17,8 @@ Wish reliability.
 - Surface Sculta-native assembly structure: group/shared-mesh parsing, Objects-panel Assembly section, inspect and WishCheck assembly facts, instance-aware bounds, and a new `assembly` reference topic.
 - Preserve native Sculta group/shared-mesh hierarchy in solid-only GLB exports; warn when the unified mixed-source export has to flatten it.
 - Add required multi-view evidence to WishCheck and the v1.1 evaluation dataset: a separate labeled quad review PNG with existence, freshness and path-overlap checks.
+- Add whole-part affine transforms (`translate`/`rotateDeg`/`scale`/`pivot`) to NURBS and SubD edit operations, with object-center pivots, validation and tests.
+- Record a fresh current-plugin M02 spur-gear run and merge it with the 13-case historical audit for a 14/14 hybrid benchmark result.
 
 ## [0.3.0] - 2026-12-19
 

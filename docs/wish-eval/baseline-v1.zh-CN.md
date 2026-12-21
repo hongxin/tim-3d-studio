@@ -1,6 +1,6 @@
-# 许愿评测 · 基准 v1 回放审计
+# 许愿评测 · 基准 v1 混合审计
 
-*状态：**回放审计**。本文用当前 CLI 重新渲染、导出并检查了历史画廊会话；它不是第一次真正的 prompt → 模型基准运行。数据集 v1.1 加入多视角门禁后，同样这些会话补充了带标签的四视图并重新审计；下面的分数不变。*
+*状态：**混合基线**。13 个模型来自历史画廊会话，用当前 CLI 重新渲染、导出并检查；M02 是一次全新的隔离 headless 运行。它仍不是完整的 14 例全新 prompt → 模型基线。数据集 v1.1 加入多视角门禁后，13 个历史会话补充了带标签四视图，M02 也按同一契约运行。*
 
 ![回放基准联系表](baseline-v1-contact-sheet.jpg)
 
@@ -10,7 +10,7 @@
 
 ## 结果
 
-共 14 个 case。13 个能找到历史会话；新增的 M02 齿轮没有历史会话。
+共 14 个 case。13 个能找到历史会话；新增的 M02 齿轮已经用当前工具插件完成了一次全新的运行。
 
 | Case | 历史会话 | 修订 | 自动门禁 | 备注 |
 | --- | --- | --- | --- | --- |
@@ -25,11 +25,11 @@
 | `L03-chichen-itza` | `d7723703` | 15 | pass | — |
 | `L04-sydney-opera-house` | `becb8f89` | 169 | pass | — |
 | `M01-m8-bolt` | `021b89c5` | 16 | pass | — |
-| `M02-spur-gear` | — | — | missing | 新 case，无历史会话 |
+| `M02-spur-gear` | `9944ff79` | 10 | pass | **fresh** 当前插件运行；33×10 mm；1 个水密实体 |
 | `V01-tidal-vessel` | `cli-vessel` | 3 | pass | 内置参考状态 |
 | `V02-white-mug` | `9b1c3508` | 3 | pass | — |
 
-自动汇总：**14 个中 13 个有 manifest；10 pass、3 pass-with-warnings、0 fail、1 missing**。有 manifest 的 13 个全部通过单位、尺寸、文件存在性、新鲜度、finish stage 与 v1.1 多视角证据要求。P01、P02、L01、L02 的多连通细节组以 info 报告。
+合并自动汇总（13 历史 + fresh M02）：**14/14 有 manifest；11 pass、3 pass-with-warnings、0 fail、0 missing、0 invalid**。14 个全部通过单位、尺寸、文件存在性、新鲜度、finish stage 与 v1.1 多视角证据要求。P01、P02、L01、L02 的多连通细节组以 info 报告。
 
 ## 方法
 
@@ -38,7 +38,10 @@
 3. 用数据集中的原样 prompt、category、单位、尺寸/容差、`caseId` 和 `finishStage=studio`，加上新生成的 render、multi-view 与 export 路径，运行 `tim3d check`。
 4. 用 `tim3d eval` 对 `wishes.v1.1.json` 汇总 manifest。
 
-完整本地证据（会话副本、13 份 manifest、渲染、GLB、check 日志、结果 JSON）在 `.qa/wish-eval-baseline/`；不提交到仓库，只提交本报告与联系表。
+5. M02 使用精确原样 prompt，在隔离 headless DSH profile 中运行（插件包由提交 `13ca496` 打包），状态与导出目录独立。之后重新渲染 2048 px 主图与带标签四视图、导出 GLB，并用数据集元数据（33 mm ±10%，`finishStage=studio`）运行 WishCheck、记录 manifest。
+6. 把 13 份历史 manifest 与 M02 manifest 合并，用 `tim3d eval` 对 `wishes.v1.1.json` 汇总。
+
+历史证据在 `.qa/wish-eval-baseline/`；M02 fresh 运行在 `.qa/wish-eval-fresh/M02-spur-gear/`。二者都不提交；提交图片与本报告。
 
 ## 发现
 
@@ -60,18 +63,30 @@
 
 这些图使用当前 Studio 渲染器。泰迪和兔子看起来柔软，但没有渲染毛发纤维；已接受画廊版本用了外部毛发收尾。本基准所有 case 声明 `finishStage=studio`，所以没有声称 GLB 自带毛发属性。收尾仍需人工审阅。
 
-### 4. 新齿轮 case 从未运行
+### 4. 新齿轮 case 现在已有一次 fresh 运行
 
-`M02-spur-gear` 缺失，因为没有对应历史会话。这是本文是“审计”而不是完整基准基线的主要原因。
+`M02-spur-gear` 已按数据集原样 prompt 在隔离 headless profile 中运行。结果是一个水密机械实体（3,668 三角形），20 齿、整体 33 × 10 mm，带 5 辐条减重窗和 8 mm 中心孔。WishCheck 报告 16/16 检查通过，`finishStage=studio`。运行墙钟时间约 4 分钟。
+
+### 5. 哪些仍是历史结果
+
+其余 13 个 case 仍来自已保存的画廊会话，本次没有重新生成。请区分 M02 的 fresh 结果与 13 个历史结果。
 
 ## 人工审阅
 
-联系表只是审阅辅助，不能替代验收。初步目视检查未发现 13 张渲染有明显结构破损；上面提到的毛绒收尾是预期未闭合项。逐项对照每个 case 的 `manualAcceptance`（复杂对象还需侧面/背面）的正式人工验收仍待完成。
+联系表只是审阅辅助，不能替代验收。初步目视检查未发现 13 张历史渲染有明显结构破损；上面提到的毛绒收尾是预期未闭合项。M02 fresh 主图与四视图显示 20 齿、居中中心孔与五个减重窗；顶视图干净。
+
+### M02 fresh 图片
+
+![M02 齿轮主渲染](runs/M02-spur-gear/hero.png)
+
+![M02 齿轮带标签四视图](runs/M02-spur-gear/multiview.png)
+
+除 M02 的抽样检查外，逐项对照每个 case 的 `manualAcceptance`（复杂对象还需侧面/背面）的正式人工验收仍待完成。
 
 ## 这不证明什么
 
-- 不能证明 14 个固定 prompt 的首次通过率：13 个模型来自此前的、编排方式不同的运行。
-- 不提供逐 case 的工具轮数、墙钟时间和人工后处理，也不包含外部收尾阶段。
-- 完全没有测量新的 M02 case。
+- 不能证明 14 个固定 prompt 的全新首次通过率：13 个模型来自此前的、编排方式不同的运行；只有 M02 是 fresh。
+- 13 个历史 case 不提供逐项工具轮数、墙钟时间和人工后处理，也不包含外部收尾阶段。
+- M02 fresh 运行使用提交 `13ca496` 打包的插件；之后的代码变化没有体现在这次运行中。
 
-下一个有效基线是在隔离 profile 中重新跑完 14 个 prompt，并把 manifest 与人工验收表一起保存。运行手册见 [README.zh-CN.md](README.zh-CN.md)。
+下一个完整的全新基线是在隔离 profile 中重新跑完 14 个 prompt，并把 manifest 与人工验收表一起保存。运行手册见 [README.zh-CN.md](README.zh-CN.md)。

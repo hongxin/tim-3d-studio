@@ -56,6 +56,7 @@ import {
 } from '../math.js';
 import { publicErrorMessage, redactLocalPaths, ScultaReplayError, Tim3dError } from '../errors.js';
 import { ScultaRuntime } from '../sculta/runtime.js';
+import { applyFreeformTransform, hasTransformInput, parseFreeformTransform, pointsCenter } from '../transform.js';
 import { buildDemo, type DemoId } from '../demos.js';
 import { ASSEMBLY_GUIDE, DDG_GUIDE, NURBS_GUIDE, SUBD_GUIDE, WISH_GUIDE, WORKFLOW_GUIDE } from '../manual.js';
 import {
@@ -167,7 +168,11 @@ export interface FreeformCreateInput {
 }
 
 export interface FreeformEditOp {
-  op: 'set_point' | 'set_weight' | 'insert_knot' | 'set_material' | 'set_visible';
+  op: 'set_point' | 'set_weight' | 'insert_knot' | 'set_material' | 'set_visible' | 'transform';
+  translate?: unknown;
+  rotateDeg?: unknown;
+  scale?: unknown;
+  pivot?: unknown;
   i?: number;
   j?: number;
   point?: unknown;
@@ -249,7 +254,8 @@ export type SubdEditOp =
   | { op: 'set_display_level'; level?: number }
   | { op: 'set_limit_preview'; limitPreview?: unknown }
   | { op: 'set_material'; color?: string; metallic?: number; roughness?: number; opacity?: number }
-  | { op: 'set_visible'; visible?: boolean };
+  | { op: 'set_visible'; visible?: boolean }
+  | { op: 'transform'; translate?: unknown; rotateDeg?: unknown; scale?: unknown; pivot?: unknown };
 
 export interface SubdEditInput {
   name: string;
@@ -1421,6 +1427,16 @@ export class StudioCore {
           descriptions.push(visible ? 'show' : 'hide');
           break;
         }
+        case 'transform': {
+          if (!hasTransformInput(op)) throw new Tim3dError('transform requires at least one of translate, rotateDeg or scale');
+          const transform = parseFreeformTransform(op);
+          const pivot = transform.pivot ?? pointsCenter(cage.vertices);
+          for (let i = 0; i < cage.vertices.length; i++) {
+            cage.vertices[i] = applyFreeformTransform(cage.vertices[i]!, transform, pivot);
+          }
+          descriptions.push('transform');
+          break;
+        }
         default:
           throw new Tim3dError(`unknown subdivision edit op "${String((op as { op?: unknown }).op)}"`);
       }
@@ -1653,6 +1669,19 @@ export class StudioCore {
         case 'set_visible': {
           visible = op.visible !== false;
           descriptions.push(visible ? 'show' : 'hide');
+          break;
+        }
+        case 'transform': {
+          if (!hasTransformInput(op)) throw new Tim3dError('transform requires at least one of translate, rotateDeg or scale');
+          const transform = parseFreeformTransform(op);
+          const points = surface.controlPoints.flat();
+          const pivot = transform.pivot ?? pointsCenter(points);
+          for (let i = 0; i < surface.controlPoints.length; i++) {
+            for (let j = 0; j < surface.controlPoints[i]!.length; j++) {
+              surface.controlPoints[i]![j] = applyFreeformTransform(surface.controlPoints[i]![j]!, transform, pivot);
+            }
+          }
+          descriptions.push('transform');
           break;
         }
         default:
