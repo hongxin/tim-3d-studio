@@ -36,12 +36,16 @@ Wish reliability.
 - Document the repository-free clean-room protocol and record a one-case G02 pilot under dataset v2; the full 14-case clean-room baseline, OS-level read isolation and a working nested shell remain open.
 - Expose native Sculta group origins in snapshots, `inspect`, WishCheck and the Objects panel, and add membership-neutral group-pivot editing: `tim3d_studio(action="setGroupPivot")` and CLI `group-pivot` accept `origin`, `center`, `base` or a world point. Pivot-only `group(path, [], pivot=...)` blocks preserve membership, child groups, child pivots, instance nodes and world geometry.
 - Add an inline group-pivot editor to the Inspector (origin, center, base or custom point), with origin readout for non-zero pivots; instance-bearing groups remain pivot-editable even though inline rename remains limited to base groups.
-- Cover group pivots with service, Studio action, CLI, MCP, snapshot/WishCheck, undo and real-browser UI smoke tests; document that true instance-node membership editing, group transforms and freeform repetition remain open.
+- Cover group pivots with service, Studio action, CLI, MCP, snapshot/WishCheck, undo and real-browser UI smoke tests; at that slice, true instance-node membership editing, group transforms and freeform repetition remained open.
 - Embed a verifiable view plan in Studio quad/turnaround review PNGs: canonical ordered views and labels, document id/revision/unit, yaw, and a SHA-256 digest of the plan fields plus decoded pixels. Add a dependency-free SHA-256 implementation and PNG `tEXt` chunk helpers; pixels are unchanged.
 - Verify embedded plans in `analyzeReviewSheetPng` and WishCheck, adding `deliverables.multiview-viewplan` (verified / invalid / missing) with document-revision and label checks. The structural 2×2 heuristic remains independent.
 - Publish Wish evaluation dataset v2.1: same prompts and anchors as v2, plus `requirements.requireTurnaroundEvidence`. A verified labeled F/R/B/L turnaround with matching document revision and no yaw is now required; a quad or unstamped sheet fails.
 - Make the labeled F/R/B/L turnaround the default Wish deliverable in category guidance, the Wish reference, CLI help and READMEs; keep legacy v2 acceptance of a quad.
 - Add hash, PNG metadata, view-plan tamper, WishCheck view-plan and v2.1 end-to-end tests; document that external/relabelled screenshots, OCR and silhouette comparison remain open, and that v2.1 still needs a full clean-room run.
+- Add `src/core/sculta/inst-source.ts` to scan persisted Sculta blocks for `inst()` calls and rewrite literal `group=` arguments in place, including omitted root groups, trailing commas, comments and nested argument syntax.
+- Add `moveInstances` to the service, Studio actions, tool, CLI (`tim3d move-instances`) and Inspector: move the instance nodes directly in a source group, with replay plus exported-node-path verification, no-op and non-literal-expression rejection, undo/redo, base-part/descendant preservation, and root support from the tool and CLI.
+- Add an Inspector Move instances button and inline target field for groups with direct instance nodes, with bilingual labels and a new icon; keep inline rename restricted to instance-free groups.
+- Cover instance membership with source-scanner, service, MCP tool, CLI, GLB and real-browser UI tests; document that non-literal `group=` expressions, instance-group rename, group transforms and freeform membership remain open.
 
 ## [0.3.0] - 2026-12-19
 

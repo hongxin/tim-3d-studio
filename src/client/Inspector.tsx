@@ -28,6 +28,7 @@ export interface InspectorCallbacks {
   onSetSolidGroup(part: string, group: string): Promise<boolean>;
   onRenameGroup(from: string, to: string): Promise<boolean>;
   onSetGroupPivot(group: string, pivot: string | Vec3): Promise<boolean>;
+  onMoveInstances(from: string, to: string): Promise<boolean>;
 }
 
 interface InspectorProps extends InspectorCallbacks {
@@ -72,6 +73,13 @@ function groupHasInstanceNodes(snapshot: StudioSnapshot, groupPath: string): boo
       && !baseNames.has(node.name)
     );
   });
+}
+
+function groupHasDirectInstanceNodes(snapshot: StudioSnapshot, groupPath: string): boolean {
+  const baseNames = new Set(snapshot.solids.map((solid) => solid.name));
+  return (snapshot.assembly?.meshNodes ?? []).some(
+    (node) => node.groupPath === groupPath && !baseNames.has(node.name),
+  );
 }
 
 type GroupPivotMode = 'origin' | 'center' | 'base' | 'custom';
@@ -327,6 +335,7 @@ function ObjectsPanel({
   onSetSolidGroup,
   onRenameGroup,
   onSetGroupPivot,
+  onMoveInstances,
 }: {
   snapshot: StudioSnapshot;
   selectedPartId: string | null;
@@ -341,6 +350,7 @@ function ObjectsPanel({
   onSetSolidGroup: InspectorCallbacks['onSetSolidGroup'];
   onRenameGroup: InspectorCallbacks['onRenameGroup'];
   onSetGroupPivot: InspectorCallbacks['onSetGroupPivot'];
+  onMoveInstances: InspectorCallbacks['onMoveInstances'];
 }) {
   const [renamingGroup, setRenamingGroup] = useState<string | null>(null);
   const [groupDraft, setGroupDraft] = useState('');
@@ -349,6 +359,9 @@ function ObjectsPanel({
   const [pivotMode, setPivotMode] = useState<GroupPivotMode>('origin');
   const [pivotPoint, setPivotPoint] = useState<[string, string, string]>(['0', '0', '0']);
   const [pivotSaving, setPivotSaving] = useState(false);
+  const [instancesGroup, setInstancesGroup] = useState<string | null>(null);
+  const [instancesTarget, setInstancesTarget] = useState('');
+  const [instancesSaving, setInstancesSaving] = useState(false);
   const selectedSolid = snapshot.solids.find((s) => solidPartId(s) === selectedPartId);
   const selectedSubd = snapshot.subdivisions.find((s) => subdivisionPartId(s) === selectedPartId);
   const hasAny = snapshot.surfaces.length > 0 || snapshot.subdivisions.length > 0 || snapshot.solids.length > 0;
@@ -368,6 +381,7 @@ function ObjectsPanel({
   const customPivotValid = pivotPointNumbers.every((value) => Number.isFinite(value));
   const openGroupPivot = (group: { path: string; origin?: Vec3 }): void => {
     setRenamingGroup(null);
+    setInstancesGroup(null);
     setPivotGroup(group.path);
     if (groupOriginIsZero(group.origin)) {
       setPivotMode('origin');
@@ -404,6 +418,27 @@ function ObjectsPanel({
       setRenaming(false);
     }
   };
+  const openGroupInstances = (groupPath: string): void => {
+    setRenamingGroup(null);
+    setPivotGroup(null);
+    setInstancesGroup(groupPath);
+    setInstancesTarget(groupPath);
+  };
+  const submitGroupInstances = async (event: React.FormEvent<HTMLFormElement>, source: string): Promise<void> => {
+    event.preventDefault();
+    const target = instancesTarget.trim();
+    if (instancesSaving || !target || target === source) return;
+    setInstancesSaving(true);
+    try {
+      const ok = await onMoveInstances(source, target);
+      if (ok) {
+        setInstancesGroup(null);
+        setInstancesTarget('');
+      }
+    } finally {
+      setInstancesSaving(false);
+    }
+  };
   if (!hasAny) {
     return (
       <div className="tim3d-panel-empty">
@@ -431,6 +466,7 @@ function ObjectsPanel({
             <div className="tim3d-object-list" role="list">
               {assembly.groups.map((group) => {
                 const canRename = !groupHasInstanceNodes(snapshot, group.path);
+                const directInstances = groupHasDirectInstanceNodes(snapshot, group.path);
                 if (pivotGroup === group.path) {
                   return (
                     <div
@@ -500,6 +536,57 @@ function ObjectsPanel({
                           title={t('objects.groupPivotCancelAria')}
                           disabled={pivotSaving}
                           onClick={() => setPivotGroup(null)}
+                        >
+                          <Icon name="close" size={15} />
+                        </button>
+                      </form>
+                    </div>
+                  );
+                }
+                if (instancesGroup === group.path) {
+                  return (
+                    <div
+                      key={group.path}
+                      className="tim3d-object-row tim3d-group-row"
+                      role="listitem"
+                      data-group={group.path}
+                      data-editing="true"
+                      data-instances-editing="true"
+                    >
+                      <form
+                        className="tim3d-group-rename tim3d-group-instances-form"
+                        onSubmit={(event) => {
+                          void submitGroupInstances(event, group.path);
+                        }}
+                      >
+                        <input
+                          type="text"
+                          value={instancesTarget}
+                          aria-label={t('objects.moveInstancesInputAria', { group: group.path })}
+                          title={t('objects.moveInstancesInputTitle', { group: group.path })}
+                          disabled={instancesSaving}
+                          autoFocus
+                          onChange={(event) => setInstancesTarget(event.currentTarget.value)}
+                        />
+                        <button
+                          type="submit"
+                          className="tim3d-row-action"
+                          aria-label={t('objects.moveInstancesSaveAria', { group: group.path })}
+                          title={t('objects.moveInstancesSaveAria', { group: group.path })}
+                          disabled={instancesSaving || !instancesTarget.trim() || instancesTarget.trim() === group.path}
+                        >
+                          <Icon name="check" size={15} />
+                        </button>
+                        <button
+                          type="button"
+                          className="tim3d-row-action"
+                          aria-label={t('objects.moveInstancesCancelAria')}
+                          title={t('objects.moveInstancesCancelAria')}
+                          disabled={instancesSaving}
+                          onClick={() => {
+                            setInstancesGroup(null);
+                            setInstancesTarget('');
+                          }}
                         >
                           <Icon name="close" size={15} />
                         </button>
@@ -585,6 +672,7 @@ function ObjectsPanel({
                         title={t('objects.renameGroupAria', { group: group.path })}
                         onClick={() => {
                           setPivotGroup(null);
+                          setInstancesGroup(null);
                           setRenamingGroup(group.path);
                           setGroupDraft(group.path);
                         }}
@@ -601,6 +689,17 @@ function ObjectsPanel({
                     >
                       <Icon name="pivot" size={15} />
                     </button>
+                    {directInstances ? (
+                      <button
+                        type="button"
+                        className="tim3d-instances-action"
+                        aria-label={t('objects.moveInstancesAria', { group: group.path })}
+                        title={t('objects.moveInstancesAria', { group: group.path })}
+                        onClick={() => openGroupInstances(group.path)}
+                      >
+                        <Icon name="instances" size={15} />
+                      </button>
+                    ) : null}
                   </div>
                 );
               })}
@@ -1401,6 +1500,7 @@ export function Inspector({
   onSetSolidGroup,
   onRenameGroup,
   onSetGroupPivot,
+  onMoveInstances,
 }: InspectorProps) {
   const selectedNurbs = snapshot.surfaces.find((surface) => surfacePartId(surface) === selectedPartId) ?? null;
   const objectCount = snapshot.surfaces.length + snapshot.subdivisions.length + snapshot.solids.length;
@@ -1436,6 +1536,7 @@ export function Inspector({
             onSetSolidGroup={onSetSolidGroup}
             onRenameGroup={onRenameGroup}
             onSetGroupPivot={onSetGroupPivot}
+            onMoveInstances={onMoveInstances}
           />
         ) : null}
         {tab === 'surface' ? (

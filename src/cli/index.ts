@@ -451,6 +451,17 @@ async function groupPivotCommand(args: CliArguments, service: StudioService): Pr
   console.log(result.text);
 }
 
+async function moveInstancesCommand(args: CliArguments, service: StudioService): Promise<void> {
+  const sessionId = sessionFrom(args);
+  const from = positionalAfterSession(args, 0);
+  const to = positionalAfterSession(args, 1);
+  if (from === undefined || to === undefined) {
+    throw new Error('Source and target group paths are required (use "" for the scene root)');
+  }
+  const result = await service.moveInstances(sessionId, from, to, 'human');
+  console.log(result.text);
+}
+
 async function bakeCommand(args: CliArguments, service: StudioService): Promise<void> {
   const sessionId = sessionFrom(args);
   const name = surfacePositional(args);
@@ -614,6 +625,7 @@ Usage:
   tim3d group <session> <part> --group <path>   (--group "" for the scene root)
   tim3d rename-group <session> <from> <to>
   tim3d group-pivot <session> <group> --pivot origin|center|base|x,y,z
+  tim3d move-instances <session> <from> <to>   ("" for the scene root)
   tim3d eval <dataset.json> [--manifests <dir|file>] [--json]
   tim3d check <session> [--category general|landmark|plush|mechanical|vessel]
                 [--expected-unit <u>] [--expected-max <u>] [--tolerance <pct>]
@@ -647,6 +659,7 @@ Examples:
   tim3d group cli-vessel rim --group "bike/wheels"
   tim3d rename-group cli-vessel "bike/wheels" "bike/rims"
   tim3d group-pivot cli-vessel "bike/wheels" --pivot base
+  tim3d move-instances cli-vessel "roof/panels" "roof/tiles"
   tim3d check cli-vessel --category vessel --expected-unit mm --render ./hero.png --multiview ./quad.png --out ./wishcheck.json
   tim3d eval docs/wish-eval/wishes.v2.1.json --manifests ./wishcheck-manifests
   tim3d export cli-vessel --format step --out ./vessel.step
@@ -706,6 +719,8 @@ export async function main(argv: string[]): Promise<void> {
       await renameGroupCommand(args, service);
     } else if (command === 'group-pivot') {
       await groupPivotCommand(args, service);
+    } else if (command === 'move-instances') {
+      await moveInstancesCommand(args, service);
     } else if (command === 'check') {
       await checkCommand(args, service);
     } else if (command === 'hide') {

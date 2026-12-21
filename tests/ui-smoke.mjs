@@ -610,6 +610,31 @@ async function main() {
     );
     await assemblyPage.screenshot({ path: path.join(artifactsDir, '06d-assembly-group-pivot-light.png') });
 
+    // Instance membership editing: only the inst() group= source can move
+    // these nodes. The group action rewrites that source in place.
+    await assemblyPage
+      .locator('.tim3d-group-row[data-group="roof/panels"] .tim3d-instances-action')
+      .click();
+    await assemblyPage.waitForSelector('.tim3d-group-instances-form');
+    await assemblyPage.locator('.tim3d-group-instances-form input').fill('roof/tiles');
+    await assemblyPage
+      .locator('.tim3d-group-instances-form')
+      .getByRole('button', { name: /Save instance group/i })
+      .click();
+    await assemblyPage.waitForSelector('.tim3d-group-row[data-group="roof/tiles"]');
+    await assemblyPage.waitForSelector('.tim3d-group-row[data-group="roof/panels"]', { state: 'detached' });
+    await assemblyPage.waitForFunction(
+      () => document
+        .querySelector('.tim3d-group-row[data-group="roof/tiles"] .tim3d-object-meta')
+        ?.textContent?.includes('3 mesh nodes'),
+      undefined,
+      { timeout: 10_000 },
+    );
+    const movedAssemblyText = await assemblyPage.locator('.tim3d-inspector').innerText();
+    assert.match(movedAssemblyText, /roof\/tiles/);
+    assert.match(movedAssemblyText, /3 groups · 4 mesh nodes/);
+    await assemblyPage.screenshot({ path: path.join(artifactsDir, '06e-assembly-instance-membership-light.png') });
+
     seedLimitSession(studio);
     const limitPage = await context.newPage();
     limitPage.on('pageerror', (error) => errors.push(`limit pageerror: ${error.message}`));

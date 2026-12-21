@@ -257,6 +257,25 @@ test('MCP stdio bridge serves the shared tim3d tools and speaks standard MCP', {
     assert.equal(pivotedGroup.result.isError, false);
     assert.match(pivotedGroup.result.content[0].text, /Group origin: \(0, 0, 0\) → \(0, 0, 2\) mm/);
 
+    const instanced = await client.request('tools/call', {
+      name: 'tim3d_solid',
+      arguments: {
+        code: 'mcp_tile = box(8, 8, 2, z0=0)\ninst(mcp_tile, at=[(0,0,0),(12,0,0)], name="mcp_copy", group="mcp/instances")',
+        strict: true,
+        label: 'MCP instance probe',
+      },
+    });
+    assert.equal(instanced.error, undefined);
+    assert.equal(instanced.result.isError, false);
+    const movedInstances = await client.request('tools/call', {
+      name: 'tim3d_studio',
+      arguments: { action: 'moveInstances', from: 'mcp/instances', to: 'mcp/moved' },
+    });
+    assert.equal(movedInstances.error, undefined);
+    assert.equal(movedInstances.result.isError, false);
+    assert.match(movedInstances.result.content[0].text, /moved 2 instance node\(s\)/);
+    assert.match(movedInstances.result.content[0].text, /mcp\/moved/);
+
     const subd = await client.request('tools/call', {
       name: 'tim3d_subd',
       arguments: {

@@ -550,6 +550,11 @@ export default function StudioView(props: StudioViewProps) {
     [runAction],
   );
 
+  const moveInstances = useCallback(
+    async (from: string, to: string): Promise<boolean> => runAction({ action: 'moveInstances', from, to }),
+    [runAction],
+  );
+
   const deleteSurface = useCallback(
     async (partId: string): Promise<void> => {
       const surfaceId = partSurfaceId(partId);
@@ -758,6 +763,7 @@ export default function StudioView(props: StudioViewProps) {
     onSetSolidGroup: setSolidGroup,
     onRenameGroup: renameGroup,
     onSetGroupPivot: setGroupPivot,
+    onMoveInstances: moveInstances,
   };
 
   return (
