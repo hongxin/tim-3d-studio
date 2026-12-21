@@ -60,6 +60,8 @@ Wish reliability.
 - Append one move-to-origin / rotate / move-back block per member, replay the candidate, and compare every scene node's world-space center against the same Euler rotation before one undoable commit. Preserve group membership, siblings, volumes and pivot definitions; cover custom-origin rotation, combined-angle order, instance rejection, undo/redo, CLI/MCP and the browser form.
 - Add `scaleGroup` to the service, Studio action, MCP tool, CLI (`tim3d scale-group <session> <group> --scale factor|x,y,z`) and Inspector: scale base-part-only group subtrees around the group's current origin with positive uniform or per-axis factors. Instance-bearing subtrees are rejected.
 - Append one move-to-origin / scale / move-back block per member, replay, and compare centers plus volumes and membership before one undoable commit; cover per-axis and uniform factors, custom origins, invalid/instance rejection without commit, undo/redo, CLI/MCP and the browser form.
+- Add a WishCheck model re-render comparison for verified Studio review sheets: when the view plan matches the current document id/revision/unit, re-render the sheet from the live session (trying the SubD limit-preview variant) and compare decoded pixels. Record `reviewSheet.modelMatch` and a `deliverables.multiview-render` pass/warn/info check.
+- Cover a matching sheet, stale-plan skips and a modified sheet re-stamped with a self-consistent plan that warns on model mismatch; document that external unplanned images, label OCR and silhouette comparison remain open.
 
 ## [0.3.0] - 2026-12-19
 

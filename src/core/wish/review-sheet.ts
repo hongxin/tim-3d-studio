@@ -5,7 +5,9 @@
  * square, half-splittable sheet with four non-blank panels and label-like
  * marks near each panel's upper-left corner. It cannot prove that the panels
  * are specifically F/R/T/ISO or F/R/B/L views, or that symmetric views differ;
- * that remains a human/agent visual review.
+ * that remains a human/agent visual review. The service can additionally attach
+ * a modelMatch result after comparing a verified plan with a fresh Studio
+ * render of the current document.
  */
 
 import { decodePng } from '../image/png.js';
@@ -16,6 +18,11 @@ import {
 } from '../image/review-sheet-plan.js';
 
 export type ReviewSheetStatus = 'structured' | 'unstructured' | 'unreadable';
+
+export interface ReviewSheetModelMatch {
+  status: 'matched' | 'mismatched' | 'skipped';
+  reasons: string[];
+}
 
 export interface ReviewSheetAnalysis {
   status: ReviewSheetStatus;
@@ -31,6 +38,11 @@ export interface ReviewSheetAnalysis {
   viewPlan?: ReviewSheetViewPlan;
   viewPlanStatus: ReviewSheetPlanStatus;
   viewPlanReasons: string[];
+  /**
+   * Optional service-side comparison with a fresh Studio re-render of the
+   * current document. Pure image analysis leaves this unset.
+   */
+  modelMatch?: ReviewSheetModelMatch;
 }
 
 const MIN_EDGE = 512;

@@ -473,6 +473,30 @@ export function buildWishCheck(input: WishCheckInput): WishCheckReport {
         'No embedded Tim 3D review-sheet view plan was found; only the structural heuristic ran. Re-rendering this sheet with Studio embeds the ordered views, labels and a pixel-bound digest.',
       );
     }
+    if (sheet.modelMatch) {
+      if (sheet.modelMatch.status === 'matched') {
+        add(
+          'deliverables.multiview-render',
+          'Multi-view model match',
+          'pass',
+          'The supplied review-sheet pixels match a fresh Studio re-render of the current document revision.',
+        );
+      } else if (sheet.modelMatch.status === 'mismatched') {
+        add(
+          'deliverables.multiview-render',
+          'Multi-view model match',
+          'warn',
+          'The supplied review-sheet pixels do not match a fresh Studio re-render of the current document revision. The view plan may be self-consistent, but the image is stale, externally composed, or uses unrecorded render options; regenerate or confirm it.',
+        );
+      } else {
+        add(
+          'deliverables.multiview-render',
+          'Multi-view model match',
+          'info',
+          `Model re-render comparison was skipped: ${sheet.modelMatch.reasons.join('; ') || 'not available'}.`,
+        );
+      }
+    }
   } else if (multiviewFile?.exists === true) {
     add(
       'deliverables.multiview-content',

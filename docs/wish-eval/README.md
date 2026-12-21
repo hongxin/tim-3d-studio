@@ -45,12 +45,12 @@ Studio quad/turnaround review renders (and only those two sheet views) carry a P
 - `documentId`, `revision`, `unit` and `yawDeg` from the render;
 - `sha256`: SHA-256 over the UTF-8 JSON of the canonical plan fields without `sha256`, followed by the decoded RGBA pixel buffer.
 
-`analyzeReviewSheetPng` reports `viewPlanStatus` as `verified`, `invalid` or `missing`. A missing plan leaves only the structural heuristic; an invalid plan (wrong canonical views/labels, image size, digest, or plan shape) adds a WARN. Dataset v2.1 requires `verified` plus a labeled turnaround from the current document revision with `yawDeg=0` and the four-panel structural check. This binds the renderer's declared view order and labels to the pixels; it does not OCR labels or certify arbitrary externally produced images.
+`analyzeReviewSheetPng` reports `viewPlanStatus` as `verified`, `invalid` or `missing`. A missing plan leaves only the structural heuristic; an invalid plan (wrong canonical views/labels, image size, digest, or plan shape) adds a WARN. Dataset v2.1 requires `verified` plus a labeled turnaround from the current document revision with `yawDeg=0` and the four-panel structural check. This binds the renderer's declared view order and labels to the pixels. When the verified plan's document id/revision/unit matches the current document, WishCheck also re-renders the sheet from the live session and compares decoded pixels, reporting a `deliverables.multiview-render` model-match check; a stale or externally modified sheet with a self-consistent plan therefore warns. It still does not OCR labels or certify arbitrary externally produced images.
 
 ## What is not automated
 
 - **Modeling.** The benchmark prompts still have to be run in an isolated DSH profile/session; the [clean-room protocol](clean-room.md) describes the runtime-only package and temporary environment. The harness does not call an LLM.
-- **Visual acceptance.** Likeness, composition, readability of details and whether a plush finish is convincing remain manual. Studio review sheets carry an embedded view plan that WishCheck verifies; arbitrarily relabeled external images or screenshots remain unverified, and the label pixels are not OCR'd. The `manualAcceptance` list in each case is the review sheet.
+- **Visual acceptance.** Likeness, composition, readability of details and whether a plush finish is convincing remain manual. Studio review sheets carry an embedded view plan that WishCheck verifies and, for the current document revision, re-renders for a pixel comparison; arbitrary external images or screenshots remain unverified, and the label pixels are not OCR'd. The `manualAcceptance` list in each case is the review sheet.
 - **Cost.** Tool turns, wall time and human post-processing are not in WishCheck. Record them alongside the run (for example from the DSH session log or a run sheet). The check manifest is the artifact gate, not the complete cost record.
 
 ## Cases

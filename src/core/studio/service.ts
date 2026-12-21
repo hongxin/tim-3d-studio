@@ -98,8 +98,13 @@ import { meshTopologyReport, weldTriangleMesh } from '../geometry/weld.js';
 import { parseGlb, type ParsedGlb } from '../geometry/glb.js';
 import { hexToRgba } from '../color.js';
 import { bytesToBase64, utf8ToBytes } from '../encoding.js';
+import { decodePng } from '../image/png.js';
 import { buildWishCheck, formatWishCheckReport, type WishCheckReport, type WishFileEvidence } from '../wish/check.js';
-import { analyzeReviewSheetPng } from '../wish/review-sheet.js';
+import {
+  analyzeReviewSheetPng,
+  type ReviewSheetAnalysis,
+  type ReviewSheetModelMatch,
+} from '../wish/review-sheet.js';
 import { isWishCategory, isWishFinishStage, WISH_CATEGORY_IDS, WISH_FINISH_STAGES, type WishCategory } from '../wish/categories.js';
 import type { StudioPorts } from '../../ports/studio.js';
 import type {
@@ -333,6 +338,17 @@ function glbPartCenters(parsed: ParsedGlb): Map<string, Vec3> {
 
 function vec3Close(actual: Vec3, expected: Vec3, tolerance: number): boolean {
   return actual.every((value, index) => Math.abs(value - expected[index]!) <= tolerance);
+}
+
+function rgbaImagesEqual(
+  left: { width: number; height: number; rgba: Uint8Array },
+  right: { width: number; height: number; rgba: Uint8Array },
+): boolean {
+  if (left.width !== right.width || left.height !== right.height || left.rgba.length !== right.rgba.length) return false;
+  for (let index = 0; index < left.rgba.length; index++) {
+    if (left.rgba[index] !== right.rgba[index]) return false;
+  }
+  return true;
 }
 
 function summarizeNodeNames(names: readonly string[]): string {
@@ -3042,6 +3058,58 @@ export class StudioCore {
   }
 
   /**
+   * Compare a structurally readable review sheet with a fresh Studio render of
+   * the current document. The plan's own digest only proves internal
+   * consistency; this comparison checks that the delivered pixels still match
+   * the model at the recorded revision.
+   */
+  private async reviewSheetModelMatch(
+    session: SessionState,
+    bytes: Uint8Array,
+    sheet: ReviewSheetAnalysis,
+  ): Promise<ReviewSheetModelMatch> {
+    const plan = sheet.viewPlan;
+    if (sheet.viewPlanStatus !== 'verified' || !plan) {
+      return { status: 'skipped', reasons: ['no verified view plan'] };
+    }
+    if (plan.documentId !== session.doc.id || plan.revision !== session.doc.revision || plan.unit !== session.doc.unit) {
+      return { status: 'skipped', reasons: ['view plan document id, revision or unit differs from the current document'] };
+    }
+    if (sheet.status !== 'structured') {
+      return { status: 'skipped', reasons: ['review-sheet structure is not readable'] };
+    }
+    if (plan.width > 4096 || plan.height > 4096) {
+      return { status: 'skipped', reasons: ['review sheet exceeds the 4096 px re-render limit'] };
+    }
+    try {
+      const supplied = decodePng(bytes);
+      const baseOptions: PreviewOptions = {
+        view: plan.kind,
+        size: plan.width,
+        labels: plan.labelsRendered,
+        transparent: plan.transparent,
+        yawDeg: plan.yawDeg,
+      };
+      const variants: PreviewOptions[] = [baseOptions];
+      if (session.doc.subdivisions.some((part) => part.visible)) {
+        variants.push({ ...baseOptions, limitPreview: true });
+      }
+      for (const options of variants) {
+        const rendered = await this.renderPreview(session.doc.sessionId, options);
+        if (rgbaImagesEqual(supplied, decodePng(rendered.png))) {
+          return { status: 'matched', reasons: [] };
+        }
+      }
+      return {
+        status: 'mismatched',
+        reasons: ['fresh Studio re-render pixels differ from the supplied review sheet'],
+      };
+    } catch (error) {
+      return { status: 'skipped', reasons: [`re-render failed: ${publicErrorMessage(error)}`] };
+    }
+  }
+
+  /**
    * Read-only WishCheck acceptance report for the current document. Optionally
    * writes the full machine-readable report as a JSON manifest; geometry,
    * history and the live snapshot are never changed.
@@ -3071,6 +3139,7 @@ export class StudioCore {
     const snapshot = await this.getSnapshot(sessionId);
     const hasSculta = session.doc.sculta.blocks.length > 0 || Object.keys(session.doc.sculta.assets).length > 0;
     const runtimeError = hasSculta && !session.runtime ? (session.lastError ?? 'The Sculta layer is unavailable') : undefined;
+    let reviewBytes: Uint8Array | undefined;
     const fileEvidence = (
       rawPath: string | undefined,
       options: { reviewSheet?: boolean } = {},
@@ -3095,7 +3164,10 @@ export class StudioCore {
       ) {
         try {
           const bytes = this.ports.files.read(resolved.path);
-          if (bytes) evidence.reviewSheet = analyzeReviewSheetPng(bytes);
+          if (bytes) {
+            evidence.reviewSheet = analyzeReviewSheetPng(bytes);
+            if (options.reviewSheet) reviewBytes = bytes;
+          }
         } catch {
           // Optional content inspection must not destabilize the file evidence.
         }
@@ -3105,6 +3177,13 @@ export class StudioCore {
     const renderFile = fileEvidence(options.renderPath);
     const multiviewFile = fileEvidence(options.multiviewPath, { reviewSheet: true });
     const exportFile = fileEvidence(options.exportPath);
+    if (multiviewFile?.reviewSheet?.viewPlanStatus === 'verified' && reviewBytes) {
+      multiviewFile.reviewSheet.modelMatch = await this.reviewSheetModelMatch(
+        session,
+        reviewBytes,
+        multiviewFile.reviewSheet,
+      );
+    }
     const report = buildWishCheck({
       doc: session.doc,
       snapshot,

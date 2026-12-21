@@ -65,9 +65,12 @@ do not require a second message.
   the declared render/export files exist and are fresh. When the host can read
   a supplied multi-view PNG, WishCheck also runs a structural review-sheet
   check and verifies the embedded Studio view plan (ordered views, labels,
-  document revision and a pixel-bound SHA-256 digest). A missing or invalid
-  plan is advisory in the report; dataset v2.1 requires a verified labeled
-  F/R/B/L turnaround. Unstamped external images still need visual review.
+  document revision and a pixel-bound SHA-256 digest). When a verified plan
+  matches the current document identity/revision/unit, it also re-renders the
+  sheet from the live session and compares decoded pixels, adding a model-match
+  check. A missing or invalid plan is advisory in the report; dataset v2.1
+  requires a verified labeled F/R/B/L turnaround. Unstamped external images
+  still need visual review.
 - Ask only if the object is truly ambiguous and a wrong guess would be
   unusable. Otherwise choose the common interpretation and move on.
 - Do not reset or replace existing geometry in the document unless the user

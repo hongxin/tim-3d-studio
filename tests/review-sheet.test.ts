@@ -6,7 +6,11 @@ import path from 'node:path';
 import { StudioService } from '../src/service/studio-service.js';
 import { addPngTextChunk, decodePng, encodePng, readPngTextChunk } from '../src/core/image/png.js';
 import { analyzeReviewSheetPng } from '../src/core/wish/review-sheet.js';
-import { REVIEW_SHEET_PLAN_KEYWORD } from '../src/core/image/review-sheet-plan.js';
+import {
+  readReviewSheetPlan,
+  REVIEW_SHEET_PLAN_KEYWORD,
+  stampReviewSheetPlan,
+} from '../src/core/image/review-sheet-plan.js';
 
 function tempService(): { service: StudioService; dir: string } {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tim3d-review-'));
@@ -190,6 +194,10 @@ test('review sheet: WishCheck records structure and warns on a single-view subst
     assert.ok(
       good.report.checks.some((item) => item.id === 'deliverables.multiview-viewplan' && item.status === 'pass'),
     );
+    assert.equal(good.report.finish.multiview?.reviewSheet?.modelMatch?.status, 'matched');
+    assert.ok(
+      good.report.checks.some((item) => item.id === 'deliverables.multiview-render' && item.status === 'pass'),
+    );
     const saved = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as {
       finish?: { multiview?: { reviewSheet?: { status?: string } } };
     };
@@ -223,6 +231,91 @@ test('review sheet: WishCheck records structure and warns on a single-view subst
     assert.equal(stalePlan?.status, 'warn');
     assert.match(stalePlan?.detail ?? '', /revision/);
     assert.equal(stale.report.finish.multiview?.reviewSheet?.viewPlanStatus, 'verified');
+    assert.equal(stale.report.finish.multiview?.reviewSheet?.modelMatch?.status, 'skipped');
+    assert.equal(
+      stale.report.checks.find((item) => item.id === 'deliverables.multiview-render')?.status,
+      'info',
+    );
+  } finally {
+    ctx.service.dispose();
+    fs.rmSync(ctx.dir, { recursive: true, force: true });
+  }
+});
+
+test('review sheet: a valid plan on modified pixels fails the model re-render match', async () => {
+  const ctx = tempService();
+  try {
+    await ctx.service.addSolidBlock('review-tamper', { code: PARTS, strict: true, label: 'review parts' });
+    const sheet = await ctx.service.exportBytes('review-tamper', 'png', {
+      view: 'turnaround',
+      size: 512,
+      labels: true,
+    });
+    const plan = readReviewSheetPlan(sheet.bytes).plan;
+    assert.ok(plan);
+    const image = decodePng(sheet.bytes);
+    const pixels = image.rgba.slice();
+    pixels[0] = (pixels[0]! + 1) % 256;
+    const tampered = stampReviewSheetPlan(
+      encodePng({ width: image.width, height: image.height, rgba: pixels }, { alpha: true }),
+      {
+        kind: plan.kind,
+        labelsRendered: plan.labelsRendered,
+        transparent: plan.transparent,
+        yawDeg: plan.yawDeg,
+        documentId: plan.documentId,
+        revision: plan.revision,
+        unit: plan.unit,
+      },
+    ).bytes;
+    const sheetPath = path.join(ctx.dir, 'tampered-turnaround.png');
+    fs.writeFileSync(sheetPath, tampered);
+    const report = await ctx.service.wishCheck('review-tamper', {
+      category: 'general',
+      finishStage: 'studio',
+      multiviewPath: sheetPath,
+    });
+    assert.equal(report.report.finish.multiview?.reviewSheet?.status, 'structured');
+    assert.equal(report.report.finish.multiview?.reviewSheet?.viewPlanStatus, 'verified');
+    assert.equal(report.report.finish.multiview?.reviewSheet?.modelMatch?.status, 'mismatched');
+    const check = report.report.checks.find((item) => item.id === 'deliverables.multiview-render');
+    assert.equal(check?.status, 'warn');
+    assert.match(check?.detail ?? '', /do not match a fresh Studio re-render/);
+  } finally {
+    ctx.service.dispose();
+    fs.rmSync(ctx.dir, { recursive: true, force: true });
+  }
+});
+
+test('review sheet: model match covers a SubD limit-preview sheet variant', async () => {
+  const ctx = tempService();
+  try {
+    await ctx.service.createSubdivision('review-subd', {
+      name: 'cage',
+      scheme: 'catmull-clark',
+      displayLevel: 1,
+      vertices: [
+        [-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1],
+        [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1],
+      ],
+      faces: [[0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]],
+    });
+    const sheetPath = path.join(ctx.dir, 'subd-turnaround.png');
+    await ctx.service.exportToFile('review-subd', 'png', sheetPath, {
+      view: 'turnaround',
+      size: 512,
+      labels: true,
+      limitPreview: true,
+    });
+    const report = await ctx.service.wishCheck('review-subd', {
+      category: 'general',
+      finishStage: 'studio',
+      multiviewPath: sheetPath,
+    });
+    assert.equal(report.report.finish.multiview?.reviewSheet?.viewPlanStatus, 'verified');
+    assert.equal(report.report.finish.multiview?.reviewSheet?.modelMatch?.status, 'matched');
+    const check = report.report.checks.find((item) => item.id === 'deliverables.multiview-render');
+    assert.equal(check?.status, 'pass');
   } finally {
     ctx.service.dispose();
     fs.rmSync(ctx.dir, { recursive: true, force: true });

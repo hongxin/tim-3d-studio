@@ -719,7 +719,8 @@ Data:
   acceptance report; --out writes its JSON manifest. --multiview records a separate
   review sheet (prefer the labeled F/R/B/L turnaround; legacy v2 also accepted
   a quad). Studio stamps sheets with an embedded view plan and the check verifies
-  it when it can read the PNG. eval validates the versioned Wish evaluation dataset
+  it when it can read the PNG; a verified plan matching the current document is
+  also re-rendered and compared pixel-for-pixel. eval validates the versioned Wish evaluation dataset
   and aggregates matching manifests; v2.1 requires a verified labeled turnaround.
   --json makes either command machine-readable. Hiding or baking visible freeform
   sources unlocks STEP/STL/OBJ/3MF/SVG.`);

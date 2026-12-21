@@ -43,12 +43,12 @@ Studio 的 quad/turnaround 复核渲染（且仅这两种 sheet 视图）带有 
 - 渲染时的 `documentId`、`revision`、`unit` 与 `yawDeg`；
 - `sha256`：覆盖去掉 `sha256` 的规范计划字段 JSON（UTF-8），再接解码后的 RGBA 像素缓冲区。
 
-`analyzeReviewSheetPng` 用 `verified`、`invalid` 或 `missing` 报告 `viewPlanStatus`。缺少计划时只剩结构启发式；计划无效（规范视角/标签、图像尺寸、摘要或结构不符）会追加 WARN。数据集 v2.1 要求 `verified`、来自当前文档修订、`yawDeg=0` 且通过四面板结构检查的带标签 turnaround。这把渲染器声明的视角顺序与标签绑定到像素；它不做标签 OCR，也不能验证任意外部生成的图片。
+`analyzeReviewSheetPng` 用 `verified`、`invalid` 或 `missing` 报告 `viewPlanStatus`。缺少计划时只剩结构启发式；计划无效（规范视角/标签、图像尺寸、摘要或结构不符）会追加 WARN。数据集 v2.1 要求 `verified`、来自当前文档修订、`yawDeg=0` 且通过四面板结构检查的带标签 turnaround。这把渲染器声明的视角顺序与标签绑定到像素。当已验证计划的文档 id/修订/单位与当前文档匹配时，WishCheck 还会从当前会话重新渲染复核图并比较解码像素，报告 `deliverables.multiview-render` 模型匹配检查；因此即使计划自洽，过期或被外部修改的复核图也会告警。它仍不做标签 OCR，也不能验证任意外部生成的图片。
 
 ## 未自动化的部分
 
 - **建模本身。** 基准 prompt 仍需在隔离的 DSH profile/会话中运行；[洁净室协议](clean-room.zh-CN.md)描述了仅运行时包与临时环境。评测工具不调用 LLM。
-- **视觉验收。** 像不像、构图、细节可读性与毛绒收尾是否可信仍要人工看。Studio 复核图带有可被 WishCheck 验证的内嵌视图计划；任意重新标注的外部图片或截图仍无法验证，标签像素也不做 OCR。每个 case 的 `manualAcceptance` 就是验收单。
+- **视觉验收。** 像不像、构图、细节可读性与毛绒收尾是否可信仍要人工看。Studio 复核图带有可被 WishCheck 验证的内嵌视图计划，并且对当前文档修订还会重新渲染做像素对比；任意外部图片或截图仍无法验证，标签像素也不做 OCR。每个 case 的 `manualAcceptance` 就是验收单。
 - **成本。** 工具轮数、墙钟时间与人工后处理不在 WishCheck 中。请在运行记录里单独填写（例如取自 DSH 会话日志）。manifest 是产物门禁，不是完整的成本记录。
 
 ## Cases
