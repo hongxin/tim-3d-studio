@@ -62,6 +62,8 @@ Wish reliability.
 - Append one move-to-origin / scale / move-back block per member, replay, and compare centers plus volumes and membership before one undoable commit; cover per-axis and uniform factors, custom origins, invalid/instance rejection without commit, undo/redo, CLI/MCP and the browser form.
 - Add a WishCheck model re-render comparison for verified Studio review sheets: when the view plan matches the current document id/revision/unit, re-render the sheet from the live session (trying the SubD limit-preview variant) and compare decoded pixels. Record `reviewSheet.modelMatch` and a `deliverables.multiview-render` pass/warn/info check.
 - Cover a matching sheet, stale-plan skips and a modified sheet re-stamped with a self-consistent plan that warns on model mismatch; document that external unplanned images, label OCR and silhouette comparison remain open.
+- Make `renameGroup` rewrite literal `inst()` `group=` arguments together with appended base-part `group()` assignments for the whole descendant subtree; replay and verify every node's mapped path, and reject non-literal instance expressions without committing.
+- Enable inline Inspector rename for groups with mesh nodes including instance-bearing groups; add tests for instance-only, mixed and descendant renames, non-literal rollback, undo/redo and the browser form, and update docs.
 
 ## [0.3.0] - 2026-12-19
 

@@ -662,7 +662,7 @@ Usage:
   tim3d render <session> [--out <file>] [--view <view>] [--size <px>] [--labels] [--transparent]
   tim3d bake <session> <surface|subd> [--thickness <u>] [--name <solid>] [--keep-source] [--auto-thickness]
   tim3d group <session> <part> --group <path>   (--group "" for the scene root)
-  tim3d rename-group <session> <from> <to>
+  tim3d rename-group <session> <from> <to>   (base parts + literal inst groups)
   tim3d group-pivot <session> <group> --pivot origin|center|base|x,y,z
   tim3d move-instances <session> <from> <to>   ("" for the scene root)
   tim3d translate-group <session> <group> --by x,y,z

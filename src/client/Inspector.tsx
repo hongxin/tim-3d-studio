@@ -570,7 +570,7 @@ function ObjectsPanel({
           {assembly.groups.length > 0 ? (
             <div className="tim3d-object-list" role="list">
               {assembly.groups.map((group) => {
-                const canRename = !groupHasInstanceNodes(snapshot, group.path);
+                const canRename = group.meshNodeCount > 0;
                 const directInstances = groupHasDirectInstanceNodes(snapshot, group.path);
                 if (pivotGroup === group.path) {
                   return (

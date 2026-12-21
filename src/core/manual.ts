@@ -109,12 +109,13 @@ Rules of thumb
 - After creation, edit base-part group membership with
   \`tim3d_studio(action="setSolidGroup", part=..., group=...)\`; use
   \`group=""\` to return a part to the scene root.
-  \`tim3d_studio(action="renameGroup", from=..., to=...)\` renames a group path
-  for its base Sculta parts. Instance nodes stay with the group set by
-  \`inst()\`; move them between groups with
+  \`tim3d_studio(action="renameGroup", from=..., to=...)\` renames a group path and
+  its descendants for base Sculta parts and literal \`inst()\` instance nodes:
+  base \`group()\` assignments are appended and \`inst()\` \`group=\` arguments are
+  rewritten in place. Move only direct instance nodes between groups with
   \`tim3d_studio(action="moveInstances", from=..., to=...)\`, which rewrites the
-  literal \`group=\` of the generating \`inst()\` call in place. Base parts keep
-  their groups; non-literal \`group=\` expressions are rejected.
+  literal \`group=\` of the generating \`inst()\` call. Non-literal \`group=\`
+  expressions remain rejected.
   \`tim3d_studio(action="setGroupPivot", group=..., pivot=...)\` sets a group's
   export pivot/origin without changing its members; \`pivot="origin"\` clears
   the override, while \`"center"\`, \`"base"\` or a world point \`[x,y,z]\` set it.
@@ -130,9 +131,9 @@ Rules of thumb
   cage, use that tool's edit op transform (pivot defaults to the control-net
   bounding-box center). These are undoable source edits; Sculta scene groups
   and transforms remain separate. Native base-part membership is edited through
-  setSolidGroup/renameGroup, group pivots through setGroupPivot, and instance
-  membership through moveInstances; inst() group expressions that are not
-  literal strings remain manual source edits.
+  setSolidGroup, group naming through renameGroup, group pivots through
+  setGroupPivot, and direct instance moves through moveInstances; inst() group
+  expressions that are not literal strings remain manual source edits.
 - For NURBS surface-craft and inter-surface continuity diagnostics, use
   tim3d_nurbs(action="analyze"): it is read-only and reports exact degree,
   span, rational-weight, closed/collapsed-boundary facts plus an analytic seam
@@ -505,10 +506,13 @@ inst(tile, at=[(0,0,0), (22,0,0), (44,0,0), (0,16,0), (22,16,0), (44,16,0)], nam
   a native \`group(...)\` block for one named Sculta base part. Use \`group=""\`
   to return the part to the scene root. The CLI form is
   \`tim3d group <session> <part> --group <path>\`.
-- \`tim3d_studio(action="renameGroup", from="desk", to="case")\` moves every
-  named base part under that path and preserves descendant suffixes
-  (\`desk/cover\` becomes \`case/cover\`). The CLI form is
-  \`tim3d rename-group <session> <from> <to>\`.
+- \`tim3d_studio(action="renameGroup", from="desk", to="case")\` renames a group
+  path and all descendants for base parts and literal \`inst()\` instance nodes,
+  preserving suffixes (\`desk/cover\` becomes \`case/cover\`). Base \`group()\`
+  assignments are appended and matching \`inst()\` \`group=\` arguments are
+  rewritten in place. The CLI form is
+  \`tim3d rename-group <session> <from> <to>\`. Non-literal \`group=\` expressions
+  are rejected.
 - \`tim3d_studio(action="setGroupPivot", group="desk/cover", pivot="base")\`
   sets the group origin/pivot without changing membership. Use \`"origin"\` to
   clear an override, \`"center"\` or \`"base"\` for descendant-bounds anchors, or
@@ -520,8 +524,9 @@ inst(tile, at=[(0,0,0), (22,0,0), (44,0,0), (0,16,0), (22,16,0), (44,16,0)], nam
   a base part. Each tool/CLI/Inspector edit is one undoable revision and remains
   visible as a normal Sculta block.
 - The Inspector's solid detail exposes a Group selector and a New group...
-  form. The Assembly section can rename a group inline when that group contains
-  only base solids.
+  form. The Assembly section can rename any group with mesh nodes inline;
+  literal \`inst()\` \`group=\` arguments are rewritten alongside base
+  \`group()\` assignments.
 - \`tim3d_studio(action="moveInstances", from="hall/roof", to="hall/tiles")\`
   moves the instance nodes that sit directly in the source group. It rewrites
   the literal \`group=\` argument of their generating \`inst()\` calls in place
@@ -534,12 +539,11 @@ inst(tile, at=[(0,0,0), (22,0,0), (44,0,0), (0,16,0), (22,16,0), (44,16,0)], nam
   instances action (the overlapping-squares icon) with an inline target field.
   It moves only that group's direct instance nodes; child groups are not
   included. Root instances can be moved with the tool or CLI. Inline rename
-  still applies only to groups containing base solids.
-- A group containing instance nodes is still rejected by rename; use
-  moveInstances for the exact instance group, or edit the \`inst()\` statement
-  yourself. Instance calls whose \`group=\` is a non-literal expression are not
-  rewritten automatically, and the tool rejects the edit if such a call would
-  leave instance nodes behind. The rewritten source block is one undoable edit.
+  applies to any group with mesh nodes, including instance-bearing groups.
+- Instance calls whose \`group=\` is a non-literal expression are not rewritten
+  automatically; rename rejects the edit if such a call would leave instance
+  nodes behind. The rewritten source and added group block are one undoable
+  edit.
 - \`tim3d_studio(action="translateGroup", group="hall/roof", by=[0,0,10])\`
   translates every base part and instance node in the group subtree. Base parts
   are moved by one appended \`part = part | move(dx, dy, dz)\` block; instance
@@ -589,13 +593,14 @@ inst(tile, at=[(0,0,0), (22,0,0), (44,0,0), (0,16,0), (22,16,0), (44,16,0)], nam
 - NURBS and SubD controls are still outside the Sculta scene tree. Whole-part
   affine transform is available through each guide's edit \`transform\` op, but
   freeform instancing/repetition and freeform group membership are not exposed.
-- The Inspector edits base-part membership, inline-renames eligible group
-  paths, sets group pivots, moves literal-inst() instance membership and
-  translates group subtrees and rotates/scales base-part-only group subtrees.
-  Non-literal group expressions, rotation/scaling of instance-bearing subtrees,
-  explicit group-origin movement and freeform membership remain Sculta code/API
-  work. The 3DM export creates flat Rhino groups named
-  by full group path, adds each solid mesh to every ancestor group, and writes
+- The Inspector edits base-part membership, renames group paths (including
+  literal-instance groups), sets group pivots, moves literal-inst() instance
+  membership and translates group subtrees and rotates/scales base-part-only
+  group subtrees. Non-literal group expressions, rotation/scaling of
+  instance-bearing subtrees, explicit group-origin movement and freeform
+  membership remain Sculta code/API work. The 3DM export creates flat Rhino
+  groups named by full group path, adds each solid mesh to every ancestor
+  group, and writes
   a matching nested Rhino layer tree (one layer per path segment, objects on
   their deepest group layer); Rhino groups cannot nest. Ungrouped and freeform
   objects stay on the default layer.

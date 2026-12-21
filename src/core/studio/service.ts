@@ -2012,13 +2012,14 @@ export class StudioCore {
   }
 
   /**
-   * Rename a native group path for the named Sculta base parts below it.
+   * Rename a native group path and every descendant for base parts and
+   * instance nodes.
    *
-   * Instance nodes are created as part of an `inst()` statement and cannot be
-   * reparented by `group()`, so a group containing any instance node is left
-   * untouched and rejected. Use moveInstances to move instance membership or
-   * edit the inst() source instead. Group pivot overrides are scoped to the
-   * old path and are not recreated under the new one.
+   * Base parts move through appended `group()` assignments; instance nodes are
+   * reparented by rewriting literal `inst()` group= arguments and the candidate
+   * is replayed before commit. Non-literal group expressions are rejected.
+   * Group pivot overrides are scoped to the old path and are not recreated
+   * under the new one.
    */
   async renameGroup(
     sessionId: string,
@@ -2032,6 +2033,7 @@ export class StudioCore {
     if (to.startsWith(`${from}/`) || from.startsWith(`${to}/`)) {
       throw new Tim3dError('Cannot rename a group into its own ancestor or descendant path');
     }
+    const session = this.getSession(sessionId);
     const snapshot = await this.getSnapshot(sessionId);
     const groups = snapshot.assembly?.groups ?? [];
     if (!groups.some((group) => group.path === from)) {
@@ -2044,40 +2046,110 @@ export class StudioCore {
     const members = (snapshot.assembly?.meshNodes ?? []).filter(
       (node) => node.groupPath !== undefined && withinGroup(from, node.groupPath),
     );
-    const instanceNodes = members.filter((node) => !baseNames.has(node.name));
-    if (instanceNodes.length > 0) {
-      throw new Tim3dError(
-        `Group "${from}" contains ${instanceNodes.length} instance node(s). Instance nodes keep the group named by inst(); use moveInstances to move them or edit the inst() statement's group= instead.`,
-      );
-    }
     if (members.length === 0) {
-      throw new Tim3dError(`Group "${from}" has no base Sculta parts to rename`);
+      throw new Tim3dError(`Group "${from}" has no mesh nodes to rename`);
+    }
+    const baseMembers = members.filter((node) => baseNames.has(node.name));
+    const instanceNodes = members.filter((node) => !baseNames.has(node.name));
+    const pathMap = new Map<string, string>();
+    for (const group of groups) {
+      if (!withinGroup(from, group.path)) continue;
+      pathMap.set(group.path, `${to}${group.path.slice(from.length)}`);
+    }
+    for (const node of members) {
+      if (!node.groupPath || pathMap.has(node.groupPath)) continue;
+      pathMap.set(node.groupPath, `${to}${node.groupPath.slice(from.length)}`);
+    }
+    const candidate = cloneDocument(session.doc);
+    let changedBlocks = 0;
+    let changedCalls = 0;
+    for (const block of candidate.sculta.blocks) {
+      let changed = false;
+      for (const [oldPath, newPath] of pathMap) {
+        const result = rewriteInstGroupCalls(block.code, oldPath, newPath);
+        if (result.rewrittenCount === 0) continue;
+        block.code = result.code;
+        changed = true;
+        changedCalls += result.rewrittenCount;
+      }
+      if (changed) changedBlocks++;
     }
     const assignments = new Map<string, string[]>();
-    for (const node of members) {
+    for (const node of baseMembers) {
       const oldPath = node.groupPath!;
       const newPath = `${to}${oldPath.slice(from.length)}`;
       const names = assignments.get(newPath) ?? [];
       names.push(node.name);
       assignments.set(newPath, names);
     }
-    const code = [...assignments.entries()]
-      .sort(([left], [right]) => left.localeCompare(right))
-      .map(([path, names]) => groupCall(path, [...names].sort((a, b) => a.localeCompare(b))))
-      .join('\n');
+    if (assignments.size > 0) {
+      const code = [...assignments.entries()]
+        .sort(([left], [right]) => left.localeCompare(right))
+        .map(([path, names]) => groupCall(path, [...names].sort((a, b) => a.localeCompare(b))))
+        .join('\n');
+      candidate.sculta.blocks.push({
+        id: randomId('blk'),
+        code,
+        strict: true,
+        label: `Rename group "${from}"`,
+        createdAt: nowIso(),
+      });
+    }
+    if (assignments.size === 0 && changedCalls === 0) {
+      throw new Tim3dError(
+        `No literal inst() group argument under "${from}" could be renamed; non-literal group= expressions are not editable automatically`,
+      );
+    }
+
+    let engine: ScultaEngine;
+    try {
+      engine = await this.ensureEngine();
+    } catch (error) {
+      throw new Tim3dError(`Sculta engine is unavailable: ${error instanceof Error ? error.message : String(error)}`);
+    }
+    let runtime: ScultaRuntime;
+    try {
+      runtime = ScultaRuntime.replay(engine, candidate);
+    } catch (error) {
+      if (error instanceof ScultaReplayError) throw new Tim3dError(error.message, 'sculta_replay_failed');
+      throw error;
+    }
+    try {
+      const parsed = parseGlb(runtime.exportGlb());
+      const paths = new Map(
+        (parsed.sceneStructure?.meshNodes ?? []).map((node) => [node.name, node.groupPath]),
+      );
+      const wrong: string[] = [];
+      for (const node of snapshot.assembly?.meshNodes ?? []) {
+        if (!paths.has(node.name)) {
+          wrong.push(node.name);
+          continue;
+        }
+        const expected = node.groupPath && withinGroup(from, node.groupPath)
+          ? `${to}${node.groupPath.slice(from.length)}`
+          : node.groupPath;
+        if (paths.get(node.name) !== expected) wrong.push(node.name);
+      }
+      if (wrong.length > 0) {
+        throw new Tim3dError(
+          `Group rename did not move all nodes under "${from}" to "${to}": ${summarizeNodeNames(wrong)}. Some inst() calls may use a non-literal group= expression, which is not editable automatically.`,
+        );
+      }
+    } catch (error) {
+      runtime.free();
+      throw error;
+    }
     const label = `Rename group "${from}" to "${to}"`;
-    const committed = await this.addSolidBlock(sessionId, {
-      code,
-      strict: true,
-      label,
-      actor,
-    });
+    this.commit(session, candidate, { action: 'assembly', label, actor }, runtime);
     const after = await this.getSnapshot(sessionId);
     return {
-      session: committed.session,
+      session,
       text: [
-        `OK — ${label} (rev ${committed.session.doc.revision}, unit ${committed.session.doc.unit})`,
-        `Moved ${members.length} base part(s) from "${from}" to "${to}".`,
+        `OK — ${label} (rev ${session.doc.revision}, unit ${session.doc.unit})`,
+        `Moved ${baseMembers.length} base part(s) from "${from}" to "${to}" and renamed ${instanceNodes.length} instance node(s).`,
+        ...(changedCalls > 0
+          ? [`Rewrote ${changedCalls} inst() group argument(s) in ${changedBlocks} Sculta block(s).`]
+          : []),
         `Assembly: ${after.assembly?.groups.length ?? 0} group(s), ${after.assembly?.meshNodeCount ?? 0} mesh node(s).`,
         'Group pivot overrides on the old path remain with that path; set the new path pivot in Sculta when needed.',
       ].join('\n'),

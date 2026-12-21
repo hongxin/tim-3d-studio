@@ -254,7 +254,7 @@ test('group editing: renameGroup moves base parts and preserves subgroup suffixe
   }
 });
 
-test('group editing: renameGroup rejects collisions, nesting and instance memberships', async () => {
+test('group editing: renameGroup rejects collisions/nesting and renames literal instance groups', async () => {
   const ctx = tempService();
   try {
     await ctx.service.addSolidBlock('g', { code: NESTED, strict: true, label: 'nested groups' });
@@ -264,8 +264,76 @@ test('group editing: renameGroup rejects collisions, nesting and instance member
     await assert.rejects(() => ctx.service.renameGroup('g', 'kit/tools', 'kit'), /ancestor or descendant/);
 
     await ctx.service.addSolidBlock('g', { code: INSTANCED, strict: true, label: 'instanced parts' });
-    await assert.rejects(() => ctx.service.renameGroup('g', 'roof/panels', 'roof/lids'), /instance node/);
-    await assert.rejects(() => ctx.service.renameGroup('g', 'roof', 'roof2'), /instance node/);
+    const renamed = await ctx.service.renameGroup('g', 'roof/panels', 'roof/lids');
+    assert.match(renamed.text, /Moved 0 base part\(s\) from "roof\/panels" to "roof\/lids" and renamed 2 instance node\(s\)/);
+    let snapshot = await ctx.service.getSnapshot('g');
+    assert.deepEqual(
+      snapshot.assembly?.meshNodes.filter((node) => node.name.startsWith('tile_')).map((node) => node.groupPath),
+      ['roof/lids', 'roof/lids'],
+    );
+    assert.match(
+      ctx.service.getSession('g').doc.sculta.blocks.at(-1)?.code ?? '',
+      /group="roof\/lids"/,
+    );
+    const parent = await ctx.service.renameGroup('g', 'roof', 'hall');
+    assert.match(parent.text, /renamed 2 instance node\(s\)/);
+    snapshot = await ctx.service.getSnapshot('g');
+    assert.deepEqual(
+      snapshot.assembly?.meshNodes.filter((node) => node.name.startsWith('tile_')).map((node) => node.groupPath),
+      ['hall/lids', 'hall/lids'],
+    );
+    assert.match(ctx.service.getSession('g').doc.sculta.blocks.at(-1)?.code ?? '', /group="hall\/lids"/);
+    await ctx.service.undo('g');
+    snapshot = await ctx.service.getSnapshot('g');
+    assert.deepEqual(
+      snapshot.assembly?.meshNodes.filter((node) => node.name.startsWith('tile_')).map((node) => node.groupPath),
+      ['roof/lids', 'roof/lids'],
+    );
+    await ctx.service.redo('g');
+    snapshot = await ctx.service.getSnapshot('g');
+    assert.equal(snapshot.assembly?.meshNodes.find((node) => node.name === 'tile_0')?.groupPath, 'hall/lids');
+  } finally {
+    ctx.service.dispose();
+    fs.rmSync(ctx.dir, { recursive: true, force: true });
+  }
+});
+
+test('group editing: mixed rename rewrites inst groups and rejects non-literal instances', async () => {
+  const ctx = tempService();
+  try {
+    await ctx.service.addSolidBlock('g', {
+      code: `base = box(10, 10, 2)
+inst(base, at=[(0,0,0),(20,0,0)], name="tile", group="roof/panels")
+group("roof", ["base"])`,
+      strict: true,
+      label: 'mixed roof',
+    });
+    const renamed = await ctx.service.renameGroup('g', 'roof', 'hall');
+    assert.match(renamed.text, /Moved 1 base part\(s\) from "roof" to "hall" and renamed 2 instance node\(s\)/);
+    assert.match(renamed.text, /Rewrote 1 inst\(\) group argument\(s\) in 1 Sculta block\(s\)/);
+    const snapshot = await ctx.service.getSnapshot('g');
+    assert.equal(snapshot.assembly?.meshNodes.find((node) => node.name === 'base')?.groupPath, 'hall');
+    assert.deepEqual(
+      snapshot.assembly?.meshNodes.filter((node) => node.name.startsWith('tile_')).map((node) => node.groupPath),
+      ['hall/panels', 'hall/panels'],
+    );
+    assert.match(ctx.service.getSession('g').doc.sculta.blocks[0]!.code, /group="hall\/panels"/);
+
+    await ctx.service.addSolidBlock('bad', {
+      code: `base = box(10, 10, 2)
+inst(base, at=[(0,0,0)], name="tile", group=("roof" + "/panels"))
+group("roof", ["base"])`,
+      strict: true,
+      label: 'non-literal group',
+    });
+    const before = await ctx.service.getSnapshot('bad');
+    await assert.rejects(
+      () => ctx.service.renameGroup('bad', 'roof', 'hall'),
+      /did not move all nodes under "roof" to "hall"/,
+    );
+    const after = await ctx.service.getSnapshot('bad');
+    assert.equal(after.revision, before.revision);
+    assert.equal(after.assembly?.meshNodes.find((node) => node.name === 'tile')?.groupPath, 'roof/panels');
   } finally {
     ctx.service.dispose();
     fs.rmSync(ctx.dir, { recursive: true, force: true });

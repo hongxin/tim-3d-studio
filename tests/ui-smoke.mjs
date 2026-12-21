@@ -714,6 +714,25 @@ async function main() {
     await assemblyPage.getByRole('tab', { name: 'Objects' }).click();
     await assemblyPage.waitForSelector('.tim3d-group-row[data-group="frame"]');
 
+    // Instance-bearing groups can be renamed inline by rewriting both the
+    // literal inst() group= arguments and any base-part group() assignments.
+    await assemblyPage
+      .locator('.tim3d-group-row[data-group="roof/tiles"] .tim3d-row-action')
+      .click();
+    await assemblyPage.waitForSelector('.tim3d-group-rename');
+    await assemblyPage.locator('.tim3d-group-rename input').fill('roof/edges');
+    await assemblyPage.locator('.tim3d-group-rename button[type="submit"]').click();
+    await assemblyPage.waitForSelector('.tim3d-group-row[data-group="roof/edges"]');
+    await assemblyPage.getByRole('tab', { name: 'History' }).click();
+    await assemblyPage.waitForFunction(
+      () => document.querySelector('.tim3d-inspector')?.innerText.includes('Rename group "roof/tiles" to "roof/edges"'),
+      undefined,
+      { timeout: 10_000 },
+    );
+    await assemblyPage.getByRole('tab', { name: 'Objects' }).click();
+    await assemblyPage.waitForSelector('.tim3d-group-row[data-group="roof/edges"]');
+    await assemblyPage.screenshot({ path: path.join(artifactsDir, '06i-assembly-instance-rename-light.png') });
+
     seedLimitSession(studio);
     const limitPage = await context.newPage();
     limitPage.on('pageerror', (error) => errors.push(`limit pageerror: ${error.message}`));
