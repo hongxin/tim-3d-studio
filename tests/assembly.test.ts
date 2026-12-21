@@ -103,3 +103,87 @@ test('assembly: 3DM export writes flat Rhino groups for native group paths with 
     fs.rmSync(ctx.dir, { recursive: true, force: true });
   }
 });
+
+test('assembly: 3DM export also writes a nested Rhino layer tree for group paths', async () => {
+  const ctx = tempService();
+  try {
+    await ctx.service.addSolidBlock('assembly-3dm-layers', {
+      code: `${GROUPED}
+loose = box(4, 4, 4) | move(50, 0, 0)`,
+      strict: true,
+      label: 'grouped roof with a loose part',
+    });
+    await ctx.service.createFreeform('assembly-3dm-layers', { name: 'sheet', kind: 'grid', grid: SHEET });
+    const result = await ctx.service.exportBytes('assembly-3dm-layers', '3dm');
+    assert.equal(result.warnings.length, 0);
+    const rs = await (rhino3dm as unknown as () => Promise<any>)();
+    const file = rs.File3dm.fromByteArray(result.bytes);
+    const byPath = new Map<string, any>([...file.layers].map((layer: any) => [layer.fullPath, layer]));
+    const byIndex = new Map<number, any>([...file.layers].map((layer: any) => [layer.index, layer]));
+    assert.ok(byPath.has('Default'));
+    assert.ok(byPath.has('roof'));
+    assert.ok(byPath.has('roof::panels'));
+    assert.equal(byPath.get('roof').parentLayerId, '00000000-0000-0000-0000-000000000000');
+    assert.equal(byPath.get('roof::panels').parentLayerId, byPath.get('roof').id);
+    assert.equal(byPath.get('roof::panels').name, 'panels');
+
+    const layerPathByObject = new Map<string, string>();
+    for (const object of file.objects) {
+      layerPathByObject.set(object.attributes.name, byIndex.get(object.attributes.layerIndex)?.fullPath ?? '(missing)');
+    }
+    assert.equal(layerPathByObject.get('base'), 'Default');
+    assert.equal(layerPathByObject.get('loose'), 'Default');
+    assert.equal(layerPathByObject.get('sheet'), 'Default');
+    assert.equal(layerPathByObject.get('tile_0'), 'roof::panels');
+    assert.equal(layerPathByObject.get('tile_1'), 'roof::panels');
+    assert.equal(layerPathByObject.get('tile_2'), 'roof::panels');
+  } finally {
+    ctx.service.dispose();
+    fs.rmSync(ctx.dir, { recursive: true, force: true });
+  }
+});
+
+test('assembly: 3DM layer names avoid the Default group and support duplicate child names', async () => {
+  const ctx = tempService();
+  try {
+    await ctx.service.addSolidBlock('assembly-3dm-layer-names', {
+      code: `a = box(4, 4, 4)
+b = box(4, 4, 4) | move(10, 0, 0)
+c = box(4, 4, 4) | move(20, 0, 0)
+d = box(4, 4, 4) | move(30, 0, 0)
+loose = box(2, 2, 2) | move(40, 0, 0)
+group("Default", ["a"])
+group("Default/lid", ["b"])
+group("left/lid", ["c"])
+group("right/lid", ["d"])`,
+      strict: true,
+      label: 'layer-name collision',
+    });
+    const result = await ctx.service.exportBytes('assembly-3dm-layer-names', '3dm');
+    assert.equal(result.warnings.length, 0);
+    const rs = await (rhino3dm as unknown as () => Promise<any>)();
+    const file = rs.File3dm.fromByteArray(result.bytes);
+    const byPath = new Map<string, any>([...file.layers].map((layer: any) => [layer.fullPath, layer]));
+    const byIndex = new Map<number, any>([...file.layers].map((layer: any) => [layer.index, layer]));
+    for (const path of ['Default', 'Default::lid', 'left', 'left::lid', 'right', 'right::lid', 'Default 2']) {
+      assert.ok(byPath.has(path), `missing layer ${path}`);
+    }
+    assert.equal(byPath.get('Default::lid').parentLayerId, byPath.get('Default').id);
+    assert.equal(byPath.get('left::lid').parentLayerId, byPath.get('left').id);
+    assert.equal(byPath.get('right::lid').parentLayerId, byPath.get('right').id);
+    assert.equal(byPath.get('Default 2').parentLayerId, '00000000-0000-0000-0000-000000000000');
+
+    const layerPathByObject = new Map<string, string>();
+    for (const object of file.objects) {
+      layerPathByObject.set(object.attributes.name, byIndex.get(object.attributes.layerIndex)?.fullPath ?? '(missing)');
+    }
+    assert.equal(layerPathByObject.get('a'), 'Default');
+    assert.equal(layerPathByObject.get('b'), 'Default::lid');
+    assert.equal(layerPathByObject.get('c'), 'left::lid');
+    assert.equal(layerPathByObject.get('d'), 'right::lid');
+    assert.equal(layerPathByObject.get('loose'), 'Default 2');
+  } finally {
+    ctx.service.dispose();
+    fs.rmSync(ctx.dir, { recursive: true, force: true });
+  }
+});

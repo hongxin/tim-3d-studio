@@ -18,7 +18,7 @@ export type { RhinoModule } from '../../ports/studio.js';
 export interface Build3dmOptions {
   doc: SceneDocument;
   meshes: MeshView[];
-  /** Native Sculta assembly paths applied as flat Rhino groups. */
+  /** Native Sculta assembly paths applied as flat Rhino groups and nested layers. */
   assembly?: AssemblyView | null;
   warnings?: string[];
 }
@@ -61,10 +61,11 @@ function groupAncestors(path: string): string[] {
 }
 
 /**
- * Write a .3dm file. Returns the number of placed objects.
+ * Write a .3dm file. Returns the number of placed objects, flat path-named
+ * groups and nested group layers.
  * Rhino3dm throws on invalid geometry here; callers convert that to a user-facing error.
  */
-export async function build3dm(rs: RhinoModule, options: Build3dmOptions): Promise<{ bytes: Uint8Array; objects: number; groups: number; warnings: string[] }> {
+export async function build3dm(rs: RhinoModule, options: Build3dmOptions): Promise<{ bytes: Uint8Array; objects: number; groups: number; layers: number; warnings: string[] }> {
   const { doc, meshes } = options;
   const warnings = [...(options.warnings ?? [])];
   const file = new rs.File3dm();
@@ -106,6 +107,52 @@ export async function build3dm(rs: RhinoModule, options: Build3dmOptions): Promi
       }
     }
   };
+  const layerColor = { r: 168, g: 178, b: 190, a: 255 };
+  const topLevelGroupNames = new Set((options.assembly?.groups ?? []).map((group) => group.path.split('/')[0]));
+  let defaultLayerName = 'Default';
+  let defaultSuffix = 2;
+  while (topLevelGroupNames.has(defaultLayerName)) defaultLayerName = `Default ${defaultSuffix++}`;
+  let defaultLayerIndex = -1;
+  try {
+    defaultLayerIndex = file.layers.addLayer(defaultLayerName, { r: 198, g: 202, b: 208, a: 255 });
+    if (!Number.isInteger(defaultLayerIndex) || defaultLayerIndex < 0) throw new Error('unexpected layer index');
+  } catch (error) {
+    defaultLayerIndex = -1;
+    warnings.push(`3DM default layer could not be created: ${error instanceof Error ? error.message : String(error)}; group layers were skipped`);
+  }
+  const layerInfoByPath = new Map<string, { index: number; id: string }>();
+  const ensureLayer = (groupPath: string): { index: number; id: string } | undefined => {
+    if (defaultLayerIndex < 0) return undefined;
+    const existing = layerInfoByPath.get(groupPath);
+    if (existing) return existing;
+    let parentId = '';
+    let prefix = '';
+    for (const segment of groupPath.split('/')) {
+      prefix = prefix ? `${prefix}/${segment}` : segment;
+      const parent = layerInfoByPath.get(prefix);
+      if (parent) {
+        parentId = parent.id;
+        continue;
+      }
+      try {
+        const index = file.layers.addLayer(segment, layerColor, parentId);
+        if (!Number.isInteger(index) || index < 0) throw new Error('unexpected layer index');
+        const layer = file.layers.findIndex(index) as any;
+        if (!layer?.id) throw new Error('layer not found after creation');
+        const expectedPath = prefix.split('/').join('::');
+        if (layer.fullPath !== expectedPath) {
+          warnings.push(`3DM layer for group "${prefix}" is named "${layer.fullPath}" by Rhino`);
+        }
+        layerInfoByPath.set(prefix, { index, id: layer.id });
+        parentId = layer.id;
+      } catch (error) {
+        warnings.push(`3DM layer for group "${prefix}" could not be created: ${error instanceof Error ? error.message : String(error)}`);
+        return undefined;
+      }
+    }
+    return layerInfoByPath.get(groupPath);
+  };
+  for (const group of options.assembly?.groups ?? []) ensureLayer(group.path);
   let objects = 0;
   for (const part of doc.surfaces) {
     if (!part.visible) continue;
@@ -138,6 +185,7 @@ export async function build3dm(rs: RhinoModule, options: Build3dmOptions): Promi
         b: Math.round(rgba[2] * 255),
         a: Math.round((rgba[3] ?? 1) * 255),
       });
+      if (defaultLayerIndex >= 0) attrs.layerIndex = defaultLayerIndex;
       file.objects.addSurface(ns, attrs);
       objects++;
     } catch (error) {
@@ -162,6 +210,10 @@ export async function build3dm(rs: RhinoModule, options: Build3dmOptions): Promi
       }
       const attrs = attrsWith(rs, view.partName, colorFromMaterial(view));
       if (view.source === 'sculta') assignGroups(attrs, view.partName);
+      const groupPath = view.source === 'sculta' ? groupPathByPart.get(view.partName) : undefined;
+      const groupLayer = groupPath ? ensureLayer(groupPath) : undefined;
+      if (groupLayer) attrs.layerIndex = groupLayer.index;
+      else if (defaultLayerIndex >= 0) attrs.layerIndex = defaultLayerIndex;
       file.objects.addMesh(rm, attrs);
       objects++;
     } catch (error) {
@@ -170,5 +222,5 @@ export async function build3dm(rs: RhinoModule, options: Build3dmOptions): Promi
   }
   const bytes = file.toByteArray();
   if (!bytes || bytes.byteLength === 0) throw new Error('rhino3dm produced an empty 3dm file');
-  return { bytes: new Uint8Array(bytes), objects, groups: groupIndices.size, warnings };
+  return { bytes: new Uint8Array(bytes), objects, groups: groupIndices.size, layers: file.layers.count, warnings };
 }

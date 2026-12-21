@@ -53,7 +53,7 @@ export const zh: Record<string, string> = {
 
   'export.title': '导出当前场景',
   'export.glb': 'GLB · Three.js / Blender',
-  'export.3dm': '3DM · Rhino / OpenNURBS',
+  'export.3dm': '3DM · Rhino / OpenNURBS（分组 + 图层）',
   'export.png': 'PNG · 影棚渲染',
   'export.turnaround': 'PNG · 四向环绕复核图（前/右/后/左，带视图计划）',
   'export.step': 'STEP · Sculta 实体',
@@ -293,7 +293,7 @@ export const en: Record<string, string> = {
 
   'export.title': 'Export current scene',
   'export.glb': 'GLB · Three.js / Blender',
-  'export.3dm': '3DM · Rhino / OpenNURBS',
+  'export.3dm': '3DM · Rhino / OpenNURBS (groups + layers)',
   'export.png': 'PNG · studio render',
   'export.turnaround': 'PNG · turnaround review (F/R/B/L, view plan)',
   'export.step': 'STEP · Sculta solids',

@@ -558,6 +558,8 @@ inst(tile, at=[(0,0,0), (22,0,0), (44,0,0), (0,16,0), (22,16,0), (44,16,0)], nam
   paths, sets group pivots and moves literal-inst() instance membership.
   Non-literal group expressions, transform handles and freeform membership
   remain Sculta code/API work. The 3DM export creates flat Rhino groups named
-  by full group path and adds each solid mesh to every ancestor group; Rhino
-  groups cannot nest.
+  by full group path, adds each solid mesh to every ancestor group, and writes
+  a matching nested Rhino layer tree (one layer per path segment, objects on
+  their deepest group layer); Rhino groups cannot nest. Ungrouped and freeform
+  objects stay on the default layer.
 `;

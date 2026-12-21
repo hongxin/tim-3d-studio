@@ -415,6 +415,8 @@ async function main() {
     const turnaroundItem = page.getByRole('menuitem', { name: /turnaround/i });
     assert.equal(await turnaroundItem.isEnabled(), true);
     assert.match(await turnaroundItem.innerText(), /view plan/i);
+    const rhinoItem = page.getByRole('menuitem', { name: /3DM.*groups \+ layers/i });
+    assert.equal(await rhinoItem.isEnabled(), true);
     assert.match(await page.locator('.tim3d-menu-note').innerText(), /no visible NURBS\/SubD/i);
     await page.waitForTimeout(220);
     await page.screenshot({ path: path.join(artifactsDir, '03-export-menu-light.png') });

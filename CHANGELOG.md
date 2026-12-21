@@ -51,6 +51,8 @@ Wish reliability.
 - Add the bilingual clean-room baseline report and hero/turnaround/mixed-finish contact sheets; document the nested-host `danger-full-access` shell fallback, the reference-only anchor behavior, five mixed external heroes, and the remaining public-network/package-metadata limits.
 - Cover the full clean-room method: per-case opaque roots, a bootstrap profile from the source-map-free runtime package, all 14 case sessions completing under the 60-minute cap, and source/GLB spot checks for manual review.
 - Document that the clean-room scan found no local checkout or dataset read, but saw public package/CLI metadata and one shell traversal of the shared case-parent (generic sibling plugin files only); formal per-case manual sign-off and a strict public-source blind rerun remain open.
+- Add a nested Rhino layer tree to 3DM export alongside the existing flat path-named groups: each group segment becomes a layer, child layers inherit their parent, objects sit on their deepest group layer, and ungrouped/freeform objects stay on the Default layer. Handle a top-level `Default` group collision with a `Default N` fallback and warn when Rhino renames layers.
+- Cover nested layer paths, parent ids, object layer indices, duplicate child segment names, a `Default` group collision, NURBS default layers and preserved flat-group ancestor membership; update the 3DM export docs and CLI/tool descriptions.
 
 ## [0.3.0] - 2026-12-19
 

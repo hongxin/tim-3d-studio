@@ -642,7 +642,7 @@ Usage:
 
 Formats:
   glb   Three.js / Blender scene, all visible NURBS tessellated + solids
-  3dm   Rhino / OpenNURBS, exact NURBS surfaces + solid meshes
+  3dm   Rhino / OpenNURBS, exact NURBS surfaces + solid meshes + nested group layers
   png   Sculta studio render (--view quad|turnaround|iso|front|top|... and --size)
   step  analytic B-Rep solids (Sculta solids only)
   stl   3D-print triangle mesh (Sculta solids only)
