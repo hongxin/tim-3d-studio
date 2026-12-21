@@ -4,9 +4,9 @@
 
 The Wish gallery proved that the geometry kernels can build complex, varied objects. It also showed where the product stops: specification defaults live in long, hand-written prompts; acceptance is mostly a watertight check plus a look at one render; the final hero image often needs an external render step; and assembled results are flat lists of named parts rather than structured, editable objects.
 
-This slice addresses the first two failures directly. It does not claim to finish the others.
+The first slice addressed specification defaults, acceptance, and the SubD/NURBS bridges. The second slice adds a versioned evaluation set, an evidence harness, and a concrete finish/deliverable-evidence contract. The remaining assembly and visual-evidence work is still open.
 
-## Shipped in this slice
+## First slice shipped
 
 ### 1. A category contract instead of one more prompt rule
 
@@ -63,15 +63,25 @@ When NURBS bake is called without a thickness, it now attempts a descending thic
 - `tests/wish.test.ts`: empty-scene blocking, watertight pass, multi-component warnings, open-NURBS warnings, category solid-only gating, unit/size checks, manifest writing and non-mutation.
 - MCP bridge coverage for the new `check` action and SubD bake action.
 
+## Second slice shipped: evidence and finish boundary
+
+WishCheck now records optional `caseId` and finish evidence:
+
+- `finishStage` is one of `unspecified`, `studio`, `external`, or `mixed`; external/mixed finishes require a `finishNote` to state what the render contains that the GLB does not.
+- `renderPath` and `exportPath` are recorded with existence, byte size, mtime and freshness relative to the current document. Missing or empty files fail; stale files warn. The live document is never changed.
+- The reference guide and the Wish contract describe the distinction explicitly: a hero image with Cycles fur is not evidence that the GLB contains fur.
+
+The fixed benchmark is in [`docs/wish-eval/wishes.v1.json`](wish-eval/wishes.v1.json) with a runbook in [docs/wish-eval/README.md](wish-eval/README.md). It contains 14 cases across all five categories, with size anchors, minimum solid gates, finish/evidence requirements and manual-acceptance checklists. The manifest harness is `tim3d eval` (CLI), which validates a dataset, matches manifests by `caseId`, checks the automated gates, and reports pass / pass-with-warnings / fail / missing / invalid. It does not run an LLM and cannot replace visual review. The first recorded benchmark run is still pending; this slice ships the dataset and the `tim3d eval` harness.
+
 ## Planned next slices
 
 These are intentionally outside the current slice:
 
-1. **A fixed Wish evaluation set.** Build 10–15 versioned wish prompts across the five categories, with a per-item acceptance sheet (expected solids/sources, dimensions, deliverable paths, render evidence, number of tool turns, wall time and human post-processing). Record first-pass and final results. The existing six-wish field report is the starting benchmark; new gallery entries should be covered by generated evidence rather than by manual notes alone.
-2. **A finish contract.** Decide explicitly whether a hero render may leave Tim 3D Studio. If it may, require a pipeline label and a reproducible companion recipe. If it must not, add a first-class material/finish stage. In either case, the gallery should make clear when the 3/4 image and the GLB do not have the same surface detail.
-3. **Assembly structure and higher-level pattern operations.** Add groups/root objects and object-level transforms, plus instancing, arrays, radial patterns and scatter/noise operations so multi-part objects can be edited and repeated without generating thousands of coordinates by hand. The flat SolidPart list and Sculta expression limits were the most expensive part of the plush and cubie work.
-4. **Multi-view visual evidence.** The check cannot see whether the one chosen 3/4 view is hiding a flaw. A standard turnaround (front/back/side) and optional silhouette comparison would make "recognizable" and "assembled correctly" measurable.
-5. **Kernel limits that remain real.** NURBS surfaces are still untrimmed tensor-product patches. Sculta boolean approximation can still occur and is surfaced as a warning, not repaired. The Viewport still has the z-fighting limit for coincident decal shells. These are known boundaries, not regressions.
+1. **Record the first benchmark baseline.** Run the 14 fixed cases in an isolated profile, capture manifests, renders, exports and manual acceptance judgments, and record tool-turn/time/cost metrics separately. The dataset, `tim3d eval` harness and evidence schema are now in place.
+2. **Assembly structure and higher-level pattern operations.** Add groups/root objects and object-level transforms, plus instancing, arrays, radial patterns and scatter/noise operations so multi-part objects can be edited and repeated without generating thousands of coordinates by hand. The flat SolidPart list and Sculta expression limits were the most expensive part of the plush and cubie work.
+3. **Multi-view visual evidence.** The check cannot see whether the one chosen 3/4 view is hiding a flaw. A standard turnaround (front/back/side) and optional silhouette comparison would make "recognizable" and "assembled correctly" measurable.
+4. **Kernel limits that remain real.** NURBS surfaces are still untrimmed tensor-product patches. Sculta boolean approximation can still occur and is surfaced as a warning, not repaired. The Viewport still has the z-fighting limit for coincident decal shells. These are known boundaries, not regressions.
+5. **A first-class native finish stage (optional strategic bet).** Current contract labels external finishing rather than embedding it. If Studio-native hero parity becomes a product goal, integrate a finish/material stage rather than hiding external work in a companion script.
 
 ## The rule that every new Wish feature should preserve
 

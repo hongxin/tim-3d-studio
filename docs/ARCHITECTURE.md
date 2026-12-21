@@ -117,7 +117,9 @@ The browser does not permit local filesystem loading in the server environment, 
 
 ## WishCheck
 
-`src/core/wish/` defines the Wish category contract and the read-only acceptance report. `tim3d_studio(action="check")` builds a `tim3d.wishcheck/1` report from the live snapshot and Sculta observation: visible counts, source bounds, watertight/manifold/winding/component facts, open freeform visibility, approximate-Boolean state, optional unit and size targets, and solid-only readiness. It can write the report as a JSON manifest; it does not mutate the document. The check is intentionally document-level and cannot certify likeness, composition, or the presence of an external finishing render.
+`src/core/wish/` defines the Wish category contract and the read-only acceptance report. `tim3d_studio(action="check")` builds a `tim3d.wishcheck/1` report from the live snapshot and Sculta observation: visible counts, source bounds, watertight/manifold/winding/component facts, open freeform visibility, approximate-Boolean state, optional unit and size targets, and solid-only readiness. It can write the report as a JSON manifest; it does not mutate the document. The report records an optional case id, declared finish stage/note and render/export file evidence (existence and freshness through the optional file-host stat port). The check is intentionally document-level and cannot certify likeness, composition, or the presence of an external finishing render.
+
+`src/core/wish/eval.ts` validates the versioned Wish evaluation dataset, matches WishCheck manifests by case id and evaluates the automated requirements. The `tim3d eval` CLI reads the dataset and a manifest directory; it does not start an agent or make a visual judgment.
 
 PNG previews insert visible NURBS/SubD tessellations into the Sculta scene and render the full scene through Sculta's studio renderer. The interactive viewport uses a separate Three.js renderer over the same snapshot.
 

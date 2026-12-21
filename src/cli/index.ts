@@ -16,6 +16,7 @@ import type { DemoId } from '../core/demos.js';
 import type { PreviewOptions } from '../core/export/exporters.js';
 import { fmtNum } from '../host/format.js';
 import { surfaceQuality } from '../core/nurbs/surface.js';
+import { formatWishEvalSummary, parseWishCheckReport, parseWishEvalDataset, summarizeWishEval, type WishEvalManifest } from '../core/wish/eval.js';
 
 const DEMOS: readonly DemoId[] = ['aurora', 'vessel', 'sail'];
 const FORMATS: readonly ExportFormat[] = ['glb', '3dm', 'png', 'step', 'stl', 'obj', '3mf', 'svg'];
@@ -48,6 +49,12 @@ const VALUE_FLAGS = new Set([
   'expected-max',
   'tolerance',
   'prompt',
+  'case-id',
+  'finish-stage',
+  'finish-note',
+  'render',
+  'export',
+  'manifests',
 ]);
 const BOOLEAN_FLAGS = new Set(['json', 'help', 'version', 'transparent', 'labels', 'keep-source', 'auto-thickness']);
 
@@ -143,6 +150,14 @@ function parseArguments(argv: string[]): CliArguments {
         return 'expected-unit';
       case 'expected-max':
         return 'expected-max';
+      case 'case-id':
+        return 'case-id';
+      case 'finish-stage':
+        return 'finish-stage';
+      case 'finish-note':
+        return 'finish-note';
+      case 'm':
+        return 'manifests';
       default:
         return key.replace(/^-+/, '');
     }
@@ -427,11 +442,76 @@ async function bakeCommand(args: CliArguments, service: StudioService): Promise<
   throw new Error(`No NURBS surface or SubD "${name}" in session "${sessionId}"`);
 }
 
+function collectJsonFiles(target: string, depth = 0): string[] {
+  let info: fs.Stats;
+  try {
+    info = fs.statSync(target);
+  } catch {
+    throw new Error(`Cannot read manifests path "${target}"`);
+  }
+  if (info.isFile()) return target.toLowerCase().endsWith('.json') ? [target] : [];
+  if (!info.isDirectory()) return [];
+  if (depth > 6) throw new Error(`Manifests directory is nested too deeply: ${target}`);
+  const files: string[] = [];
+  for (const name of fs.readdirSync(target)) {
+    files.push(...collectJsonFiles(path.join(target, name), depth + 1));
+  }
+  return files;
+}
+
+async function evalCommand(args: CliArguments): Promise<void> {
+  const datasetArg = args.positionals[0];
+  if (!datasetArg) throw new Error('A Wish evaluation dataset JSON path is required');
+  let datasetRaw: unknown;
+  try {
+    datasetRaw = JSON.parse(fs.readFileSync(path.resolve(datasetArg), 'utf8'));
+  } catch (error) {
+    throw new Error(`Cannot read Wish evaluation dataset "${datasetArg}": ${error instanceof Error ? error.message : String(error)}`);
+  }
+  const dataset = parseWishEvalDataset(datasetRaw);
+  const manifestsArg = optionString(args.options, 'manifests');
+  if (manifestsArg === undefined) {
+    if (args.options['json'] === true) {
+      console.log(JSON.stringify({ schema: dataset.schema, version: dataset.version, cases: dataset.wishes.length, requirements: dataset.requirements }, null, 2));
+    } else {
+      console.log(`Wish eval dataset v${dataset.version}: ${dataset.wishes.length} case(s), schema ${dataset.schema}.`);
+      console.log('No --manifests directory supplied; only the dataset was validated.');
+    }
+    return;
+  }
+  const manifestPaths = collectJsonFiles(path.resolve(manifestsArg));
+  const manifests: WishEvalManifest[] = [];
+  const manifestErrors: string[] = [];
+  for (const file of manifestPaths) {
+    try {
+      const raw: unknown = JSON.parse(fs.readFileSync(file, 'utf8'));
+      if (typeof raw === 'object' && raw !== null && (raw as { schema?: unknown }).schema !== 'tim3d.wishcheck/1') continue;
+      const report = parseWishCheckReport(raw);
+      manifests.push({ report, path: file });
+    } catch (error) {
+      manifestErrors.push(`${file}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+  const summary = summarizeWishEval(dataset, manifests);
+  if (args.options['json'] === true) {
+    console.log(JSON.stringify({ ...summary, manifestErrors }, null, 2));
+  } else {
+    console.log(formatWishEvalSummary(summary));
+    for (const error of manifestErrors) console.log(`Manifest error: ${error}`);
+  }
+  if (summary.fail + summary.missing + summary.invalid + manifestErrors.length > 0) process.exitCode = 1;
+}
+
 async function checkCommand(args: CliArguments, service: StudioService): Promise<void> {
   const sessionId = sessionFrom(args);
   const result = await service.wishCheck(sessionId, {
     ...(optionString(args.options, 'category') !== undefined ? { category: optionString(args.options, 'category')! } : {}),
+    ...(optionString(args.options, 'case-id') !== undefined ? { caseId: optionString(args.options, 'case-id')! } : {}),
     ...(optionString(args.options, 'prompt') !== undefined ? { prompt: optionString(args.options, 'prompt')! } : {}),
+    ...(optionString(args.options, 'finish-stage') !== undefined ? { finishStage: optionString(args.options, 'finish-stage')! } : {}),
+    ...(optionString(args.options, 'finish-note') !== undefined ? { finishNote: optionString(args.options, 'finish-note')! } : {}),
+    ...(optionString(args.options, 'render') !== undefined ? { renderPath: optionString(args.options, 'render')! } : {}),
+    ...(optionString(args.options, 'export') !== undefined ? { exportPath: optionString(args.options, 'export')! } : {}),
     ...(optionString(args.options, 'expected-unit') !== undefined ? { expectedUnit: optionString(args.options, 'expected-unit')! } : {}),
     ...(optionString(args.options, 'expected-max') !== undefined ? { expectedMaxDimension: optionString(args.options, 'expected-max')! } : {}),
     ...(optionString(args.options, 'tolerance') !== undefined ? { tolerancePercent: optionString(args.options, 'tolerance')! } : {}),
@@ -478,9 +558,12 @@ Usage:
   tim3d demo <${DEMOS.join('|')}> [--session <id>] [--format <fmt>] [--out <file>]
   tim3d export <session> --format <fmt> [--out <file>] [--view <view>] [--size <px>]
   tim3d bake <session> <surface|subd> [--thickness <u>] [--name <solid>] [--keep-source] [--auto-thickness]
+  tim3d eval <dataset.json> [--manifests <dir|file>] [--json]
   tim3d check <session> [--category general|landmark|plush|mechanical|vessel]
                 [--expected-unit <u>] [--expected-max <u>] [--tolerance <pct>]
-                [--prompt <wish>] [--json] [--out <wishcheck.json>]
+                [--case-id <id>] [--prompt <wish>] [--finish-stage studio|external|mixed]
+                [--finish-note <text>] [--render <png>] [--export <glb/step/stl>]
+                [--json] [--out <wishcheck.json>]
   tim3d hide <session> <surface>
   tim3d show <session> <surface>
   tim3d inspect <session> [--json]
@@ -504,6 +587,7 @@ Examples:
   tim3d inspect cli-vessel
   tim3d bake cli-vessel tidal_vessel
   tim3d check cli-vessel --category vessel --expected-unit mm --out ./wishcheck.json
+  tim3d eval docs/wish-eval/wishes.v1.json --manifests ./wishcheck-manifests
   tim3d export cli-vessel --format step --out ./vessel.step
   tim3d sessions
 
@@ -513,8 +597,10 @@ Data:
   The DSH plugin and the Studio view use the same persisted documents.
   bake turns a NURBS sheet or SubD cage into a Sculta solid; the source is hidden
   by default (pass --keep-source to retain it). check is the read-only WishCheck
-  acceptance report; --out writes its JSON manifest. Hiding or baking visible
-  freeform sources unlocks STEP/STL/OBJ/3MF/SVG.`);
+  acceptance report; --out writes its JSON manifest. eval validates the versioned
+  Wish evaluation dataset and aggregates matching manifests; --json makes either
+  command machine-readable. Hiding or baking visible freeform sources unlocks
+  STEP/STL/OBJ/3MF/SVG.`);
 }
 
 export async function main(argv: string[]): Promise<void> {
@@ -533,6 +619,10 @@ export async function main(argv: string[]): Promise<void> {
   if (command === 'sessions') {
     const dirs = resolveStateDirs(args.options);
     listSessions(dirs.stateDir, dirs.exportDir, args.options['json'] === true);
+    return;
+  }
+  if (command === 'eval') {
+    await evalCommand(args);
     return;
   }
   const service = makeService(args.options);

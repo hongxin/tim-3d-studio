@@ -48,6 +48,12 @@ export interface StudioFileHost {
   ensureParent(path: string): void;
   /** Write export bytes. */
   write(path: string, bytes: Uint8Array): void;
+  /**
+   * Optional read-only file metadata used by WishCheck evidence. Hosts without
+   * filesystem access may omit it; the report then marks file existence as
+   * unverified instead of guessing.
+   */
+  stat?(path: string): { exists: boolean; bytes?: number; mtimeMs?: number };
 }
 
 export interface StudioEngineHost {

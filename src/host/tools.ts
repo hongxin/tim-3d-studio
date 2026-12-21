@@ -14,7 +14,7 @@ import type { SubdivisionView, SurfaceView } from '../shared/contract.js';
 import type { DdgSessionReport } from '../core/ddg/session.js';
 import { fmtNum, truncate } from './format.js';
 import { publicErrorMessage } from '../core/errors.js';
-import { WISH_CATEGORY_IDS } from '../core/wish/categories.js';
+import { WISH_CATEGORY_IDS, WISH_FINISH_STAGES } from '../core/wish/categories.js';
 
 interface ToolExecLike {
   agent?: { id?: string };
@@ -534,7 +534,7 @@ export function registerTim3dTools(ctx: any, service: StudioService): void {
     name: 'tim3d_studio',
     description: [
       'Inspect, reference, render, export, check, or time-travel the live Tim 3D Studio document.',
-      'Actions: inspect = semantic scene + geometry facts + warnings; reference = load tool syntax on demand (topics workflow, wish, nurbs, subd, ddg, sculta, sculta:deform, sculta:curves, ...); check = read-only WishCheck acceptance report (watertight/manifold solids, winding, connected components, visible open NURBS/SubD, units, optional size target, approximate Boolean, solid-only readiness), optionally write a JSON manifest; render = write a studio PNG (optionally limitPreview for SubD; closed tagged cages use crease/corner rules, open tagged fall back); export = write GLB, 3DM, STEP, STL, OBJ, 3MF, SVG, or PNG; undo/redo; reset (clears geometry, itself undoable).',
+      'Actions: inspect = semantic scene + geometry facts + warnings; reference = load tool syntax on demand (topics workflow, wish, nurbs, subd, ddg, sculta, sculta:deform, sculta:curves, ...); check = WishCheck acceptance report (watertight/manifold solids, winding, connected components, visible open NURBS/SubD, units, optional size target, approximate Boolean, solid-only readiness, declared finish stage and optional deliverable-file evidence), optionally write a JSON manifest; render = write a studio PNG (optionally limitPreview for SubD; closed tagged cages use crease/corner rules, open tagged fall back); export = write GLB, 3DM, STEP, STL, OBJ, 3MF, SVG, or PNG; undo/redo; reset (clears geometry, itself undoable).',
       'GLB includes all visible NURBS and solids; 3DM contains exact NURBS surfaces plus solid meshes via OpenNURBS; STEP/STL/OBJ/3MF/SVG carry Sculta solids only and require NURBS surfaces to be hidden or baked. Relative paths resolve to the current working directory; omitted paths go to the configured exports folder.',
     ].join(' '),
     parameters: {
@@ -548,7 +548,12 @@ export function registerTim3dTools(ctx: any, service: StudioService): void {
       labels: { type: 'boolean', description: 'PNG view labels (default false).' },
       limitPreview: { type: 'boolean', description: 'For render/export PNG: use exact SubD limit previews where available.' },
       category: { type: 'string', enum: [...WISH_CATEGORY_IDS], description: 'For action=check: wish category (general, landmark, plush, mechanical, vessel); default general.' },
+      caseId: { type: 'string', description: 'For action=check: optional stable evaluation-case id recorded in the report/manifest.' },
       prompt: { type: 'string', description: 'For action=check: optional original wish text recorded in the report/manifest.' },
+      finishStage: { type: 'string', enum: [...WISH_FINISH_STAGES], description: 'For action=check: studio (Studio-native finish), external (external finish not in GLB), mixed, or unspecified; default unspecified.' },
+      finishNote: { type: 'string', description: 'For action=check: description of an external/mixed finishing step and the tool used.' },
+      renderPath: { type: 'string', description: 'For action=check: optional path to the rendered PNG; existence, size and freshness are recorded.' },
+      exportPath: { type: 'string', description: 'For action=check: optional path to the exported GLB/STEP/STL; existence, size and freshness are recorded.' },
       expectedUnit: { type: 'string', enum: [...VALID_UNITS], description: 'For action=check: optional expected document unit.' },
       expectedMaxDimension: { type: 'number', description: 'For action=check: optional expected longest visible edge in the document unit.' },
       tolerancePercent: { type: 'number', description: 'For action=check: size tolerance percentage for expectedMaxDimension (default 10).' },
@@ -596,7 +601,12 @@ export function registerTim3dTools(ctx: any, service: StudioService): void {
           case 'check': {
             const result = await service.wishCheck(sessionId, {
               ...(args.category !== undefined ? { category: args.category } : {}),
+              ...(args.caseId !== undefined ? { caseId: args.caseId } : {}),
               ...(args.prompt !== undefined ? { prompt: args.prompt } : {}),
+              ...(args.finishStage !== undefined ? { finishStage: args.finishStage } : {}),
+              ...(args.finishNote !== undefined ? { finishNote: args.finishNote } : {}),
+              ...(args.renderPath !== undefined ? { renderPath: args.renderPath } : {}),
+              ...(args.exportPath !== undefined ? { exportPath: args.exportPath } : {}),
               ...(args.expectedUnit !== undefined ? { expectedUnit: args.expectedUnit } : {}),
               ...(args.expectedMaxDimension !== undefined ? { expectedMaxDimension: args.expectedMaxDimension } : {}),
               ...(args.tolerancePercent !== undefined ? { tolerancePercent: args.tolerancePercent } : {}),

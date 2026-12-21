@@ -88,8 +88,8 @@ import { meshTopologyReport, weldTriangleMesh } from '../geometry/weld.js';
 import { parseGlb } from '../geometry/glb.js';
 import { hexToRgba } from '../color.js';
 import { bytesToBase64, utf8ToBytes } from '../encoding.js';
-import { buildWishCheck, formatWishCheckReport, type WishCheckReport } from '../wish/check.js';
-import { isWishCategory, WISH_CATEGORY_IDS, type WishCategory } from '../wish/categories.js';
+import { buildWishCheck, formatWishCheckReport, type WishCheckReport, type WishFileEvidence } from '../wish/check.js';
+import { isWishCategory, isWishFinishStage, WISH_CATEGORY_IDS, WISH_FINISH_STAGES, type WishCategory } from '../wish/categories.js';
 import type { StudioPorts } from '../../ports/studio.js';
 import type {
   ActionResponse,
@@ -128,7 +128,12 @@ export interface SessionEvent {
 
 export interface WishCheckOptions {
   category?: string;
+  caseId?: string;
   prompt?: string;
+  finishStage?: string;
+  finishNote?: string;
+  renderPath?: string;
+  exportPath?: string;
   expectedUnit?: string;
   expectedMaxDimension?: number | string;
   tolerancePercent?: number | string;
@@ -2102,6 +2107,13 @@ export class StudioCore {
       throw new Tim3dError(`Unknown wish category "${String(options.category)}" (use ${WISH_CATEGORY_IDS.join(', ')})`);
     }
     const category: WishCategory = categoryRaw;
+    const caseId = options.caseId !== undefined ? String(options.caseId).trim() : undefined;
+    if (caseId !== undefined && (caseId.length === 0 || caseId.length > 200)) throw new Tim3dError('caseId must be a non-empty string of at most 200 characters');
+    const finishStageRaw = options.finishStage === undefined ? 'unspecified' : String(options.finishStage).trim().toLowerCase();
+    if (!isWishFinishStage(finishStageRaw)) {
+      throw new Tim3dError(`Unknown finish stage "${String(options.finishStage)}" (use ${WISH_FINISH_STAGES.join(', ')})`);
+    }
+    const finishStage = finishStageRaw;
     let expectedUnit: Unit | undefined;
     if (options.expectedUnit !== undefined && String(options.expectedUnit).trim() !== '') {
       const raw = String(options.expectedUnit).trim().toLowerCase();
@@ -2113,12 +2125,30 @@ export class StudioCore {
     const snapshot = await this.getSnapshot(sessionId);
     const hasSculta = session.doc.sculta.blocks.length > 0 || Object.keys(session.doc.sculta.assets).length > 0;
     const runtimeError = hasSculta && !session.runtime ? (session.lastError ?? 'The Sculta layer is unavailable') : undefined;
+    const fileEvidence = (rawPath: string | undefined): WishFileEvidence | undefined => {
+      if (rawPath === undefined || String(rawPath).trim() === '') return undefined;
+      const resolved = this.ports.files.resolveUserPath(String(rawPath).trim(), '');
+      const stat = this.ports.files.stat?.(resolved.path);
+      return {
+        path: resolved.path,
+        exists: stat ? stat.exists : null,
+        ...(stat?.bytes !== undefined ? { bytes: stat.bytes } : {}),
+        ...(stat?.mtimeMs !== undefined ? { mtimeMs: stat.mtimeMs } : {}),
+      };
+    };
+    const renderFile = fileEvidence(options.renderPath);
+    const exportFile = fileEvidence(options.exportPath);
     const report = buildWishCheck({
       doc: session.doc,
       snapshot,
       observation: session.runtime?.inspect() ?? null,
       category,
+      ...(caseId !== undefined ? { caseId } : {}),
       ...(options.prompt !== undefined ? { prompt: String(options.prompt) } : {}),
+      finishStage,
+      ...(options.finishNote !== undefined && String(options.finishNote).trim() !== '' ? { finishNote: String(options.finishNote).trim() } : {}),
+      ...(renderFile !== undefined ? { renderFile } : {}),
+      ...(exportFile !== undefined ? { exportFile } : {}),
       ...(expectedUnit !== undefined ? { expectedUnit } : {}),
       ...(options.expectedMaxDimension !== undefined ? { expectedMaxDimension: Number(options.expectedMaxDimension) } : {}),
       ...(options.tolerancePercent !== undefined ? { tolerancePercent: Number(options.tolerancePercent) } : {}),

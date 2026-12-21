@@ -100,6 +100,15 @@ export function createNodeStudioPorts(paths: NodeStudioPaths): StudioPorts {
       write(target, bytes) {
         fs.writeFileSync(target, bytes);
       },
+      stat(target) {
+        try {
+          const info = fs.statSync(target);
+          if (!info.isFile()) return { exists: false };
+          return { exists: true, bytes: info.size, mtimeMs: info.mtimeMs };
+        } catch {
+          return { exists: false };
+        }
+      },
     },
     engines: {
       sculta: nodeScultaEngine,

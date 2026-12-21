@@ -11,6 +11,8 @@ Wish reliability.
 - Add `tim3d_subd(action="bake")`: closed SubD cages load directly; open cages solidify with an explicit or automatic thickness; the editable source stays hidden by default.
 - Make NURBS bake search a smaller-thickness fallback when thickness is omitted, or when `autoThickness=true` is passed.
 - Add bridge and WishCheck tests plus MCP bridge coverage for the new actions; document the Wish reliability plan and its remaining limits.
+- Record optional `caseId`, `finishStage`, `finishNote`, `renderPath` and `exportPath` in WishCheck; verify deliverable files exist, are non-empty and are fresh relative to the document.
+- Add a versioned 14-case Wish evaluation dataset (`docs/wish-eval/`) and `tim3d eval` CLI to validate datasets and aggregate WishCheck evidence by case id.
 
 ## [0.3.0] - 2026-12-19
 

@@ -34,7 +34,7 @@ Tim 3D Studio 是原生 [DeepSeek Harness](https://github.com/deepseek-ai/deepse
 
 **一句话进去，一个校验过的模型出来。** 不需要 3D 基础。把下面任一句粘进对话，Agent 自己选内核、建模、校验、渲染并导出。除 Tidal Vessel 外都是一次许愿的实测结果；Tidal Vessel 是轮廓线参考。
 
-产品级许愿从类别契约开始：先调用 `tim3d_studio(action="reference", topic="wish")`，里面是地标、毛绒、机械、器物与通用道具的默认值和填空模板。建模结束后调用 `tim3d_studio(action="check", category=...)`，用只读的 WishCheck 检查文档级交付：水密/流形实体、连通分量、可见自由曲面、单位、可选尺寸目标、近似布尔，以及是否满足仅实体格式的要求；它也可以写出一份 JSON manifest。WishCheck 不判断像不像、构图好坏或渲染收尾是否真的在 GLB 里——那些仍要看 3/4 渲染图。完整的类别契约、本切片与下一步计划见[许愿可靠性计划](docs/WISH_RELIABILITY.zh.md)。
+产品级许愿从类别契约开始：先调用 `tim3d_studio(action="reference", topic="wish")`，里面是地标、毛绒、机械、器物与通用道具的默认值和填空模板。建模结束后调用 `tim3d_studio(action="check", category=...)`，用只读的 WishCheck 检查文档级交付：水密/流形实体、连通分量、可见自由曲面、单位、可选尺寸目标、近似布尔、仅实体就绪状态、声明的收尾阶段（`studio` / `external` / `mixed`），以及可选的 render/export 文件证据与新鲜度；它也可以写出一份 JSON manifest。WishCheck 不判断像不像、构图好坏或渲染收尾是否真的在 GLB 里——那些仍要看 3/4 渲染图。固定的 14 例基准与证据汇总工具见 [许愿评测](docs/wish-eval/README.zh-CN.md)。完整的类别契约、本切片与下一步计划见[许愿可靠性计划](docs/WISH_RELIABILITY.zh.md)。
 
 <table>
   <tr>
@@ -296,7 +296,7 @@ Sculta 依据其 GPL-3.0-or-later 许可证使用。Sculta 的版权仍归其作
 | `tim3d_solid` | 执行一段事务式 Sculta-Pipe 程序：水密实体、CSG、倒角、壳体、管道、齿轮、螺纹与材质。`strict` 模式会回滚非水密结果。 |
 | `tim3d_nurbs` | 创建精确有理 NURBS 曲面（`grid`、`loft`、`sweep`、`revolve`），检查、编辑控制点/权重/节点/材质、删除、烘焙为 Sculta 实体，或执行只读的解析工艺分析。 |
 | `tim3d_subd` | 创建、检查、编辑或删除语义化 Catmull–Clark/Loop 控制笼：控制点、显示级别、锐边、半锐边、角点、控制笼细分、环线插入与极限探测；闭合控制笼可直接烘焙，开放控制笼按厚度烘焙为 Sculta 实体。 |
-| `tim3d_studio` | 检查实时场景、加载语法参考（含 `wish`）、渲染、导出、运行只读的 WishCheck 验收、撤销/重做或重置。 |
+| `tim3d_studio` | 检查实时场景、加载语法参考（含 `wish`）、渲染、导出、执行带收尾与文件证据的只读 WishCheck 验收、撤销/重做或重置。 |
 | `tim3d_ddg` | 对 Sculta 部件、焊接后的 NURBS 网格与派生的 SubD 网格执行只读的网格与离散微分几何（DDG）诊断：拓扑、质量、曲率、Laplace 残差、接缝、边界到曲面关系，以及可选的包含采样。 |
 | `tim3d_fit` | 把实时 NURBS 曲面或 SubD 控制笼拟合到正交轮廓目标；默认只试算，`apply=true` 才提交。 |
 
@@ -347,6 +347,7 @@ node bin/tim3d.mjs demo aurora --format glb --out ./aurora.glb
 node bin/tim3d.mjs demo vessel --format 3dm --out ./vessel.3dm
 node bin/tim3d.mjs inspect cli-vessel
 node bin/tim3d.mjs check cli-vessel --category vessel --out ./wishcheck.json
+node bin/tim3d.mjs eval docs/wish-eval/wishes.v1.json --manifests ./wishcheck-manifests
 node bin/tim3d.mjs bake cli-vessel tidal_vessel
 node bin/tim3d.mjs export cli-vessel --format step --out ./vessel.step
 node bin/tim3d.mjs render cli-vessel --out ./vessel.png --view iso --size 1600
@@ -366,6 +367,7 @@ node bin/tim3d.mjs sessions
 | 理解运行时、架构图、文档模型与事务 | [架构](docs/ARCHITECTURE.md) |
 | 查看许愿模式实测 | [许愿。握住它。](docs/WISHES.zh.md) |
 | 阅读许愿可靠性计划与 WishCheck 契约 | [许愿可靠性](docs/WISH_RELIABILITY.zh.md) |
+| 运行或查看固定许愿基准 | [许愿评测](docs/wish-eval/README.zh-CN.md) |
 | 接入另一个 MCP 客户端 | [通过 MCP 使用同一套工具](#use-the-same-tools-over-mcp) |
 | 查看安装后的插件详情页 | [插件详情](docs/DETAIL.md) · [中文](docs/DETAIL.zh.md) |
 | 查看发行历史 | [变更记录](CHANGELOG.md) |
@@ -400,7 +402,7 @@ npm run studio    # 构建并启动开发用 QA 服务
 - SubD 是带派生预览的语义化控制笼，尚不是完整的生产级 SubD 内核。界面内的控制点与锐边编辑、开放带标签控制笼的极限预览，以及部分边界/标签交互仍不完整；`tim3d_subd` 可以编辑控制点与标签。派生网格本身不是 Sculta 实体；请用 `tim3d_subd(action="bake")`，或在导出仅含实体的格式时隐藏它。
 - Coons 曲面、直纹面与升阶已在 NURBS 内核中实现，但尚未通过 `tim3d_nurbs` 工具暴露。
 - 烘焙使用离散化。很厚或强烈扭曲的片体可能自交；省略厚度时默认烘焙会尝试更小的厚度阶梯，但显式厚度不会静默改小，除非设置 `autoThickness=true`。
-- WishCheck 是文档与交付准备度检查。它不能判断模型是否像目标、相机构图是否好，或渲染收尾（例如 Cycles 程序化毛发）是否真的存在于 GLB 中。
+- WishCheck 与 `tim3d eval` 是文档/证据门禁。它不能判断模型是否像目标、相机构图是否好，或渲染收尾（例如 Cycles 程序化毛发）是否真的存在于 GLB 中。评测工具只校验 manifest，不运行建模会话，也不能替代人工审阅。
 - DDG 诊断运行在派生三角形网格上，结果依赖离散精度。NURBS 工艺分析是精确曲率/接缝的路径。
 - 轮廓拟合是在给定目标附近的局部优化。在一次运行中，轮廓边集合、可见性符号与最近目标分配会被固定；它不是渲染器，也不恢复任意拓扑。
 - WebGL 视口使用标准深度缓冲，不应用 polygon offset。在 1:100 这类小尺度下，重合或几乎重合的表面——例如覆盖在主体上的一层独立贴花壳——可能产生 z-fighting。请把颜色边界建在主体上，或保留足够的表面间距。

@@ -34,7 +34,7 @@ Tim 3D Studio is a native [DeepSeek Harness](https://github.com/deepseek-ai/deep
 
 **One sentence in, one validated object out.** No 3D background needed. Copy one of these sentences into Chat — the agent chooses the kernel, builds, checks, renders and exports. All but the Tidal Vessel are one-shot wish results; the Tidal Vessel is the silhouette-first reference.
 
-For a category-aware wish, start with `tim3d_studio(action="reference", topic="wish")`; it holds the defaults and fill-in templates for landmarks, plush toys, mechanical parts, vessels and general props. Finish with `tim3d_studio(action="check", category=...)`, a document-level WishCheck that reports watertight/manifold solids, connected components, visible freeform sources, units, an optional size target, approximate Booleans and solid-only readiness. It can also write a JSON manifest. WishCheck does not judge likeness, composition, or whether a render finish is plausible; inspect the 3/4 render for that. See the [Wish reliability plan](docs/WISH_RELIABILITY.md) for the contract, this slice, and the next priorities.
+For a category-aware wish, start with `tim3d_studio(action="reference", topic="wish")`; it holds the defaults and fill-in templates for landmarks, plush toys, mechanical parts, vessels and general props. Finish with `tim3d_studio(action="check", category=...)`, a document-level WishCheck that reports watertight/manifold solids, connected components, visible freeform sources, units, an optional size target, approximate Booleans, solid-only readiness, a declared finish stage (`studio`, `external` or `mixed`) and optional render/export file evidence with freshness. It can also write a JSON manifest. WishCheck does not judge likeness, composition, or whether a render finish is plausible; inspect the 3/4 render for that. A fixed 14-case benchmark and its evidence harness are documented in [Wish evaluation](docs/wish-eval/README.md). See the [Wish reliability plan](docs/WISH_RELIABILITY.md) for the contract, this slice, and the next priorities.
 
 <table>
   <tr>
@@ -285,7 +285,7 @@ The six tools are the agent's hands on the same document:
 | `tim3d_solid` | Run one transactional Sculta-Pipe program: watertight solids, CSG, bevels, shells, pipes, gears, threads and materials. `strict` mode rolls back non-watertight results. |
 | `tim3d_nurbs` | Create exact rational NURBS surfaces (`grid`, `loft`, `sweep`, `revolve`), inspect, edit points/weights/knots/materials, delete, bake to a Sculta solid, or run the read-only analytic craft analysis. |
 | `tim3d_subd` | Create, inspect, edit or delete semantic Catmull–Clark/Loop cages: cage points, display level, creases, semi-sharp tags, corners, cage refinement, ring loops and limit probes; bake closed cages directly or open cages with a solidify thickness into Sculta solids. |
-| `tim3d_studio` | Inspect the live scene, load syntax references (including `wish`), render, export, run read-only WishCheck acceptance, undo/redo, or reset. |
+| `tim3d_studio` | Inspect the live scene, load syntax references (including `wish`), render, export, run read-only WishCheck acceptance with finish/file evidence, undo/redo, or reset. |
 | `tim3d_ddg` | Read-only mesh and discrete differential-geometry (DDG) diagnostics over Sculta parts, welded NURBS tessellations and derived SubD meshes: topology, quality, curvature, Laplacian residuals, seams, boundary-to-surface relations and optional containment sampling. |
 | `tim3d_fit` | Fit a live NURBS surface or SubD cage to orthographic silhouette targets. Dry-run unless `apply=true`. |
 
@@ -334,6 +334,7 @@ node bin/tim3d.mjs demo aurora --format glb --out ./aurora.glb
 node bin/tim3d.mjs demo vessel --format 3dm --out ./vessel.3dm
 node bin/tim3d.mjs inspect cli-vessel
 node bin/tim3d.mjs check cli-vessel --category vessel --out ./wishcheck.json
+node bin/tim3d.mjs eval docs/wish-eval/wishes.v1.json --manifests ./wishcheck-manifests
 node bin/tim3d.mjs bake cli-vessel tidal_vessel
 node bin/tim3d.mjs export cli-vessel --format step --out ./vessel.step
 node bin/tim3d.mjs render cli-vessel --out ./vessel.png --view iso --size 1600
@@ -351,6 +352,7 @@ Run `node bin/tim3d.mjs help` for the full command list. State defaults to `~/.t
 | Understand the runtime, diagrams, document model and transactions | [Architecture](docs/ARCHITECTURE.md) |
 | See the Wish-mode field report | [Wish it. Hold it.](docs/WISHES.md) |
 | Read the Wish reliability plan and WishCheck contract | [Wish reliability](docs/WISH_RELIABILITY.md) |
+| Run or review the fixed Wish benchmark | [Wish evaluation](docs/wish-eval/README.md) |
 | Connect another MCP client | [Use the same tools over MCP](#use-the-same-tools-over-mcp) |
 | Read the installed plugin's detail page | [Plugin detail](docs/DETAIL.md) · [中文](docs/DETAIL.zh.md) |
 | See release history | [Changelog](CHANGELOG.md) |
@@ -383,7 +385,7 @@ Issues and pull requests are welcome. Read [Contributing](CONTRIBUTING.md) for t
 - SubD is a semantic cage with a derived preview, not a complete production SubD kernel. UI cage-point and crease-tag editing, open tagged-cage limit previews and some boundary/tag interactions remain incomplete; `tim3d_subd` can edit cage points and tags. The derived mesh is not a Sculta solid by itself; use `tim3d_subd(action="bake")`, or hide it for solid-only exports.
 - Coons patches, ruled surfaces and degree elevation exist in the NURBS kernel but are not exposed through the `tim3d_nurbs` tool yet.
 - Baking uses tessellation. A thick, strongly twisted sheet can self-intersect; the default bake retries a decreasing thickness ladder when thickness is omitted, but an explicit thickness still fails rather than silently changing unless `autoThickness=true`.
-- WishCheck is a document and delivery-readiness check. It cannot judge whether the model looks like the subject, whether the camera composition is good, or whether a rendered finish (for example procedural Cycles fur) is actually present in the GLB.
+- WishCheck and `tim3d eval` are document/evidence gates. They cannot judge whether the model looks like the subject, whether the camera composition is good, or whether a rendered finish (for example procedural Cycles fur) is actually present in the GLB. The eval harness validates manifests; it does not run modeling sessions or replace manual review.
 - DDG diagnostics run on derived triangle meshes and are tessellation-dependent. The NURBS craft analysis is the exact-curvature/seam path.
 - Silhouette fitting is a local optimizer around supplied targets. Silhouette edge sets, visibility signs and nearest-target assignments are held fixed for a run; it is not a renderer and does not recover arbitrary topology.
 - The WebGL viewport uses a standard depth buffer and does not apply polygon offset. Coincident or nearly coincident surfaces — for example a separate decal shell on top of a body — can z-fight at small scales. Model color boundaries as part of the body or keep enough surface separation.

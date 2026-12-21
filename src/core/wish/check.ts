@@ -13,7 +13,7 @@ import type { StudioSnapshot } from '../../shared/contract.js';
 import type { SceneDocument, Unit } from '../document.js';
 import { nowIso } from '../document.js';
 import type { Vec3 } from '../math.js';
-import { getWishCategorySpec, type WishCategory } from './categories.js';
+import { getWishCategorySpec, isWishFinishStage, type WishCategory, type WishFinishStage } from './categories.js';
 
 export type WishCheckStatus = 'pass' | 'warn' | 'fail' | 'info';
 
@@ -22,6 +22,21 @@ export interface WishCheckItem {
   title: string;
   status: WishCheckStatus;
   detail: string;
+}
+
+export interface WishFileEvidence {
+  path: string;
+  /** null means the host could not inspect files. */
+  exists: boolean | null;
+  bytes?: number;
+  mtimeMs?: number;
+}
+
+export interface WishFinishRecord {
+  stage: WishFinishStage;
+  note?: string;
+  render?: WishFileEvidence & { fresh: boolean | null };
+  export?: WishFileEvidence & { fresh: boolean | null };
 }
 
 export interface WishCheckBounds {
@@ -66,6 +81,7 @@ export interface WishCheckReport {
   title: string;
   revision: number;
   unit: Unit;
+  caseId?: string;
   prompt?: string;
   expectedUnit?: Unit;
   expectedMaxDimension?: number;
@@ -105,6 +121,7 @@ export interface WishCheckReport {
     expected: string[];
     solidOnlyReady: boolean;
   };
+  finish: WishFinishRecord;
 }
 
 export interface WishCheckInput {
@@ -112,11 +129,16 @@ export interface WishCheckInput {
   snapshot: StudioSnapshot;
   observation: ScultaObservation | null;
   category: WishCategory;
+  caseId?: string;
   prompt?: string;
   expectedUnit?: Unit;
   expectedMaxDimension?: number;
   tolerancePercent?: number;
   runtimeError?: string;
+  finishStage?: WishFinishStage;
+  finishNote?: string;
+  renderFile?: WishFileEvidence;
+  exportFile?: WishFileEvidence;
   now?: string;
 }
 
@@ -166,6 +188,26 @@ function visibleBounds(doc: SceneDocument, snapshot: StudioSnapshot): WishCheckB
   };
 }
 
+function finishFileEvidence(
+  file: WishFileEvidence | undefined,
+  updatedAt: string,
+): (WishFileEvidence & { fresh: boolean | null }) | undefined {
+  if (!file) return undefined;
+  const updatedMs = Date.parse(updatedAt);
+  const fresh = file.exists === true && file.mtimeMs !== undefined && Number.isFinite(updatedMs)
+    ? file.mtimeMs >= updatedMs - 2000
+    : null;
+  return { ...file, fresh };
+}
+
+function describeEvidence(file: (WishFileEvidence & { fresh: boolean | null }) | undefined): string {
+  if (!file) return 'not supplied';
+  if (file.exists === null) return `${file.path} (existence unverified)`;
+  if (!file.exists) return `${file.path} (missing)`;
+  const size = file.bytes !== undefined ? `, ${file.bytes} bytes` : '';
+  return `${file.path} (exists${size}${file.fresh === false ? ', older than document' : file.fresh === true ? ', fresh' : ''})`;
+}
+
 function statusLabel(status: WishCheckStatus): string {
   switch (status) {
     case 'pass': return 'PASS';
@@ -185,6 +227,7 @@ export function formatWishCheckReport(report: WishCheckReport): string {
       ? `Bounds (source geometry): ${report.scene.bounds.size.map((value) => rounded(value)).join(' × ')} ${report.unit}; longest edge ${report.scene.bounds.longestEdge} ${report.unit}.`
       : 'Bounds: no visible geometry.',
     `Solid-only formats ready: ${report.deliverables.solidOnlyReady ? 'yes' : 'no'}; expected: ${report.deliverables.expected.join('; ')}.`,
+    `Finish: ${report.finish.stage}${report.finish.note ? ` — ${report.finish.note}` : ''}; render: ${describeEvidence(report.finish.render)}; export: ${describeEvidence(report.finish.export)}${report.caseId ? `; case: ${report.caseId}` : ''}.`,
     `Checks (${counts.pass} pass, ${counts.warn} warn, ${counts.fail} fail, ${counts.info} info):`,
     ...report.checks.map((check) => `  [${statusLabel(check.status)}] ${check.id} — ${check.title}: ${check.detail}`),
     'Scope: document-level acceptance only. Inspect the 3/4 render and (when complex) a side/back view for likeness and finish; this check cannot judge image composition.',
@@ -202,6 +245,13 @@ export function buildWishCheck(input: WishCheckInput): WishCheckReport {
   if (input.expectedMaxDimension !== undefined && (!Number.isFinite(input.expectedMaxDimension) || input.expectedMaxDimension <= 0)) {
     throw new Error('expectedMaxDimension must be finite and > 0');
   }
+  if (input.finishStage !== undefined && !isWishFinishStage(input.finishStage)) {
+    throw new Error(`finishStage must be one of ${['unspecified', 'studio', 'external', 'mixed'].join(', ')}`);
+  }
+  const finishStage: WishFinishStage = input.finishStage ?? 'unspecified';
+  const finishNote = input.finishNote?.trim() || undefined;
+  const renderFile = finishFileEvidence(input.renderFile, doc.updatedAt);
+  const exportFile = finishFileEvidence(input.exportFile, doc.updatedAt);
   const solids: WishSolidRecord[] = snapshot.solids.map((part) => ({
     name: part.name,
     tris: part.tris,
@@ -298,6 +348,35 @@ export function buildWishCheck(input: WishCheckInput): WishCheckReport {
       add('dimensions.expected', 'Overall size', within ? 'pass' : 'warn', `Longest visible edge is ${bounds.longestEdge} ${doc.unit}; expected ${input.expectedMaxDimension} ± ${tolerancePercent}%.`);
     }
   }
+  if (finishStage === 'unspecified') {
+    add('finish.stage', 'Finish stage', 'info', 'Not declared. Pass finishStage=studio|external|mixed so the evidence records how the final images relate to the GLB.');
+  } else if (finishStage === 'studio') {
+    add('finish.stage', 'Finish stage', 'pass', 'Studio-native finish declared.');
+  } else if (!finishNote) {
+    add('finish.stage', 'Finish stage', 'warn', `${finishStage} finish declared without finishNote; record the external tool/effect and note that it is not in the GLB.`);
+  } else {
+    add('finish.stage', 'Finish stage', 'pass', `${finishStage} finish declared: ${finishNote} (this finish is not in the GLB unless the note says otherwise).`);
+  }
+  const fileCheck = (id: string, title: string, file: (WishFileEvidence & { fresh: boolean | null }) | undefined): void => {
+    if (!file) return;
+    if (file.exists === null) {
+      add(id, title, 'info', `${file.path}: this host cannot verify file existence.`);
+    } else if (!file.exists) {
+      add(id, title, 'fail', `${file.path} does not exist.`);
+    } else if (file.bytes === 0) {
+      add(id, title, 'fail', `${file.path} exists but is empty.`);
+    } else if (file.fresh === false) {
+      add(id, title, 'warn', `${file.path} exists but is older than the current document revision; regenerate it before delivery.`);
+    } else {
+      add(id, title, 'pass', `${file.path} exists${file.bytes !== undefined ? ` (${file.bytes} bytes)` : ''}${file.fresh === true ? ' and is fresh' : '; freshness not verified'}.`);
+    }
+  };
+  if (renderFile || exportFile) {
+    fileCheck('deliverables.render', 'Render deliverable', renderFile);
+    fileCheck('deliverables.export', 'Export deliverable', exportFile);
+  } else {
+    add('deliverables.evidence', 'Deliverable files', 'info', 'No renderPath/exportPath supplied; file existence and freshness were not verified.');
+  }
 
   const summary = {
     ok: checks.every((check) => check.status !== 'fail'),
@@ -322,6 +401,7 @@ export function buildWishCheck(input: WishCheckInput): WishCheckReport {
     title: doc.title,
     revision: doc.revision,
     unit: doc.unit,
+    ...(input.caseId !== undefined ? { caseId: input.caseId } : {}),
     ...(input.prompt !== undefined ? { prompt: input.prompt } : {}),
     ...(input.expectedUnit !== undefined ? { expectedUnit: input.expectedUnit } : {}),
     ...(input.expectedMaxDimension !== undefined ? { expectedMaxDimension: input.expectedMaxDimension } : {}),
@@ -361,6 +441,12 @@ export function buildWishCheck(input: WishCheckInput): WishCheckReport {
     deliverables: {
       expected: [...spec.deliverables],
       solidOnlyReady,
+    },
+    finish: {
+      stage: finishStage,
+      ...(finishNote !== undefined ? { note: finishNote } : {}),
+      ...(renderFile !== undefined ? { render: renderFile } : {}),
+      ...(exportFile !== undefined ? { export: exportFile } : {}),
     },
   };
 }

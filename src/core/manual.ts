@@ -58,9 +58,10 @@ do not require a second message.
 - Before modeling a product-grade wish, load \`tim3d_studio(action="reference", topic="wish")\`
   and choose the closest category template. Use its defaults for size, base,
   exclusions and expected deliverables unless the user overrides them.
-- Before finishing, run \`tim3d_studio(action="check", category=..., prompt=...)\`
-  (WishCheck). Treat FAIL as unfinished; include every WARN and its cause in the
-  report. The check also says whether the scene is ready for solid-only formats.
+- Before finishing, run \`tim3d_studio(action="check", category=..., prompt=...,\n  finishStage=..., finishNote=..., renderPath=..., exportPath=...)\` (WishCheck).
+  Treat FAIL as unfinished; include every WARN and its cause in the report. The
+  check also says whether the scene is ready for solid-only formats and whether
+  the declared render/export files exist and are fresh.
 - Ask only if the object is truly ambiguous and a wrong guess would be
   unusable. Otherwise choose the common interpretation and move on.
 - Do not reset or replace existing geometry in the document unless the user

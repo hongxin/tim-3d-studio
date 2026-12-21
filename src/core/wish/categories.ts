@@ -12,6 +12,15 @@
 export const WISH_CATEGORY_IDS = ['general', 'landmark', 'plush', 'mechanical', 'vessel'] as const;
 export type WishCategory = (typeof WISH_CATEGORY_IDS)[number];
 
+
+/** How the final visual outcome relates to the model inside the GLB. */
+export const WISH_FINISH_STAGES = ['unspecified', 'studio', 'external', 'mixed'] as const;
+export type WishFinishStage = (typeof WISH_FINISH_STAGES)[number];
+
+export function isWishFinishStage(value: unknown): value is WishFinishStage {
+  return typeof value === 'string' && (WISH_FINISH_STAGES as readonly string[]).includes(value);
+}
+
 export interface WishCategorySpec {
   id: WishCategory;
   label: string;
@@ -172,12 +181,14 @@ fill its template, keep the defaults that are not explicitly overridden, then mo
 After modeling, run the read-only acceptance gate:
 
 \`\`\`
-tim3d_studio action="check" category="<category>" prompt="<the wish>" path="<optional wish.json path>"
+tim3d_studio action="check" category="<category>" caseId="<optional eval id>" prompt="<the wish>" finishStage="studio|external|mixed" finishNote="<external finish detail>" renderPath="<png>" exportPath="<glb>" path="<optional wishcheck.json path>"
 \`\`\`
 
 The check proves document-level things: watertight solids, no non-manifold edges,
 consistent winding, single-component parts, visibility of freeform sources, units,
-optional size target, and whether the scene is ready for solid-only formats. It does
+optional size target, declared finish stage, and whether the scene is ready for
+solid-only formats. When renderPath/exportPath are supplied it records whether those
+files exist, their size, and whether they are fresh relative to the document. It does
 not judge likeness, composition, or whether a render finish is plausible; inspect the
 3/4 render yourself (and prefer a second side/back view when the object is complex).
 
@@ -197,11 +208,24 @@ ${categories}
 - Vessel: silhouette-first; NURBS + Sculta are both first-class.
 - General: use only the defaults that fit the object.
 
+## Finish contract
+
+Tim 3D Studio treats the live document and its GLB as the canonical 3D deliverable. The default 2048 px 3/4 PNG is a Studio render.
+
+Some wishes intentionally use a separate finishing step — for example procedural fur, a studio background, or a soft contact shadow generated in Cycles or another DCC. That is allowed, but it must be declared:
+
+- \`finishStage="studio"\` means the hero render and the delivered geometry came from Studio-native output.
+- \`finishStage="external"\` means the hero render contains an external finishing step that is not present in the GLB. Add a \`finishNote\` naming the tool and effect.
+- \`finishStage="mixed"\` means some visual evidence is Studio-native and some is external; describe it in \`finishNote\`.
+- Pass \`renderPath\` and \`exportPath\` when the files exist. WishCheck records their existence, size and freshness relative to the document; a missing or stale file is called out rather than silently accepted.
+
+A better hero image is never evidence that the GLB contains that finishing step. If the user wants the finish inside the downloadable asset, that is a separate modeling task (or a future first-class finish stage).
+
 ## The three things a Wish report must include
 
 1. What was made, including the overall dimensions and the kernel/part count.
-2. The WishCheck result, including every FAIL or WARN and whether the default
-   2048 px 3/4 PNG and GLB were produced.
+2. The WishCheck result, including every FAIL or WARN, the declared finish stage,
+   and whether the promised default deliverables exist on disk.
 3. Any assumption or external finishing step (for example, procedural fur in a
    Cycles hero render that is not present in the GLB).
 `;

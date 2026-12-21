@@ -155,3 +155,72 @@ test('WishCheck: optional unit/size checks and JSON manifest', async () => {
     fs.rmSync(ctx.dir, { recursive: true, force: true });
   }
 });
+
+test('WishCheck: finish stage, case id and deliverable file evidence', async () => {
+  const ctx = tempService();
+  try {
+    await ctx.service.addSolidBlock('s5', {
+      code: 'box_part = box(20, 20, 20, z0=0)',
+      strict: true,
+      label: 'box',
+    });
+    const renderPath = path.join(ctx.dir, 'hero.png');
+    const exportPath = path.join(ctx.dir, 'model.glb');
+    fs.writeFileSync(renderPath, 'not-a-real-png-but-exists');
+    fs.writeFileSync(exportPath, 'not-a-real-glb-but-exists');
+    const manifest = path.join(ctx.dir, 'evidence.json');
+    const result = await ctx.service.wishCheck('s5', {
+      category: 'general',
+      caseId: 'G-eval-case',
+      finishStage: 'external',
+      finishNote: 'Cycles procedural fur; not present in the GLB',
+      renderPath,
+      exportPath,
+      path: manifest,
+    });
+    assert.equal(result.report.caseId, 'G-eval-case');
+    assert.equal(result.report.finish.stage, 'external');
+    assert.equal(result.report.finish.note, 'Cycles procedural fur; not present in the GLB');
+    assert.equal(result.report.finish.render?.exists, true);
+    assert.equal(result.report.finish.render?.fresh, true);
+    assert.equal(result.report.finish.export?.exists, true);
+    assert.ok(result.report.checks.some((item) => item.id === 'finish.stage' && item.status === 'pass'));
+    assert.ok(result.report.checks.some((item) => item.id === 'deliverables.render' && item.status === 'pass'));
+    assert.ok(result.report.checks.some((item) => item.id === 'deliverables.export' && item.status === 'pass'));
+    assert.match(result.text, /Finish: external — Cycles procedural fur/);
+    const parsed = JSON.parse(fs.readFileSync(manifest, 'utf8')) as {
+      caseId?: string;
+      finish?: { stage?: string; render?: { fresh?: boolean | null } };
+    };
+    assert.equal(parsed.caseId, 'G-eval-case');
+    assert.equal(parsed.finish?.stage, 'external');
+    assert.equal(parsed.finish?.render?.fresh, true);
+
+    const missing = await ctx.service.wishCheck('s5', {
+      category: 'general',
+      finishStage: 'studio',
+      renderPath: path.join(ctx.dir, 'missing.png'),
+    });
+    assert.equal(missing.report.summary.ok, false);
+    assert.ok(missing.report.checks.some((item) => item.id === 'deliverables.render' && item.status === 'fail'));
+
+    const noNote = await ctx.service.wishCheck('s5', { category: 'general', finishStage: 'external' });
+    assert.equal(noNote.report.summary.verdict, 'ready-with-warnings');
+    assert.ok(noNote.report.checks.some((item) => item.id === 'finish.stage' && item.status === 'warn'));
+
+    const stalePath = path.join(ctx.dir, 'stale.png');
+    fs.writeFileSync(stalePath, 'stale');
+    const old = new Date(Date.now() - 60 * 60 * 1000);
+    fs.utimesSync(stalePath, old, old);
+    const stale = await ctx.service.wishCheck('s5', {
+      category: 'general',
+      finishStage: 'studio',
+      renderPath: stalePath,
+    });
+    assert.equal(stale.report.finish.render?.fresh, false);
+    assert.ok(stale.report.checks.some((item) => item.id === 'deliverables.render' && item.status === 'warn'));
+  } finally {
+    ctx.service.dispose();
+    fs.rmSync(ctx.dir, { recursive: true, force: true });
+  }
+});
