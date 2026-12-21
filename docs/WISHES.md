@@ -186,6 +186,8 @@ The wishes were run through the isolated `tim3d-wish` development profile with t
 
 Wish mode lives in the plugin's embedded `tim-3d-modeling` skill. Install the plugin, open a session with a 3D Studio, and paste a wish. The [README](../README.md#quick-start) covers installation; the [plugin detail](DETAIL.md) covers the tool surface.
 
+The Wish reliability slice adds a category contract and WishCheck. `tim3d_studio(action="reference", topic="wish")` returns templates and defaults for five categories; `tim3d_studio(action="check", category=..., prompt=...)` returns a document-level acceptance report and can write a JSON manifest. This field report remains the initial six-wish benchmark; see the [Wish reliability plan](WISH_RELIABILITY.md) for what the gate proves and which limits remain.
+
 A wish has room for four things—and for what to leave out:
 
 > **Make me a [object] with [the few features that make it recognizable], in [material and finish], about [size]. Leave out [anything that would distract]. Use mm for all dimensions.**

@@ -2,6 +2,16 @@
 
 All notable changes to Tim 3D Studio are documented here.
 
+## [Unreleased]
+
+Wish reliability.
+
+- Add the Wish category contract as `tim3d_studio(action="reference", topic="wish")`: five categories with defaults, fill-in templates, delivery expectations and category requirements.
+- Add read-only WishCheck as `tim3d_studio(action="check")`: watertight/manifold/winding/component checks, open visible NURBS/SubD, approximate-Boolean state, optional unit and size targets, solid-only readiness, and an optional `tim3d.wishcheck/1` JSON manifest. The same report is available from `tim3d check` in the CLI.
+- Add `tim3d_subd(action="bake")`: closed SubD cages load directly; open cages solidify with an explicit or automatic thickness; the editable source stays hidden by default.
+- Make NURBS bake search a smaller-thickness fallback when thickness is omitted, or when `autoThickness=true` is passed.
+- Add bridge and WishCheck tests plus MCP bridge coverage for the new actions; document the Wish reliability plan and its remaining limits.
+
 ## [0.3.0] - 2026-12-19
 
 Documentation.

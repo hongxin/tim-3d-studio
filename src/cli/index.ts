@@ -43,8 +43,13 @@ const VALUE_FLAGS = new Set([
   'title',
   'thickness',
   'name',
+  'category',
+  'expected-unit',
+  'expected-max',
+  'tolerance',
+  'prompt',
 ]);
-const BOOLEAN_FLAGS = new Set(['json', 'help', 'version', 'transparent', 'labels', 'keep-source']);
+const BOOLEAN_FLAGS = new Set(['json', 'help', 'version', 'transparent', 'labels', 'keep-source', 'auto-thickness']);
 
 interface CliArguments {
   positionals: string[];
@@ -132,6 +137,12 @@ function parseArguments(argv: string[]): CliArguments {
         return 'name';
       case 'keep-source':
         return 'keep-source';
+      case 'auto-thickness':
+        return 'auto-thickness';
+      case 'expected-unit':
+        return 'expected-unit';
+      case 'expected-max':
+        return 'expected-max';
       default:
         return key.replace(/^-+/, '');
     }
@@ -376,21 +387,63 @@ function surfaceByName(service: StudioService, sessionId: string, name: string |
 
 async function bakeCommand(args: CliArguments, service: StudioService): Promise<void> {
   const sessionId = sessionFrom(args);
-  const surface = surfaceByName(service, sessionId, surfacePositional(args));
+  const name = surfacePositional(args);
+  if (!name) throw new Error('A NURBS surface or SubD cage name is required (positional after the session)');
   const thicknessRaw = optionString(args.options, 'thickness');
   const thickness = thicknessRaw !== undefined ? Number(thicknessRaw) : undefined;
   if (thickness !== undefined && (!Number.isFinite(thickness) || thickness <= 0)) {
     throw new Error('--thickness must be a positive number');
   }
-  const result = await service.bakeSurface(
-    sessionId,
-    surface.id,
-    thickness,
-    optionString(args.options, 'name'),
-    args.options['keep-source'] !== true,
-    'human',
-  );
-  console.log(result.summary);
+  const autoThickness = args.options['auto-thickness'] === true;
+  const session = service.getSession(sessionId);
+  const surface = session.doc.surfaces.find((item) => item.name === name);
+  if (surface) {
+    const result = await service.bakeSurface(
+      sessionId,
+      surface.id,
+      thickness,
+      optionString(args.options, 'name'),
+      args.options['keep-source'] !== true,
+      'human',
+      autoThickness,
+    );
+    console.log(result.summary);
+    return;
+  }
+  const subdivision = session.doc.subdivisions.find((item) => item.name === name);
+  if (subdivision) {
+    const result = await service.bakeSubdivision(
+      sessionId,
+      subdivision.name,
+      thickness,
+      optionString(args.options, 'name'),
+      args.options['keep-source'] !== true,
+      'human',
+      autoThickness,
+    );
+    console.log(result.summary);
+    return;
+  }
+  throw new Error(`No NURBS surface or SubD "${name}" in session "${sessionId}"`);
+}
+
+async function checkCommand(args: CliArguments, service: StudioService): Promise<void> {
+  const sessionId = sessionFrom(args);
+  const result = await service.wishCheck(sessionId, {
+    ...(optionString(args.options, 'category') !== undefined ? { category: optionString(args.options, 'category')! } : {}),
+    ...(optionString(args.options, 'prompt') !== undefined ? { prompt: optionString(args.options, 'prompt')! } : {}),
+    ...(optionString(args.options, 'expected-unit') !== undefined ? { expectedUnit: optionString(args.options, 'expected-unit')! } : {}),
+    ...(optionString(args.options, 'expected-max') !== undefined ? { expectedMaxDimension: optionString(args.options, 'expected-max')! } : {}),
+    ...(optionString(args.options, 'tolerance') !== undefined ? { tolerancePercent: optionString(args.options, 'tolerance')! } : {}),
+    ...(optionString(args.options, 'out') !== undefined ? { path: optionString(args.options, 'out')! } : {}),
+  });
+  if (args.options['json'] === true) {
+    console.log(JSON.stringify(result.report, null, 2));
+    if (result.manifestPath) console.error(`Manifest: ${result.manifestPath}`);
+    return;
+  }
+  console.log(result.text);
+  if (result.manifestPath) console.log(`Manifest: ${result.manifestPath}`);
 }
 
 async function setVisibilityCommand(args: CliArguments, service: StudioService, visible: boolean): Promise<void> {
@@ -419,12 +472,15 @@ async function demoCommand(args: CliArguments, service: StudioService): Promise<
 }
 
 function printHelp(): void {
-  console.log(`Tim 3D Studio ${packageVersion()} — dual-kernel freeform modeling for DSH
+  console.log(`Tim 3D Studio ${packageVersion()} — AI-native NURBS, SubD and Sculta modeling for DSH
 
 Usage:
   tim3d demo <${DEMOS.join('|')}> [--session <id>] [--format <fmt>] [--out <file>]
   tim3d export <session> --format <fmt> [--out <file>] [--view <view>] [--size <px>]
-  tim3d bake <session> <surface> [--thickness <u>] [--name <solid>] [--keep-source]
+  tim3d bake <session> <surface|subd> [--thickness <u>] [--name <solid>] [--keep-source] [--auto-thickness]
+  tim3d check <session> [--category general|landmark|plush|mechanical|vessel]
+                [--expected-unit <u>] [--expected-max <u>] [--tolerance <pct>]
+                [--prompt <wish>] [--json] [--out <wishcheck.json>]
   tim3d hide <session> <surface>
   tim3d show <session> <surface>
   tim3d inspect <session> [--json]
@@ -447,6 +503,7 @@ Examples:
   tim3d export cli-vessel --format 3dm --out ./vessel.3dm
   tim3d inspect cli-vessel
   tim3d bake cli-vessel tidal_vessel
+  tim3d check cli-vessel --category vessel --expected-unit mm --out ./wishcheck.json
   tim3d export cli-vessel --format step --out ./vessel.step
   tim3d sessions
 
@@ -454,8 +511,10 @@ Data:
   State defaults to ~/.tim-3d-studio/sessions and exports to ~/.tim-3d-studio/exports.
   Override with TIM3D_STATE_DIR / TIM3D_EXPORT_DIR or --state-dir / --export-dir.
   The DSH plugin and the Studio view use the same persisted documents.
-  bake turns a NURBS sheet into a Sculta solid; the source is hidden by default
-  (pass --keep-source to retain it). Hiding NURBS unlocks STEP/STL/OBJ/3MF/SVG.`);
+  bake turns a NURBS sheet or SubD cage into a Sculta solid; the source is hidden
+  by default (pass --keep-source to retain it). check is the read-only WishCheck
+  acceptance report; --out writes its JSON manifest. Hiding or baking visible
+  freeform sources unlocks STEP/STL/OBJ/3MF/SVG.`);
 }
 
 export async function main(argv: string[]): Promise<void> {
@@ -487,6 +546,8 @@ export async function main(argv: string[]): Promise<void> {
       await exportCommand(args, service);
     } else if (command === 'bake') {
       await bakeCommand(args, service);
+    } else if (command === 'check') {
+      await checkCommand(args, service);
     } else if (command === 'hide') {
       await setVisibilityCommand(args, service, false);
     } else if (command === 'show') {

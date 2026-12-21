@@ -278,6 +278,15 @@ test('MCP stdio bridge serves the shared tim3d tools and speaks standard MCP', {
     assert.match(inspect.result.content[0].text, /mcp_subd/);
     assert.match(inspect.result.content[0].text, /b: WT=ok/);
 
+    const wishCheck = await client.request('tools/call', {
+      name: 'tim3d_studio',
+      arguments: { action: 'check', category: 'general', prompt: 'MCP wish probe' },
+    });
+    assert.equal(wishCheck.error, undefined);
+    assert.equal(wishCheck.result.isError, false);
+    assert.match(wishCheck.result.content[0].text, /WishCheck \[general\]/);
+    assert.match(wishCheck.result.content[0].text, /Checks \(/);
+
     const ddg = await client.request('tools/call', {
       name: 'tim3d_ddg',
       arguments: { action: 'inspect', name: 'b' },
@@ -364,6 +373,14 @@ test('MCP stdio bridge serves the shared tim3d tools and speaks standard MCP', {
     assert.equal(ddgContainment.result.isError, false);
     assert.match(ddgContainment.result.content[0].text, /Solid containment sampling/);
     assert.match(ddgContainment.result.content[0].text, /nested/);
+
+    const bakeSubd = await client.request('tools/call', {
+      name: 'tim3d_subd',
+      arguments: { action: 'bake', name: 'mcp_subd' },
+    });
+    assert.equal(bakeSubd.error, undefined);
+    assert.equal(bakeSubd.result.isError, false);
+    assert.match(bakeSubd.result.content[0].text, /Baked SubD "mcp_subd"/);
 
     const badArgs = await client.request('tools/call', {
       name: 'tim3d_nurbs',

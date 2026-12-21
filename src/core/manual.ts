@@ -1,5 +1,7 @@
 /** On-demand reference texts returned by `tim3d_studio(action="reference")`. */
 
+import { wishGuideText } from './wish/categories.js';
+
 export const WORKFLOW_GUIDE = `# Tim 3D Studio workflow
 
 You are working in a live 3D document shared with the user's Studio tab.
@@ -53,6 +55,12 @@ do not require a second message.
 - Finish with a short plain-language report: what you made, the main
   dimensions, parts and materials you chose, the validation result, and the
   render/export paths. State the assumptions; do not end with a question.
+- Before modeling a product-grade wish, load \`tim3d_studio(action="reference", topic="wish")\`
+  and choose the closest category template. Use its defaults for size, base,
+  exclusions and expected deliverables unless the user overrides them.
+- Before finishing, run \`tim3d_studio(action="check", category=..., prompt=...)\`
+  (WishCheck). Treat FAIL as unfinished; include every WARN and its cause in the
+  report. The check also says whether the scene is ready for solid-only formats.
 - Ask only if the object is truly ambiguous and a wrong guess would be
   unusable. Otherwise choose the common interpretation and move on.
 - Do not reset or replace existing geometry in the document unless the user
@@ -150,7 +158,9 @@ BAKE (tim3d_nurbs action="bake")
   open sheets use | solidify(thickness); closed sheets use load().
 - The result is a watertight Sculta part for booleans, shelling, STEP/STL/
   3MF, and further solid modeling. The NURBS source is preserved (hidden).
-- Large thickness can self-intersect; lower it if Sculta reports that.
+- Large thickness can self-intersect; lower it if Sculta reports that. When
+  thickness is omitted the bake searches a small decreasing-thickness ladder by
+  default; with an explicit thickness, set autoThickness=true to opt into that retry.
 
 ANALYZE (tim3d_nurbs action="analyze", seamTolerance?, g1ToleranceDeg?, samples?)
 - Read-only Craft Graph. Whole-document action; omit name. No geometry,
@@ -391,13 +401,17 @@ LIMITS OF THIS P0
   it is the display-level triangle mesh, not the exact limit surface.
 - Cage topology changes, face editing and trim/boolean operations on SubD are
   not implemented; delete and recreate the cage for topology changes.
-- The derived mesh is an approximating smooth surface, not a watertight Sculta
-  solid until it is converted/baked in a future step.
+- The derived mesh is an approximating smooth surface; use
+  \`tim3d_subd action="bake"\` to convert a closed cage directly or an open cage
+  with a solidify thickness into a watertight Sculta solid. The source cage
+  stays editable and is hidden by default.
 `;
 
 export const TOOL_SUMMARY = `tim3d_solid: run transactional Sculta-Pipe blocks in the live document.
 tim3d_nurbs: create/edit/inspect/analyze/bake exact rational NURBS surfaces.
-tim3d_studio: inspect, reference, render, export, undo/redo/reset.
+tim3d_studio: inspect, reference, render, export, check, undo/redo/reset.
 tim3d_fit: dry-run or apply silhouette-target fits to live NURBS surfaces and SubD cages.
 tim3d_ddg: read-only topology, curvature, Laplacian and contact diagnostics on derived meshes.
 tim3d_subd: create/edit/inspect/delete semantic Catmull-Clark/Loop subdivision cages.`;
+
+export const WISH_GUIDE = wishGuideText();

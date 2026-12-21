@@ -11,7 +11,7 @@ import path from 'node:path';
 import { StudioService } from '../service/studio-service.js';
 import { registerTim3dTools } from './tools.js';
 import { registerTim3dRoutes } from './routes.js';
-import { NURBS_GUIDE, WORKFLOW_GUIDE } from '../core/manual.js';
+import { NURBS_GUIDE, WISH_GUIDE, WORKFLOW_GUIDE } from '../core/manual.js';
 import { defaultExportDir, defaultStateDir } from '../service/default-paths.js';
 
 export const name = 'tim3d-studio';
@@ -30,7 +30,7 @@ function makeService(): StudioService {
 const SKILL_NAME = 'tim-3d-modeling';
 
 const SKILL_DESCRIPTION =
-  'Create, edit, inspect and diagnose AI-native 3D models in Tim 3D Studio with DeepSeek Harness: exact rational NURBS surfaces, semantic Catmull–Clark/Loop subdivision surfaces, Sculta watertight solids, read-only mesh/DDG diagnostics, silhouette fitting for live NURBS/SubD parts, live studio, renders, and GLB/3DM/STEP export.';
+  'Create, edit, inspect and diagnose AI-native 3D models in Tim 3D Studio with DeepSeek Harness: exact rational NURBS surfaces, semantic Catmull–Clark/Loop subdivision surfaces, Sculta watertight solids, Wish category templates and WishCheck acceptance, read-only mesh/DDG diagnostics, silhouette fitting for live NURBS/SubD parts, live studio, renders, and GLB/3DM/STEP export.';
 
 export function apply(ctx: any): void {
   const service = makeService();
@@ -50,9 +50,9 @@ export function apply(ctx: any): void {
             name: SKILL_NAME,
             description: SKILL_DESCRIPTION,
             whenToUse:
-              'Use when the user asks for 3D modeling, freeform surfaces, product/maker forms, NURBS, subdivision surfaces, Sculta solids, mesh/seam/curvature diagnostics, 3DM/GLB/STEP export, or wants the 3D Studio panel driven by the conversation.',
+              'Use when the user asks for 3D modeling, a one-sentence Wish, freeform surfaces, product/maker forms, NURBS, subdivision surfaces, Sculta solids, mesh/seam/curvature diagnostics, 3DM/GLB/STEP export, or wants the 3D Studio panel driven by the conversation.',
             source: 'runtime',
-            content: `${WORKFLOW_GUIDE}\n\n${NURBS_GUIDE}`,
+            content: `${WORKFLOW_GUIDE}\n\n${WISH_GUIDE}\n\n${NURBS_GUIDE}`,
           }),
         'tim3d: skill',
       );

@@ -87,10 +87,10 @@ Use `tim3d_nurbs(action="analyze")` for exact curvature and seam continuity. Use
 1. Tessellate the exact surface.
 2. Weld shared boundaries and seams into one mesh and report boundary/non-manifold edges.
 3. Store the welded binary STL as a document asset.
-4. For an open sheet, load it and solidify by `thickness`; for a topologically closed sheet (including collapsed poles), load it directly.
+4. For an open sheet, load it and solidify by `thickness`; for a topologically closed sheet (including collapsed poles), load it directly. When thickness is omitted, bake retries a descending thickness ladder until solidify produces a watertight solid and commits only the first success.
 5. Add one Sculta block, optionally hide the NURBS source (default true), and keep the source derivable.
 
-Typical failure: a large thickness on a strongly twisted sheet self-intersects under `solidify`. Reduce the thickness. The NURBS source is preserved either way; the bake is a derived solid, not a replacement for the parametric surface.
+Typical failure: a large thickness on a strongly twisted sheet self-intersects under `solidify`. Omitted thickness now falls back automatically; an explicit thickness keeps its value unless `autoThickness=true` is set, and a failed explicit bake reports the failing thickness. The NURBS source is preserved either way; the bake is a derived solid, not a replacement for the parametric surface.
 
 ## Kernel map
 
@@ -113,7 +113,7 @@ The kernel also contains degree elevation, Coons patches and ruled surfaces; tho
 - Closed detection includes both geometric seam closure and collapsed poles; `closedU/closedV` alone are not enough to decide whether a sheet can be baked watertight.
 - Exact curvature and seam metrics are only available through the NURBS kernel or `tim3d_nurbs(action="analyze")`. Mesh-based DDG results inherit tessellation and, for Sculta parts, the model-space STL precision.
 - Fitting optimizes a local silhouette objective; it does not recover topology, add trims or replace visual review.
-- Large thicknesses on baked sheets can self-intersect. Always inspect the resulting solid before export.
+- Large thicknesses on baked sheets can self-intersect. The automatic ladder only changes the thickness when it is omitted or when `autoThickness=true`; always inspect the resulting solid before export.
 
 For the full per-operation parameter list, open the embedded reference from an agent turn:
 

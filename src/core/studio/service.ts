@@ -23,6 +23,7 @@ import {
   pushHistory,
   unitToMeters,
   validateMaterial,
+  VALID_UNITS,
   type HistoryActor,
   type HistoryEntry,
   type Material,
@@ -56,7 +57,7 @@ import {
 import { publicErrorMessage, redactLocalPaths, ScultaReplayError, Tim3dError } from '../errors.js';
 import { ScultaRuntime } from '../sculta/runtime.js';
 import { buildDemo, type DemoId } from '../demos.js';
-import { DDG_GUIDE, NURBS_GUIDE, SUBD_GUIDE, WORKFLOW_GUIDE } from '../manual.js';
+import { DDG_GUIDE, NURBS_GUIDE, SUBD_GUIDE, WISH_GUIDE, WORKFLOW_GUIDE } from '../manual.js';
 import {
   buildSnapshot,
   DEFAULT_TESSELLATION,
@@ -69,6 +70,7 @@ import { subdivideTagged, validateSubdivisionTags, type CreaseEdge, type SemiSha
 import { analyzeSubdTopology } from '../subdivision/topology-lint.js';
 import { insertRingLoop } from '../subdivision/ring-loop.js';
 import { PolygonTopology } from '../subdivision/topology.js';
+import { refineToLimitTriangleMesh, refineToTaggedLimitTriangleMesh, refineToTriangleMesh } from '../subdivision/display.js';
 import { analyzeSeams } from '../ddg/seam.js';
 import { evaluateLimit, type LimitEvaluation } from '../subdivision/limit.js';
 import { analyzeBoundaryToSurface } from '../ddg/boundary-surface.js';
@@ -86,6 +88,8 @@ import { meshTopologyReport, weldTriangleMesh } from '../geometry/weld.js';
 import { parseGlb } from '../geometry/glb.js';
 import { hexToRgba } from '../color.js';
 import { bytesToBase64, utf8ToBytes } from '../encoding.js';
+import { buildWishCheck, formatWishCheckReport, type WishCheckReport } from '../wish/check.js';
+import { isWishCategory, WISH_CATEGORY_IDS, type WishCategory } from '../wish/categories.js';
 import type { StudioPorts } from '../../ports/studio.js';
 import type {
   ActionResponse,
@@ -120,6 +124,22 @@ export interface SessionEvent {
   action: string;
   label: string;
   at: string;
+}
+
+export interface WishCheckOptions {
+  category?: string;
+  prompt?: string;
+  expectedUnit?: string;
+  expectedMaxDimension?: number | string;
+  tolerancePercent?: number | string;
+  /** Optional path for a machine-readable wishcheck JSON manifest. */
+  path?: string;
+}
+
+export interface WishCheckResult {
+  report: WishCheckReport;
+  text: string;
+  manifestPath?: string;
 }
 
 export interface FreeformCreateInput {
@@ -331,6 +351,35 @@ function surfaceKindLabel(kind: string): string {
 
 function fmtNum(n: number, digits = 2): string {
   return Number.isFinite(n) ? n.toFixed(digits).replace(/\.?0+$/, '') : 'NaN';
+}
+
+interface BridgeBakeAttempt {
+  label: string;
+  code: string;
+  thickness?: number;
+}
+
+function bridgeThicknessAttempts(initial: number, allowAuto: boolean): number[] {
+  if (!Number.isFinite(initial) || initial <= 0) throw new Tim3dError('Bake thickness must be finite and > 0');
+  if (!allowAuto) return [initial];
+  const values = [initial, initial / 2, initial / 4, initial / 8].filter((value) => value > 0);
+  return values.filter((value, index) => values.findIndex((other) => Math.abs(other - value) < 1e-12) === index);
+}
+
+function bridgeSolidCode(
+  solidName: string,
+  assetName: string,
+  material: Material,
+  thickness?: number,
+): string {
+  const rgba = hexToRgba(material.color, material.opacity);
+  const color = `${fmtNum(rgba[0], 4)}, ${fmtNum(rgba[1], 4)}, ${fmtNum(rgba[2], 4)}`;
+  const lines = [`${solidName} = load("${assetName}")`];
+  if (thickness !== undefined) lines.push(`  | solidify(${fmtNum(thickness, 4)})`);
+  lines.push(
+    `  | mat("tim3d_baked_${solidName}", color=(${color}), alpha=${fmtNum(material.opacity, 3)}, metallic=${fmtNum(material.metallic, 3)}, roughness=${fmtNum(material.roughness, 3)})`,
+  );
+  return lines.join('\n');
 }
 
 function summarizeSurface(surface: NurbsSurface): string {
@@ -613,6 +662,7 @@ export class StudioCore {
     if (topic === 'nurbs') return NURBS_GUIDE;
     if (topic === 'ddg' || topic === 'mesh') return DDG_GUIDE;
     if (topic === 'subd' || topic === 'subdivision') return SUBD_GUIDE;
+    if (topic === 'wish' || topic === 'wishcheck' || topic === 'wish-mode') return WISH_GUIDE;
     if (topic === 'workflow' || topic === 'tools') return WORKFLOW_GUIDE;
     const engine = await this.ensureEngine();
     if (topic === 'sculta' || topic === 'solid' || topic === 'sculta-pipe') return engine.spec({ dialect: 'pipe' });
@@ -624,7 +674,7 @@ export class StudioCore {
         throw new Tim3dError(`Unknown Sculta topic "${sub}"`);
       }
     }
-    throw new Tim3dError('Unknown reference topic (use workflow, nurbs, subd, ddg, sculta, or sculta:<topic>)');
+    throw new Tim3dError('Unknown reference topic (use workflow, wish, nurbs, subd, ddg, sculta, or sculta:<topic>)');
   }
 
   async ensureRhino(): Promise<RhinoModule> {
@@ -2041,6 +2091,100 @@ export class StudioCore {
   }
 
   /**
+   * Read-only WishCheck acceptance report for the current document. Optionally
+   * writes the full machine-readable report as a JSON manifest; geometry,
+   * history and the live snapshot are never changed.
+   */
+  async wishCheck(sessionId: string, options: WishCheckOptions = {}): Promise<WishCheckResult> {
+    const session = this.getSession(sessionId);
+    const categoryRaw = options.category === undefined ? 'general' : String(options.category).trim().toLowerCase();
+    if (!isWishCategory(categoryRaw)) {
+      throw new Tim3dError(`Unknown wish category "${String(options.category)}" (use ${WISH_CATEGORY_IDS.join(', ')})`);
+    }
+    const category: WishCategory = categoryRaw;
+    let expectedUnit: Unit | undefined;
+    if (options.expectedUnit !== undefined && String(options.expectedUnit).trim() !== '') {
+      const raw = String(options.expectedUnit).trim().toLowerCase();
+      if (!(VALID_UNITS as readonly string[]).includes(raw)) {
+        throw new Tim3dError(`Unknown expected unit "${String(options.expectedUnit)}" (use ${VALID_UNITS.join(', ')})`);
+      }
+      expectedUnit = raw as Unit;
+    }
+    const snapshot = await this.getSnapshot(sessionId);
+    const hasSculta = session.doc.sculta.blocks.length > 0 || Object.keys(session.doc.sculta.assets).length > 0;
+    const runtimeError = hasSculta && !session.runtime ? (session.lastError ?? 'The Sculta layer is unavailable') : undefined;
+    const report = buildWishCheck({
+      doc: session.doc,
+      snapshot,
+      observation: session.runtime?.inspect() ?? null,
+      category,
+      ...(options.prompt !== undefined ? { prompt: String(options.prompt) } : {}),
+      ...(expectedUnit !== undefined ? { expectedUnit } : {}),
+      ...(options.expectedMaxDimension !== undefined ? { expectedMaxDimension: Number(options.expectedMaxDimension) } : {}),
+      ...(options.tolerancePercent !== undefined ? { tolerancePercent: Number(options.tolerancePercent) } : {}),
+      ...(runtimeError !== undefined ? { runtimeError } : {}),
+    });
+    let manifestPath: string | undefined;
+    if (options.path !== undefined && String(options.path).trim() !== '') {
+      const resolved = this.ports.files.resolveUserPath(String(options.path).trim(), '.json');
+      if (resolved.extension !== '.json') throw new Tim3dError('WishCheck manifest path must end in .json');
+      this.ports.files.ensureParent(resolved.path);
+      this.ports.files.write(resolved.path, utf8ToBytes(`${JSON.stringify(report, null, 2)}\n`));
+      manifestPath = resolved.path;
+    }
+    return {
+      report,
+      text: formatWishCheckReport(report),
+      ...(manifestPath !== undefined ? { manifestPath } : {}),
+    };
+  }
+
+  /**
+   * Replay one bridge block per candidate, committing only the first candidate
+   * that produces a watertight Sculta part. Used by NURBS and SubD bakes; a
+   * failed candidate never leaks into the live document or history.
+   */
+  private async commitBridgeAttempts(
+    session: SessionState,
+    engine: ScultaEngine,
+    baseCandidate: SceneDocument,
+    solidName: string,
+    sourceName: string,
+    attempts: BridgeBakeAttempt[],
+    actor: HistoryActor,
+  ): Promise<{ used: BridgeBakeAttempt; count: number }> {
+    if (attempts.length === 0) throw new Tim3dError(`No bridge attempts were generated for "${sourceName}"`);
+    let lastError: unknown;
+    for (let i = 0; i < attempts.length; i++) {
+      const attempt = attempts[i]!;
+      const candidate = cloneDocument(baseCandidate);
+      candidate.sculta.blocks.push({
+        id: randomId('blk'),
+        code: attempt.code,
+        strict: true,
+        label: attempt.label,
+        createdAt: nowIso(),
+      });
+      let runtime: ScultaRuntime | null = null;
+      try {
+        runtime = ScultaRuntime.replay(engine, candidate);
+        const inv = runtime.inspect().parts[solidName];
+        if (!inv) throw new Error(`the baked solid "${solidName}" is missing from the Sculta scene`);
+        if (!inv.watertight) throw new Error(`the baked solid "${solidName}" is not watertight (WT=bad)`);
+        this.commit(session, candidate, { action: 'bridge.bake', label: attempt.label, actor }, runtime);
+        return { used: attempt, count: i + 1 };
+      } catch (error) {
+        lastError = error;
+        runtime?.free();
+      }
+    }
+    const detail = lastError instanceof Error ? lastError.message : String(lastError);
+    throw new Tim3dError(
+      `Could not bake "${sourceName}" into Sculta solid "${solidName}" after ${attempts.length} attempt(s): ${publicErrorMessage(detail)}`,
+    );
+  }
+
+  /**
    * Bake a NURBS surface into a watertight Sculta solid using a welded STL and
    * Sculta's `solidify` (or `load` for already closed surfaces). This hides the
    * source surface by default and records the full derivation in the document.
@@ -2052,6 +2196,7 @@ export class StudioCore {
     nameInput?: string,
     hideSource = true,
     actor: HistoryActor = 'human',
+    autoThickness = false,
   ): Promise<{ session: SessionState; summary: string }> {
     const session = this.getSession(sessionId);
     const part = findSurfaceById(session.doc, surfaceId);
@@ -2061,10 +2206,9 @@ export class StudioCore {
     const topo = meshTopologyReport(welded);
     if (topo.nonManifoldEdges > 0) throw new Tim3dError(`Surface "${part.name}" has ${topo.nonManifoldEdges} non-manifold edges after seam welding; cannot bake reliably.`);
     const alreadyClosed = topo.boundaryEdges === 0;
-    const thickness = thicknessInput !== undefined ? Number(thicknessInput) : Math.max(0.05, Math.min(...surfaceQuality(part.surface).size) * 0.05);
-    if (!alreadyClosed && (!Number.isFinite(thickness) || thickness <= 0)) throw new Tim3dError('Bake thickness must be finite and > 0');
     const q = surfaceQuality(part.surface);
-    const minSize = Math.min(...q.size);
+    const thickness = thicknessInput !== undefined ? Number(thicknessInput) : Math.max(0.05, Math.min(...q.size) * 0.05);
+    if (!alreadyClosed && (!Number.isFinite(thickness) || thickness <= 0)) throw new Tim3dError('Bake thickness must be finite and > 0');
     const solidName = assertName(nameInput ?? `${part.name}_solid`, 'solid name');
     const existing = new Set<string>();
     try {
@@ -2082,47 +2226,152 @@ export class StudioCore {
       base64: bytesToBase64(stl),
       byteLength: stl.byteLength,
     };
-    const rgba = hexToRgba(part.material.color, part.material.opacity);
-    const color = `${fmtNum(rgba[0], 4)}, ${fmtNum(rgba[1], 4)}, ${fmtNum(rgba[2], 4)}`;
-    const lines = [`${solidName} = load("${assetName}")`];
-    if (!alreadyClosed) lines.push(`  | solidify(${fmtNum(thickness, 4)})`);
-    lines.push(
-      `  | mat("tim3d_baked_${solidName}", color=(${color}), alpha=${fmtNum(part.material.opacity, 3)}, metallic=${fmtNum(part.material.metallic, 3)}, roughness=${fmtNum(part.material.roughness, 3)})`,
-    );
-    const code = lines.join('\n');
     const candidate = cloneDocument(session.doc);
     candidate.sculta.assets[assetName] = asset;
-    candidate.sculta.blocks.push({
-      id: randomId('blk'),
-      code,
-      strict: true,
-      label: `Bake "${part.name}"${alreadyClosed ? '' : ` (t=${fmtNum(thickness, 3)} ${session.doc.unit})`}`,
-      createdAt: nowIso(),
-    });
     if (hideSource) {
       const target = candidate.surfaces.find((s) => s.id === surfaceId)!;
       target.visible = false;
       target.updatedAt = nowIso();
     }
+    const allowAuto = !alreadyClosed && (thicknessInput === undefined || autoThickness);
+    const thicknesses = alreadyClosed ? [undefined] : bridgeThicknessAttempts(thickness, allowAuto);
+    const attempts: BridgeBakeAttempt[] = thicknesses.map((t) => ({
+      label: `Bake "${part.name}"${t === undefined ? ' (closed surface)' : ` (t=${fmtNum(t, 3)} ${session.doc.unit}${allowAuto ? ', auto' : ''})`}`,
+      code: bridgeSolidCode(solidName, assetName, part.material, t),
+      ...(t !== undefined ? { thickness: t } : {}),
+    }));
     let engine: ScultaEngine;
     try {
       engine = await this.ensureEngine();
     } catch (error) {
       throw new Tim3dError(`Sculta engine is unavailable: ${error instanceof Error ? error.message : String(error)}`);
     }
-    let runtime: ScultaRuntime;
-    try {
-      runtime = ScultaRuntime.replay(engine, candidate);
-    } catch (error) {
-      throw new Tim3dError(error instanceof Error ? error.message : String(error));
-    }
-    this.commit(session, candidate, { action: 'bridge.bake', label: `Bake "${part.name}" to Sculta solid`, actor }, runtime);
-    const inv = runtime.inspect().parts[solidName];
+    const outcome = await this.commitBridgeAttempts(session, engine, candidate, solidName, part.name, attempts, actor);
+    const inv = session.runtime?.inspect().parts[solidName];
+    const thicknessNote = alreadyClosed
+      ? 'closed surface'
+      : `thickness ${fmtNum(outcome.used.thickness ?? thickness, 3)} ${session.doc.unit}${outcome.count > 1 ? ` (auto-reduced from ${fmtNum(thickness, 3)} after ${outcome.count} attempts)` : ''}`;
     return {
       session,
       summary: inv
-        ? `Baked "${part.name}" → Sculta solid "${solidName}" (${alreadyClosed ? 'closed surface' : `thickness ${fmtNum(thickness, 3)} ${session.doc.unit}`}): watertight=${inv.watertight}, ${inv.tris} tris, vol ${fmtNum(inv.volume, 2)} ${session.doc.unit}³`
+        ? `Baked "${part.name}" → Sculta solid "${solidName}" (${thicknessNote}): watertight=${inv.watertight}, ${inv.tris} tris, vol ${fmtNum(inv.volume, 2)} ${session.doc.unit}³`
         : `Baked "${part.name}" → Sculta solid "${solidName}"`,
+    };
+  }
+
+  /**
+   * Bake a semantic SubD cage into a watertight Sculta solid. Closed cages load
+   * their derived mesh directly; open cages are solidified with an explicit or
+   * automatic thickness. The source cage stays editable and is hidden by default.
+   */
+  async bakeSubdivision(
+    sessionId: string,
+    name: string,
+    thicknessInput?: number,
+    nameInput?: string,
+    hideSource = true,
+    actor: HistoryActor = 'human',
+    autoThickness = false,
+  ): Promise<{ session: SessionState; summary: string }> {
+    const session = this.getSession(sessionId);
+    const part = findSubdByName(session.doc, name);
+    if (!part) throw new Tim3dError(`No subdivision surface named "${name}"`);
+    const tags = {
+      creaseEdges: part.creaseEdges,
+      semiSharpEdges: part.semiSharpEdges ?? [],
+      corners: part.corners,
+    };
+    const hasTags = part.creaseEdges.length > 0 || tags.semiSharpEdges.length > 0 || part.corners.length > 0;
+    let mesh;
+    let meshNote = '';
+    try {
+      if (part.limitPreview) {
+        if (hasTags) {
+          try {
+            mesh = refineToTaggedLimitTriangleMesh(part.cage, part.scheme, part.displayLevel, tags);
+          } catch (error) {
+            mesh = refineToTriangleMesh(part.cage, part.scheme, part.displayLevel, tags);
+            meshNote = `limit preview fell back to display refinement (${publicErrorMessage(error)})`;
+          }
+        } else {
+          mesh = refineToLimitTriangleMesh(part.cage, part.scheme, part.displayLevel);
+        }
+      } else {
+        mesh = refineToTriangleMesh(part.cage, part.scheme, part.displayLevel, tags);
+      }
+    } catch (error) {
+      throw new Tim3dError(`Subdivision "${part.name}" could not be tessellated: ${publicErrorMessage(error)}`);
+    }
+    const welded = weldTriangleMesh({ positions: mesh.positions, indices: mesh.indices });
+    const topo = meshTopologyReport(welded);
+    if (topo.nonManifoldEdges > 0) {
+      throw new Tim3dError(`Subdivision "${part.name}" has ${topo.nonManifoldEdges} non-manifold edges after tessellation; cannot bake reliably.`);
+    }
+    const alreadyClosed = topo.boundaryEdges === 0;
+    const min: Vec3 = [Infinity, Infinity, Infinity];
+    const max: Vec3 = [-Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < welded.positions.length; i += 3) {
+      for (let k = 0; k < 3; k++) {
+        const value = welded.positions[i + k]!;
+        if (value < min[k]!) min[k] = value;
+        if (value > max[k]!) max[k] = value;
+      }
+    }
+    const size = [max[0] - min[0], max[1] - min[1], max[2] - min[2]] as Vec3;
+    const maxSize = Math.max(...size);
+    if (!Number.isFinite(maxSize) || maxSize <= 0) throw new Tim3dError(`Subdivision "${part.name}" has no measurable extent`);
+    const defaultThickness = Math.max(1e-9, maxSize * 0.02);
+    const thickness = thicknessInput !== undefined ? Number(thicknessInput) : defaultThickness;
+    if (!alreadyClosed && (!Number.isFinite(thickness) || thickness <= 0)) throw new Tim3dError('Bake thickness must be finite and > 0');
+    const solidName = assertName(nameInput ?? `${part.name}_solid`, 'solid name');
+    const existing = new Set<string>();
+    try {
+      Object.keys(session.runtime?.inspect().parts ?? {}).forEach((n) => existing.add(n));
+    } catch {
+      // Ignore stale runtime; Sculta will validate collisions during replay.
+    }
+    if (existing.has(solidName)) throw new Tim3dError(`A Sculta part named "${solidName}" already exists`);
+    if (solidName === part.name) throw new Tim3dError('Solid name must differ from the subdivision name');
+    const assetName = `tim3d_bake_${stableHash(solidName + session.doc.id)}.stl`;
+    const stl = meshToBinaryStl(welded);
+    const asset = {
+      name: assetName,
+      format: 'stl' as const,
+      base64: bytesToBase64(stl),
+      byteLength: stl.byteLength,
+    };
+    const candidate = cloneDocument(session.doc);
+    candidate.sculta.assets[assetName] = asset;
+    if (hideSource) {
+      const target = candidate.subdivisions.find((item) => item.id === part.id)!;
+      target.visible = false;
+      target.updatedAt = nowIso();
+    }
+    const allowAuto = !alreadyClosed && (thicknessInput === undefined || autoThickness);
+    const thicknesses = alreadyClosed ? [undefined] : bridgeThicknessAttempts(thickness, allowAuto);
+    const attempts: BridgeBakeAttempt[] = thicknesses.map((t) => ({
+      label: `Bake SubD "${part.name}"${t === undefined ? ' (closed cage)' : ` (t=${fmtNum(t, 3)} ${session.doc.unit}${allowAuto ? ', auto' : ''})`}`,
+      code: bridgeSolidCode(solidName, assetName, part.material, t),
+      ...(t !== undefined ? { thickness: t } : {}),
+    }));
+    let engine: ScultaEngine;
+    try {
+      engine = await this.ensureEngine();
+    } catch (error) {
+      throw new Tim3dError(`Sculta engine is unavailable: ${error instanceof Error ? error.message : String(error)}`);
+    }
+    const outcome = await this.commitBridgeAttempts(session, engine, candidate, solidName, part.name, attempts, actor);
+    const inv = session.runtime?.inspect().parts[solidName];
+    const thicknessNote = alreadyClosed
+      ? 'closed cage loaded directly'
+      : `thickness ${fmtNum(outcome.used.thickness ?? thickness, 3)} ${session.doc.unit}${outcome.count > 1 ? ` (auto-reduced from ${fmtNum(thickness, 3)} after ${outcome.count} attempts)` : ''}`;
+    const label = part.scheme === 'catmull-clark' ? 'Catmull–Clark' : 'Loop';
+    const meshKind = part.limitPreview ? 'limit preview mesh' : 'display mesh';
+    return {
+      session,
+      summary: inv
+        ? `Baked SubD "${part.name}" (${label}, level ${part.displayLevel}, ${meshKind}) → Sculta solid "${solidName}" (${thicknessNote}): watertight=${inv.watertight}, ${inv.tris} tris, vol ${fmtNum(inv.volume, 2)} ${session.doc.unit}³${meshNote ? `; ${meshNote}` : ''}`
+        : `Baked SubD "${part.name}" → Sculta solid "${solidName}"${meshNote ? `; ${meshNote}` : ''}`,
     };
   }
 
@@ -2240,4 +2489,3 @@ export class StudioCore {
     this.sessions.clear();
   }
 }
-

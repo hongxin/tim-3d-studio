@@ -6,7 +6,7 @@
 
 import { defineTool } from '@deepseek-ai/dsh-tools';
 import type { StudioService } from '../service/studio-service.js';
-import { findSubdByName, findSurfaceByName } from '../core/document.js';
+import { findSubdByName, findSurfaceByName, VALID_UNITS } from '../core/document.js';
 import { knotSummary } from '../core/nurbs/basis.js';
 import { surfaceQuality } from '../core/nurbs/surface.js';
 import { formatNurbsCraftReport } from '../core/nurbs/craft.js';
@@ -14,6 +14,7 @@ import type { SubdivisionView, SurfaceView } from '../shared/contract.js';
 import type { DdgSessionReport } from '../core/ddg/session.js';
 import { fmtNum, truncate } from './format.js';
 import { publicErrorMessage } from '../core/errors.js';
+import { WISH_CATEGORY_IDS } from '../core/wish/categories.js';
 
 interface ToolExecLike {
   agent?: { id?: string };
@@ -244,8 +245,8 @@ export function registerTim3dTools(ctx: any, service: StudioService): void {
   ctx.tools.register(defineTool({
     name: 'tim3d_nurbs',
     description: [
-      'Create, edit, inspect, delete, or bake exact rational B-spline (NURBS) surfaces in the live 3D Studio document. Works with real control nets (points, weights, knot insertion), not mesh approximations.',
-      'Kinds: grid = interpolating B-spline surface through a 2D row grid of 3D points (degree 3 where the grid allows); loft = skinned sections; sweep = 2D profile along a 3D rail; revolve = [r,z] profile around +Z (exact rational circles). Use action="edit" with several ops for atomic point/weight/knot/material changes. Use action="bake" to convert a sheet into a watertight Sculta solid (keeps the NURBS source hidden by default).',
+      'Create, edit, inspect, delete, analyze or bake exact rational B-spline (NURBS) surfaces in the live 3D Studio document. Works with real control nets (points, weights, knot insertion), not mesh approximations.',
+      'Kinds: grid = interpolating B-spline surface through a 2D row grid of 3D points (degree 3 where the grid allows); loft = skinned sections; sweep = 2D profile along a 3D rail; revolve = [r,z] profile around +Z (exact rational circles). Use action="edit" with several ops for atomic point/weight/knot/material changes. Use action="bake" to convert a sheet into a watertight Sculta solid (keeps the NURBS source hidden by default). With thickness omitted, bake automatically retries smaller thicknesses when solidify self-intersects; explicit thickness can opt in with autoThickness=true.',
       'All coordinates use the document unit and Z-up. Call action="inspect" to get indices and quality before editing. For a detailed recipe call tim3d_studio(action="reference", topic="nurbs").',
       'Action analyze runs read-only Craft Graph diagnostics: exact parameter-domain/rational-weight facts, plus analytic boundary seam relations with symmetric G0 distances, oriented and tangent-plane G1 angles, and G2 directional normal-curvature mismatch when G0/G1 are within threshold. It uses exact NURBS evaluation, not a mesh; it does not modify geometry or history. Nearest boundary relations are reported even outside tolerance (wide untrimmed gaps remain visible).',
     ].join(' '),
@@ -295,6 +296,7 @@ export function registerTim3dTools(ctx: any, service: StudioService): void {
       thickness: { type: 'number', description: 'For action=bake: solidify thickness in document units (open sheets only).' },
       solidName: { type: 'string', description: 'For action=bake: name of the resulting Sculta part (default <name>_solid).' },
       hideSource: { type: 'boolean', description: 'For action=bake: hide the NURBS source (default true).' },
+      autoThickness: { type: 'boolean', description: 'For action=bake: retry an explicit thickness as smaller values until the bridge succeeds; omitted thickness already searches a small fallback ladder.' },
     },
     output: textOutput,
     async execute(args: any, exec: ToolExecLike) {
@@ -363,6 +365,7 @@ export function registerTim3dTools(ctx: any, service: StudioService): void {
               args.solidName,
               args.hideSource !== false,
               'agent',
+              args.autoThickness === true,
             );
             return truncate(`${result.summary}\n${sceneSummarySafe(service, sessionId)}`, 5500);
           }
@@ -380,17 +383,21 @@ export function registerTim3dTools(ctx: any, service: StudioService): void {
     description: [
       'Create, edit, inspect, or delete semantic subdivision surfaces in the live 3D Studio document. A SubD object is a face-vertex control cage with a Catmull–Clark or Loop scheme; the smooth surface is derived non-destructively from the cage at displayLevel. The cage may be arbitrary topology (Catmull–Clark supports n-gons; Loop requires triangles), open or closed, with boundary loops.',
       'Create with action="create" and explicit vertices/faces arrays. Use action="edit" with atomic ops to move cage vertices (set_point by vertex index), change displayLevel (0–4), material or visibility, refine the cage once/twice while preserving the limit surface (subdivide_cage; reduces displayLevel), insert a closed edge loop through a closed quad ring at edge midpoints (insert_ring_loop), or replace crease/corner tags: set_creases for infinitely sharp edges, set_semi_sharp for finite-positive semi-sharp edges, and set_corners for fixed corners. Crease tags affect the derived smooth mesh immediately; one incident sharp edge is a dart (smooth rule), two use the crease rule, three or more act as automatic corners; explicit corners stay fixed.',
-      'The derived display mesh is generated in the Studio viewport and GLB export; .3dm writes it as a mesh. STEP/STL/OBJ/3MF/SVG remain Sculta-solid formats and require visible SubD (like NURBS) to be hidden. Semi-sharp crease tags are persisted and exposed here; exact smooth limit positions and interior/boundary limit normals are implemented in the core and can be probed per cage vertex with action="limit" (probe is untagged only); `limitPreview`/`set_limit_preview` request exact limit projection in the viewport/snapshot for smooth cages and closed tagged cages via crease/corner rules, while open tagged cages fall back with a warning, and the Inspector exposes the toggle; cage limits are 32,000 vertices/faces with display estimate up to 300,000 faces. Coordinates use the document unit and Z-up. Inspect returns cage statistics, face-type/valence topology notes, tag counts and derived display counts. Load tim3d_studio(action="reference", topic="subd") for the cage format, rules and limits.',
+      'The derived display mesh is generated in the Studio viewport and GLB export; .3dm writes it as a mesh. STEP/STL/OBJ/3MF/SVG remain Sculta-solid formats and require visible SubD (like NURBS) to be hidden or baked. Use action="bake" to convert a SubD cage into a watertight Sculta solid; closed cages load their derived mesh directly, open cages use solidify with a thickness. The source cage stays editable and is hidden by default. Semi-sharp crease tags are persisted and exposed here; exact smooth limit positions and interior/boundary limit normals are implemented in the core and can be probed per cage vertex with action="limit" (probe is untagged only); `limitPreview`/`set_limit_preview` request exact limit projection in the viewport/snapshot for smooth cages and closed tagged cages via crease/corner rules, while open tagged cages fall back with a warning, and the Inspector exposes the toggle; cage limits are 32,000 vertices/faces with display estimate up to 300,000 faces. Coordinates use the document unit and Z-up. Inspect returns cage statistics, face-type/valence topology notes, tag counts and derived display counts. Load tim3d_studio(action="reference", topic="subd") for the cage format, rules and limits.',
     ].join(' '),
     parameters: {
-      action: { type: 'string', enum: ['create', 'edit', 'delete', 'inspect', 'limit'], required: true, description: 'Operation to perform.' },
-      name: { type: 'string', description: 'Subdivision name. Required for create/edit/delete/limit; optional name filter for inspect.' },
+      action: { type: 'string', enum: ['create', 'edit', 'delete', 'inspect', 'limit', 'bake'], required: true, description: 'Operation to perform.' },
+      name: { type: 'string', description: 'Subdivision name. Required for create/edit/delete/limit/bake; optional name filter for inspect.' },
       scheme: { type: 'string', enum: ['catmull-clark', 'loop'], description: 'For create: subdivision scheme (default catmull-clark). Loop requires a triangle cage.' },
       vertices: { type: 'array', items: { type: 'array' }, description: 'For create: cage vertex positions [[x,y,z], ...] in document units.' },
       faces: { type: 'array', items: { type: 'array' }, description: 'For create: face loops of cage vertex indices [[i,j,k,...], ...].' },
       displayLevel: { type: 'integer', description: 'For create: non-destructive display refinement level, 0–4 (default 2).' },
       limitPreview: { type: 'boolean', description: 'For create: start with exact limit-preview geometry (smooth or closed tagged cages; open tagged cages fall back).' },
       vertex: { type: 'integer', description: 'For action=limit: cage vertex index to probe with the exact smooth limit masks.' },
+      thickness: { type: 'number', description: 'For action=bake: solidify thickness in document units for an open cage. Omit for an automatic thickness (closed cages ignore it).' },
+      solidName: { type: 'string', description: 'For action=bake: name of the resulting Sculta part (default <name>_solid).' },
+      hideSource: { type: 'boolean', description: 'For action=bake: hide the SubD source (default true).' },
+      autoThickness: { type: 'boolean', description: 'For action=bake: retry an explicit thickness as smaller values until the bridge succeeds; omitted thickness already searches a small fallback ladder.' },
       color: { type: 'string', description: 'Create material color, #RRGGBB.' },
       metallic: { type: 'number', description: 'Create material metallic factor 0..1.' },
       roughness: { type: 'number', description: 'Create material roughness factor 0..1.' },
@@ -498,6 +505,22 @@ export function registerTim3dTools(ctx: any, service: StudioService): void {
               'Scope: untagged smooth limit masks; crease/semi-sharp/corner tags are rejected. This is a per-vertex limit probe, not a viewport limit preview.',
             ].join('\n'), 4000);
           }
+          case 'bake': {
+            if (!args.name) return 'ERROR: name is required for bake';
+            const session = service.getSession(sessionId);
+            const part = findSubdByName(session.doc, args.name);
+            if (!part) return `ERROR: no subdivision surface "${args.name}"`;
+            const result = await service.bakeSubdivision(
+              sessionId,
+              part.name,
+              args.thickness,
+              args.solidName,
+              args.hideSource !== false,
+              'agent',
+              args.autoThickness === true,
+            );
+            return truncate(`${result.summary}\n${sceneSummarySafe(service, sessionId)}`, 5500);
+          }
           default:
             return `ERROR: unsupported action "${String(args.action)}"`;
         }
@@ -510,20 +533,25 @@ export function registerTim3dTools(ctx: any, service: StudioService): void {
   ctx.tools.register(defineTool({
     name: 'tim3d_studio',
     description: [
-      'Inspect, reference, render, export, or time-travel the live Tim 3D Studio document.',
-      'Actions: inspect = semantic scene + geometry facts + warnings; reference = load tool syntax on demand (topics workflow, nurbs, subd, ddg, sculta, sculta:deform, sculta:curves, ...); render = write a studio PNG (optionally limitPreview for SubD; closed tagged cages use crease/corner rules, open tagged fall back); export = write GLB, 3DM, STEP, STL, OBJ, 3MF, SVG, or PNG; undo/redo; reset (clears geometry, itself undoable).',
+      'Inspect, reference, render, export, check, or time-travel the live Tim 3D Studio document.',
+      'Actions: inspect = semantic scene + geometry facts + warnings; reference = load tool syntax on demand (topics workflow, wish, nurbs, subd, ddg, sculta, sculta:deform, sculta:curves, ...); check = read-only WishCheck acceptance report (watertight/manifold solids, winding, connected components, visible open NURBS/SubD, units, optional size target, approximate Boolean, solid-only readiness), optionally write a JSON manifest; render = write a studio PNG (optionally limitPreview for SubD; closed tagged cages use crease/corner rules, open tagged fall back); export = write GLB, 3DM, STEP, STL, OBJ, 3MF, SVG, or PNG; undo/redo; reset (clears geometry, itself undoable).',
       'GLB includes all visible NURBS and solids; 3DM contains exact NURBS surfaces plus solid meshes via OpenNURBS; STEP/STL/OBJ/3MF/SVG carry Sculta solids only and require NURBS surfaces to be hidden or baked. Relative paths resolve to the current working directory; omitted paths go to the configured exports folder.',
     ].join(' '),
     parameters: {
-      action: { type: 'string', enum: ['inspect', 'reference', 'render', 'export', 'undo', 'redo', 'reset'], required: true },
-      topic: { type: 'string', description: 'For reference: workflow | nurbs | subd | ddg | sculta | sculta:<topic>.' },
+      action: { type: 'string', enum: ['inspect', 'reference', 'render', 'export', 'check', 'undo', 'redo', 'reset'], required: true },
+      topic: { type: 'string', description: 'For reference: workflow | wish | nurbs | subd | ddg | sculta | sculta:<topic>.' },
       format: { type: 'string', enum: ['glb', '3dm', 'png', 'step', 'stl', 'obj', '3mf', 'svg'], description: 'For export: output format.' },
-      path: { type: 'string', description: 'For render/export: output path (absolute, or relative to cwd). Extension must match format.' },
+      path: { type: 'string', description: 'For render/export: output path (absolute, or relative to cwd). Extension must match format. For check: optional .json manifest path.' },
       view: { type: 'string', enum: ['quad', 'front', 'back', 'right', 'left', 'top', 'iso'], description: 'PNG camera view (default iso).' },
       size: { type: 'integer', description: 'PNG size in pixels (256..2048).' },
       transparent: { type: 'boolean', description: 'PNG transparent background (render/export png).' },
       labels: { type: 'boolean', description: 'PNG view labels (default false).' },
       limitPreview: { type: 'boolean', description: 'For render/export PNG: use exact SubD limit previews where available.' },
+      category: { type: 'string', enum: [...WISH_CATEGORY_IDS], description: 'For action=check: wish category (general, landmark, plush, mechanical, vessel); default general.' },
+      prompt: { type: 'string', description: 'For action=check: optional original wish text recorded in the report/manifest.' },
+      expectedUnit: { type: 'string', enum: [...VALID_UNITS], description: 'For action=check: optional expected document unit.' },
+      expectedMaxDimension: { type: 'number', description: 'For action=check: optional expected longest visible edge in the document unit.' },
+      tolerancePercent: { type: 'number', description: 'For action=check: size tolerance percentage for expectedMaxDimension (default 10).' },
     },
     output: textOutput,
     async execute(args: any, exec: ToolExecLike) {
@@ -565,6 +593,17 @@ export function registerTim3dTools(ctx: any, service: StudioService): void {
           }
           case 'reference':
             return truncate(await service.referenceText(args.topic ?? 'workflow'), 9000);
+          case 'check': {
+            const result = await service.wishCheck(sessionId, {
+              ...(args.category !== undefined ? { category: args.category } : {}),
+              ...(args.prompt !== undefined ? { prompt: args.prompt } : {}),
+              ...(args.expectedUnit !== undefined ? { expectedUnit: args.expectedUnit } : {}),
+              ...(args.expectedMaxDimension !== undefined ? { expectedMaxDimension: args.expectedMaxDimension } : {}),
+              ...(args.tolerancePercent !== undefined ? { tolerancePercent: args.tolerancePercent } : {}),
+              ...(args.path !== undefined ? { path: args.path } : {}),
+            });
+            return truncate(`${result.text}${result.manifestPath ? `\nManifest: ${result.manifestPath}` : ''}`, 7000);
+          }
           case 'render': {
             const result = await service.exportToFile(sessionId, 'png', args.path, {
               ...(args.view ? { view: args.view } : {}),

@@ -34,6 +34,8 @@ Tim 3D Studio is a native [DeepSeek Harness](https://github.com/deepseek-ai/deep
 
 **One sentence in, one validated object out.** No 3D background needed. Copy one of these sentences into Chat — the agent chooses the kernel, builds, checks, renders and exports. All but the Tidal Vessel are one-shot wish results; the Tidal Vessel is the silhouette-first reference.
 
+For a category-aware wish, start with `tim3d_studio(action="reference", topic="wish")`; it holds the defaults and fill-in templates for landmarks, plush toys, mechanical parts, vessels and general props. Finish with `tim3d_studio(action="check", category=...)`, a document-level WishCheck that reports watertight/manifold solids, connected components, visible freeform sources, units, an optional size target, approximate Booleans and solid-only readiness. It can also write a JSON manifest. WishCheck does not judge likeness, composition, or whether a render finish is plausible; inspect the 3/4 render for that. See the [Wish reliability plan](docs/WISH_RELIABILITY.md) for the contract, this slice, and the next priorities.
+
 <table>
   <tr>
     <td align="center" width="50%">
@@ -123,7 +125,7 @@ Tim 3D Studio is a native [DeepSeek Harness](https://github.com/deepseek-ai/deep
 
 > *Note on the images: the gallery renders were generated from the original Chinese wish prompts; the English prompts above are idiomatic translations of those wishes. The images were not regenerated for this edition.*
 
-The full field report — six wish-mode objects, every check and every file — is in **[Wish it. Hold it. →](docs/WISHES.md)** (also in [简体中文](docs/WISHES.zh.md)).
+The initial field report — six wish-mode objects, every check and every file — is in **[Wish it. Hold it. →](docs/WISHES.md)** (also in [简体中文](docs/WISHES.zh.md)). The gallery grew after that benchmark; use the [Wish reliability plan](docs/WISH_RELIABILITY.md) and WishCheck for new evidence.
 
 ## Quick start
 
@@ -193,7 +195,7 @@ Most AI-assisted 3D workflows end in a file: the agent writes a script, the tool
 | --- | --- |
 | Describe a model, generate or export it, open it in another app, reimport to inspect. | Chat with the agent and watch the same document change in the Studio. |
 | A tessellated preview is all you can inspect. | Exact NURBS control nets and semantic SubD cages remain editable; meshes are derived previews. |
-| Freeform NURBS, subdivision, and solid modeling live in separate tools. | Three geometry kernels share one document; a NURBS sheet can be baked into a Sculta solid. |
+| Freeform NURBS, subdivision, and solid modeling live in separate tools. | Three geometry kernels share one document; NURBS sheets and SubD cages can be baked into Sculta solids. |
 | The agent's history and your history are separate. | One revision log and one undo history for both. |
 | Headless-only or API-only. | Chat + Studio, headless DSH, the CLI and the MCP (Model Context Protocol) bridge all use the same service. |
 
@@ -217,7 +219,7 @@ You do not have to choose a kernel by name. Start with what you are making:
 | A gear, bracket, housing, or other print-ready part | **Sculta solids** | CSG (constructive solid geometry, or boolean) operations, bevels, shells, pipes, gears and threads, with strict watertight checks and STEP/STL/3MF export. |
 | A mixed object, such as a freeform skin on a solid base | **NURBS + Sculta** | Build both in one document; bake NURBS sheets to solids when you need booleans, thickness or STEP. |
 
-Any of the three can share a document. NURBS control nets and SubD cages are the source of truth in their own layers; Sculta solids are solid geometry; render meshes are derived previews. A NURBS sheet can be baked into a watertight Sculta solid when you need to cut, shell, print or export it. SubD cages remain surfaces for now; hide them for solid-only exports.
+Any of the three can share a document. NURBS control nets and SubD cages are the source of truth in their own layers; Sculta solids are solid geometry; render meshes are derived previews. A NURBS sheet or a SubD cage can be baked into a watertight Sculta solid when you need to cut, shell, print or export it. Visible freeform sources still block solid-only exports until you hide or bake them.
 
 ## NURBS: the main extension
 
@@ -230,7 +232,7 @@ NURBS (Non-Uniform Rational B-Splines) is the layer Tim 3D Studio adds beyond a 
 | **Inspect** | degree, control-net size, knot multiplicities, rational-weight range, area, bounds, Gaussian K and mean H, continuity, seam closure, collapsed poles, degenerate samples and boundary status. |
 | **Analyze** | exact G0/G1/G2 (position, tangent-plane and normal-curvature) seam relations across surfaces, using the evaluator rather than a tessellation. |
 | **Fit** | NURBS control points and optional non-anchor rational weights, or a SubD cage, toward multi-view orthographic silhouette targets; dry-run by default. |
-| **Bake** | open sheets are solidified; closed sheets are loaded directly; the result is a watertight Sculta part while the source stays in the document, hidden by default. |
+| **Bake** | open sheets are solidified; closed sheets are loaded directly; when thickness is omitted, a decreasing-thickness ladder is tried on self-intersection. The result is a watertight Sculta part while the source stays in the document, hidden by default. |
 | **Exchange** | `.3dm` writes exact `NurbsSurface` objects; GLB carries the tessellated display geometry. |
 
 Under the hood are Cox–de Boor evaluation, exact rational derivatives, Boehm knot insertion, shared-basis lofting, RMF sweeps, rational circles, Gauss–Legendre area and analytic Gaussian/mean curvature. Read [NURBS in Tim 3D Studio](docs/NURBS.md) for the representation, tool parameters, analysis semantics and limits.
@@ -268,7 +270,7 @@ The inspector on the right has three tabs:
 | **Surface** | Read generator, degree, control net, area, bounds, seam/boundary status, Gaussian K and mean H ranges and material; edit control points, bake or delete. |
 | **History** | Follow the shared revision log, including both human and agent entries. |
 
-The toolbar gives you undo/redo, **view all** (the `Home` key also frames every visible part), view presets, control nets, isocurves, curvature shading, export and the inspector toggle. Opening or closing the inspector re-fits the current view automatically, so the model returns to a full View all framing. Export formats are GLB, exact Rhino `.3dm`, PNG, STEP, STL, OBJ, 3MF and SVG. GLB and `.3dm` can carry freeform geometry; the solid-only formats need any visible NURBS/SubD surfaces hidden. A NURBS surface can instead be baked to a solid.
+The toolbar gives you undo/redo, **view all** (the `Home` key also frames every visible part), view presets, control nets, isocurves, curvature shading, export and the inspector toggle. Opening or closing the inspector re-fits the current view automatically, so the model returns to a full View all framing. Export formats are GLB, exact Rhino `.3dm`, PNG, STEP, STL, OBJ, 3MF and SVG. GLB and `.3dm` can carry freeform geometry; the solid-only formats need any visible NURBS/SubD surfaces hidden. A NURBS surface can be baked from the inspector; a SubD cage can be baked through the agent tools or CLI.
 
 | Quiet Leaf study (NURBS + Sculta) | SubD inspector |
 | --- | --- |
@@ -282,12 +284,12 @@ The six tools are the agent's hands on the same document:
 | --- | --- |
 | `tim3d_solid` | Run one transactional Sculta-Pipe program: watertight solids, CSG, bevels, shells, pipes, gears, threads and materials. `strict` mode rolls back non-watertight results. |
 | `tim3d_nurbs` | Create exact rational NURBS surfaces (`grid`, `loft`, `sweep`, `revolve`), inspect, edit points/weights/knots/materials, delete, bake to a Sculta solid, or run the read-only analytic craft analysis. |
-| `tim3d_subd` | Create, inspect, edit or delete semantic Catmull–Clark/Loop cages: cage points, display level, creases, semi-sharp tags, corners, cage refinement, ring loops and limit probes. |
-| `tim3d_studio` | Inspect the live scene, load syntax references, render, export, undo/redo, or reset. |
+| `tim3d_subd` | Create, inspect, edit or delete semantic Catmull–Clark/Loop cages: cage points, display level, creases, semi-sharp tags, corners, cage refinement, ring loops and limit probes; bake closed cages directly or open cages with a solidify thickness into Sculta solids. |
+| `tim3d_studio` | Inspect the live scene, load syntax references (including `wish`), render, export, run read-only WishCheck acceptance, undo/redo, or reset. |
 | `tim3d_ddg` | Read-only mesh and discrete differential-geometry (DDG) diagnostics over Sculta parts, welded NURBS tessellations and derived SubD meshes: topology, quality, curvature, Laplacian residuals, seams, boundary-to-surface relations and optional containment sampling. |
 | `tim3d_fit` | Fit a live NURBS surface or SubD cage to orthographic silhouette targets. Dry-run unless `apply=true`. |
 
-The host also registers the `tim-3d-modeling` skill when its skills service is available, so the agent can load the full workflow, syntax references and rules on demand. A good agent loop is: `tim3d_studio(action="inspect")` → create or edit with the appropriate kernel → read the returned geometry facts → render or export only when the result is valid. `tim3d_studio(action="reference", topic="nurbs" | "subd" | "ddg" | "sculta")` loads the built-in syntax reference on demand.
+The host also registers the `tim-3d-modeling` skill when its skills service is available, so the agent can load the full workflow, syntax references and rules on demand. A good agent loop is: `tim3d_studio(action="inspect")` → choose a wish category contract when relevant → create or edit with the appropriate kernel → read the returned geometry facts → run `tim3d_studio(action="check")` for a Wish delivery → render or export only when the result is valid. `tim3d_studio(action="reference", topic="wish" | "nurbs" | "subd" | "ddg" | "sculta")` loads the built-in syntax reference on demand.
 
 ### Use the same tools over MCP
 
@@ -331,6 +333,7 @@ node bin/tim3d.mjs demo vessel
 node bin/tim3d.mjs demo aurora --format glb --out ./aurora.glb
 node bin/tim3d.mjs demo vessel --format 3dm --out ./vessel.3dm
 node bin/tim3d.mjs inspect cli-vessel
+node bin/tim3d.mjs check cli-vessel --category vessel --out ./wishcheck.json
 node bin/tim3d.mjs bake cli-vessel tidal_vessel
 node bin/tim3d.mjs export cli-vessel --format step --out ./vessel.step
 node bin/tim3d.mjs render cli-vessel --out ./vessel.png --view iso --size 1600
@@ -347,6 +350,7 @@ Run `node bin/tim3d.mjs help` for the full command list. State defaults to `~/.t
 | Build smooth freeform surfaces | [NURBS in Tim 3D Studio](docs/NURBS.md) |
 | Understand the runtime, diagrams, document model and transactions | [Architecture](docs/ARCHITECTURE.md) |
 | See the Wish-mode field report | [Wish it. Hold it.](docs/WISHES.md) |
+| Read the Wish reliability plan and WishCheck contract | [Wish reliability](docs/WISH_RELIABILITY.md) |
 | Connect another MCP client | [Use the same tools over MCP](#use-the-same-tools-over-mcp) |
 | Read the installed plugin's detail page | [Plugin detail](docs/DETAIL.md) · [中文](docs/DETAIL.zh.md) |
 | See release history | [Changelog](CHANGELOG.md) |
@@ -376,9 +380,10 @@ Issues and pull requests are welcome. Read [Contributing](CONTRIBUTING.md) for t
 
 - NURBS surfaces are single untrimmed tensor-product patches. There is no trim-curve editing; use Sculta booleans, shells or a bake for trimmed solids.
 - `.3dm` is export-only. Sculta solids are written as meshes, not parametric boundary representations (B-reps); SubD is written as a derived mesh. Native import and Rhino round trips are not implemented.
-- SubD is a semantic cage with a derived preview, not a complete production SubD kernel. UI cage-point and crease-tag editing, open tagged-cage limit previews and some boundary/tag interactions remain incomplete; `tim3d_subd` can edit cage points and tags. The derived mesh is not a Sculta solid; hide it for solid-only exports.
+- SubD is a semantic cage with a derived preview, not a complete production SubD kernel. UI cage-point and crease-tag editing, open tagged-cage limit previews and some boundary/tag interactions remain incomplete; `tim3d_subd` can edit cage points and tags. The derived mesh is not a Sculta solid by itself; use `tim3d_subd(action="bake")`, or hide it for solid-only exports.
 - Coons patches, ruled surfaces and degree elevation exist in the NURBS kernel but are not exposed through the `tim3d_nurbs` tool yet.
-- Baking uses tessellation. A thick, strongly twisted sheet can self-intersect; reduce the thickness.
+- Baking uses tessellation. A thick, strongly twisted sheet can self-intersect; the default bake retries a decreasing thickness ladder when thickness is omitted, but an explicit thickness still fails rather than silently changing unless `autoThickness=true`.
+- WishCheck is a document and delivery-readiness check. It cannot judge whether the model looks like the subject, whether the camera composition is good, or whether a rendered finish (for example procedural Cycles fur) is actually present in the GLB.
 - DDG diagnostics run on derived triangle meshes and are tessellation-dependent. The NURBS craft analysis is the exact-curvature/seam path.
 - Silhouette fitting is a local optimizer around supplied targets. Silhouette edge sets, visibility signs and nearest-target assignments are held fixed for a run; it is not a renderer and does not recover arbitrary topology.
 - The WebGL viewport uses a standard depth buffer and does not apply polygon offset. Coincident or nearly coincident surfaces — for example a separate decal shell on top of a body — can z-fight at small scales. Model color boundaries as part of the body or keep enough surface separation.

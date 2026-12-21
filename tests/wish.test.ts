@@ -1,0 +1,157 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { StudioService } from '../src/service/studio-service.js';
+
+function tempService(): { service: StudioService; dir: string } {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tim3d-wish-'));
+  return {
+    dir,
+    service: new StudioService({ stateDir: path.join(dir, 'state'), exportDir: path.join(dir, 'exports') }),
+  };
+}
+
+const CUBE = {
+  vertices: [
+    [-5, -5, -5], [5, -5, -5], [5, 5, -5], [-5, 5, -5],
+    [-5, -5, 5], [5, -5, 5], [5, 5, 5], [-5, 5, 5],
+  ],
+  faces: [
+    [0, 3, 2, 1],
+    [4, 5, 6, 7],
+    [0, 1, 5, 4],
+    [1, 2, 6, 5],
+    [2, 3, 7, 6],
+    [3, 0, 4, 7],
+  ],
+};
+
+const OPEN_SHEET_GRID: [number, number, number][][] = [
+  [[0, 0, 0], [20, 0, 0], [40, 0, 0]],
+  [[0, 20, 0], [20, 20, 2], [40, 20, 0]],
+  [[0, 40, 0], [20, 40, 0], [40, 40, 0]],
+];
+
+test('WishCheck: an empty landmark is blocked and a watertight box passes the document gate', async () => {
+  const ctx = tempService();
+  try {
+    const guide = await ctx.service.referenceText('wish');
+    assert.match(guide, /Tim 3D Wish contract/);
+    assert.match(guide, /landmark — Landmark/);
+    assert.match(guide, /requires at least one Sculta solid/);
+    const empty = await ctx.service.wishCheck('s1', { category: 'landmark' });
+    assert.equal(empty.report.summary.ok, false);
+    assert.equal(empty.report.summary.verdict, 'blocked');
+    assert.ok(empty.report.checks.some((check) => check.id === 'scene.non-empty' && check.status === 'fail'));
+    assert.match(empty.text, /WishCheck \[landmark\].*BLOCKED/);
+
+    await ctx.service.addSolidBlock('s1', {
+      code: 'box_part = box(20, 20, 20, z0=0) | mat("clay", color=(0.8, 0.7, 0.6))',
+      strict: true,
+      label: 'wish box',
+    });
+    const before = ctx.service.getSession('s1').doc.revision;
+    const pass = await ctx.service.wishCheck('s1', { category: 'landmark', prompt: 'Make a 20 mm cube' });
+    assert.equal(ctx.service.getSession('s1').doc.revision, before);
+    assert.equal(pass.report.summary.ok, true);
+    assert.equal(pass.report.summary.verdict, 'ready');
+    assert.equal(pass.report.summary.fail, 0);
+    assert.equal(pass.report.categoryContract.requiresSolid, true);
+    assert.equal(pass.report.deliverables.solidOnlyReady, true);
+    assert.equal(pass.report.scene.bounds?.longestEdge, 20);
+    assert.equal(pass.report.prompt, 'Make a 20 mm cube');
+    assert.match(pass.text, /\[PASS\] solids\.watertight/);
+    assert.match(pass.text, /Solid-only formats ready: yes/);
+  } finally {
+    ctx.service.dispose();
+    fs.rmSync(ctx.dir, { recursive: true, force: true });
+  }
+});
+
+test('WishCheck: multi-component solids and visible open NURBS are reported without mutating the scene', async () => {
+  const ctx = tempService();
+  try {
+    await ctx.service.addSolidBlock('s2', {
+      code: 'pair = union([box(10, 10, 10, z0=0), box(10, 10, 10, z0=0) | move(30, 0, 0)])',
+      strict: true,
+      label: 'disjoint parts in one Sculta part',
+    });
+    const created = await ctx.service.createFreeform('s2', { name: 'sheet', kind: 'grid', grid: OPEN_SHEET_GRID });
+    const check = await ctx.service.wishCheck('s2', { category: 'general' });
+    assert.equal(check.report.summary.ok, true);
+    assert.equal(check.report.summary.verdict, 'ready-with-warnings');
+    assert.deepEqual(check.report.scene.multiComponentSolids, [{ name: 'pair', components: 2 }]);
+    assert.deepEqual(check.report.scene.surfaceOpenNames, ['sheet']);
+    assert.ok(check.report.checks.some((item) => item.id === 'solids.single-component' && item.status === 'warn'));
+    assert.ok(check.report.checks.some((item) => item.id === 'nurbs.open' && item.status === 'warn'));
+    assert.equal(check.report.deliverables.solidOnlyReady, false);
+    assert.ok(created.part);
+  } finally {
+    ctx.service.dispose();
+    fs.rmSync(ctx.dir, { recursive: true, force: true });
+  }
+});
+
+test('WishCheck: category solid-only contract fails on visible SubD, then passes after SubD bake', async () => {
+  const ctx = tempService();
+  try {
+    await ctx.service.createSubdivision('s3', {
+      name: 'soft',
+      scheme: 'catmull-clark',
+      displayLevel: 1,
+      vertices: CUBE.vertices,
+      faces: CUBE.faces,
+    });
+    const before = await ctx.service.wishCheck('s3', { category: 'plush' });
+    assert.equal(before.report.summary.ok, false);
+    assert.ok(before.report.checks.some((item) => item.id === 'category.solid-only' && item.status === 'fail'));
+    await ctx.service.bakeSubdivision('s3', 'soft');
+    const after = await ctx.service.wishCheck('s3', { category: 'plush' });
+    assert.equal(after.report.summary.ok, true);
+    assert.equal(after.report.scene.visible.subdivisions, 0);
+    assert.equal(after.report.scene.hidden.subdivisions, 1);
+    assert.equal(after.report.deliverables.solidOnlyReady, true);
+  } finally {
+    ctx.service.dispose();
+    fs.rmSync(ctx.dir, { recursive: true, force: true });
+  }
+});
+
+test('WishCheck: optional unit/size checks and JSON manifest', async () => {
+  const ctx = tempService();
+  try {
+    await ctx.service.addSolidBlock('s4', {
+      code: 'box_part = box(20, 20, 20, z0=0)',
+      strict: true,
+      label: 'box',
+    });
+    const manifest = path.join(ctx.dir, 'wishcheck.json');
+    const result = await ctx.service.wishCheck('s4', {
+      category: 'general',
+      expectedUnit: 'mm',
+      expectedMaxDimension: 20,
+      tolerancePercent: 5,
+      path: manifest,
+    });
+    assert.ok(result.manifestPath);
+    assert.equal(result.report.checks.some((item) => item.id === 'unit.expected' && item.status === 'pass'), true);
+    assert.equal(result.report.checks.some((item) => item.id === 'dimensions.expected' && item.status === 'pass'), true);
+    const parsed = JSON.parse(fs.readFileSync(manifest, 'utf8')) as { schema: string; checks: Array<{ id: string }> };
+    assert.equal(parsed.schema, 'tim3d.wishcheck/1');
+    assert.ok(parsed.checks.some((item) => item.id === 'dimensions.expected'));
+
+    const mismatch = await ctx.service.wishCheck('s4', {
+      category: 'general',
+      expectedUnit: 'cm',
+      expectedMaxDimension: 100,
+    });
+    assert.equal(mismatch.report.checks.some((item) => item.id === 'unit.expected' && item.status === 'fail'), true);
+    assert.equal(mismatch.report.checks.some((item) => item.id === 'dimensions.expected' && item.status === 'warn'), true);
+    await assert.rejects(() => ctx.service.wishCheck('s4', { category: 'not-a-category' }), /Unknown wish category/);
+  } finally {
+    ctx.service.dispose();
+    fs.rmSync(ctx.dir, { recursive: true, force: true });
+  }
+});

@@ -29,13 +29,13 @@ const SUPPORTED_PROTOCOLS = ['2024-11-05', '2025-03-26', '2025-06-18'] as const;
 const DEFAULT_PROTOCOL = '2024-11-05';
 
 const INSTRUCTIONS = [
-  'Tim 3D Studio is a dual-kernel, live modeling document.',
+  'Tim 3D Studio is an AI-native live modeling document with NURBS, SubD and Sculta solids.',
   'Use tim3d_solid for Sculta-Pipe watertight solids (mechanical parts, booleans, shells, threads, print/STEP).',
   'Use tim3d_nurbs for exact rational B-spline freeform surfaces (interpolated grids, lofted sections, swept profiles, revolved [r,z] profiles); action="analyze" is a read-only NURBS craft / analytic seam-continuity graph.',
   'Use tim3d_subd for semantic Catmull-Clark/Loop subdivision surfaces with a face-vertex cage.',
   'Use tim3d_ddg for read-only topology/curvature/seam/contact diagnostics on derived meshes.',
   'Use tim3d_fit to fit a live NURBS surface or SubD cage to orthographic silhouette targets (dry-run by default; apply=true commits one undoable revision).',
-  'Use tim3d_studio to inspect, fetch syntax references, render, export, undo/redo, or reset.',
+  'Use tim3d_studio to inspect, fetch syntax references (including wish), render, export, run read-only WishCheck acceptance, undo/redo, or reset.',
   'All tools share one document in this server process; every successful mutation is one undo step.',
   'Coordinates use the document unit (default mm) and Z-up. Verify WT=ok NM=0 in the returned facts before exporting.',
   'If your client prefixes MCP tool names, use the prefixed names from its tool list.',

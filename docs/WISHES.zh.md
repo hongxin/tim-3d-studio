@@ -186,6 +186,8 @@ Tidal Vessel 是项目为花瓶类许愿准备的参考对象，也是对“普�
 
 许愿模式位于插件内置的 `tim-3d-modeling` 技能中。安装插件，打开一个带 3D 造型台的会话，把许愿语粘进去即可。[README](../README.zh-CN.md#quick-start) 里有安装说明；[插件详情](DETAIL.zh.md) 介绍了完整的工具接口。
 
+许愿可靠性切片加入了类别契约与 WishCheck：`tim3d_studio(action="reference", topic="wish")` 返回五个类别的模板与默认值；`tim3d_studio(action="check", category=..., prompt=...)` 返回文档级验收报告，并可写出 JSON manifest。这份实测报告仍是初始六次许愿的基准；验收门证明了什么、还有哪些限制，见[许愿可靠性计划](WISH_RELIABILITY.zh.md)。
+
 一句许愿语可以写四件事——也可以写清要排除什么：
 
 > **帮我做一个 [对象]，要有 [让它一眼可辨的几个特征]，材质为 [材质与表面效果]，尺寸约 [尺寸]。不要 [任何会分散注意力的东西]。单位 mm。**

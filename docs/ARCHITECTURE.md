@@ -100,7 +100,7 @@ The kernel follows standard published algorithms and was cross-checked against Z
 - `display.ts` derives the display-level triangle mesh with area-weighted normals. `tagged.ts` and `limit.ts` implement crease, semi-sharp and corner rules plus exact limit positions, tangents and normals. `ring-loop.ts` inserts edge loops; `topology-lint.ts` reports cage facts such as extraordinary vertices.
 - A SubD part stores the cage as source. Display, limit previews, GLB, `.3dm` and PNG use derived meshes; README limits document what is still partial.
 
-`tim3d_subd` exposes create/edit/inspect/delete/limit. The inspector lists, selects, hides, deletes, changes material and display level, and toggles limit preview. Cage-point and crease-tag edits are available through the tool, not the inspector.
+`tim3d_subd` exposes create/edit/inspect/delete/limit/bake. The inspector lists, selects, hides, deletes, changes material and display level, and toggles limit preview. Cage-point and crease-tag edits are available through the tool, not the inspector.
 
 ## Sculta runtime and the NURBS bridge
 
@@ -113,7 +113,11 @@ The kernel follows standard published algorithms and was cross-checked against Z
 
 The browser does not permit local filesystem loading in the server environment, so the bridge never relies on it. A generated binary STL is stored as a base64 asset, inserted under a deterministic name, then loaded and optionally solidified inside a Sculta block.
 
-`bakeSurface` tessellates the exact surface, welds the triangle soup, reports boundary/non-manifold edges, detects topologically closed sheets (including collapsed poles), and emits a Sculta block. Open sheets use `solidify(thickness)`; closed sheets use `load()`. A large thickness on a twisted sheet can self-intersect; the service surfaces the Sculta error and rolls back.
+`bakeSurface` tessellates the exact surface, welds the triangle soup, reports boundary/non-manifold edges, detects topologically closed sheets (including collapsed poles), and emits a Sculta block. Open sheets use `solidify(thickness)`; closed sheets use `load()`. `bakeSubdivision` uses the same bridge with the derived SubD mesh: closed cages load directly, open cages solidify. A large thickness on a twisted sheet can self-intersect; with omitted thickness the bridge retries a decreasing-thickness ladder and reports the effective thickness, while an explicit thickness fails unless `autoThickness` is requested. Failed candidates are replayed and discarded without committing.
+
+## WishCheck
+
+`src/core/wish/` defines the Wish category contract and the read-only acceptance report. `tim3d_studio(action="check")` builds a `tim3d.wishcheck/1` report from the live snapshot and Sculta observation: visible counts, source bounds, watertight/manifold/winding/component facts, open freeform visibility, approximate-Boolean state, optional unit and size targets, and solid-only readiness. It can write the report as a JSON manifest; it does not mutate the document. The check is intentionally document-level and cannot certify likeness, composition, or the presence of an external finishing render.
 
 PNG previews insert visible NURBS/SubD tessellations into the Sculta scene and render the full scene through Sculta's studio renderer. The interactive viewport uses a separate Three.js renderer over the same snapshot.
 
