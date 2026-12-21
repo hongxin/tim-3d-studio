@@ -1156,7 +1156,8 @@
 
 .tim3d-row-action,
 .tim3d-pivot-action,
-.tim3d-instances-action {
+.tim3d-instances-action,
+.tim3d-translate-action {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1176,23 +1177,27 @@
 .tim3d-object-row:hover .tim3d-row-action,
 .tim3d-object-row:hover .tim3d-pivot-action,
 .tim3d-object-row:hover .tim3d-instances-action,
+.tim3d-object-row:hover .tim3d-translate-action,
 .tim3d-object-row:focus-within .tim3d-row-action,
 .tim3d-object-row:focus-within .tim3d-pivot-action,
 .tim3d-object-row:focus-within .tim3d-instances-action,
+.tim3d-object-row:focus-within .tim3d-translate-action,
 .tim3d-object-row[data-hidden='true'] .tim3d-row-action {
   opacity: 1;
 }
 
 .tim3d-row-action:hover,
 .tim3d-pivot-action:hover,
-.tim3d-instances-action:hover {
+.tim3d-instances-action:hover,
+.tim3d-translate-action:hover {
   background: var(--tim3d-hover);
   color: var(--tim3d-text);
 }
 
 .tim3d-row-action:disabled,
 .tim3d-pivot-action:disabled,
-.tim3d-instances-action:disabled {
+.tim3d-instances-action:disabled,
+.tim3d-translate-action:disabled {
   opacity: 0.3;
   cursor: default;
 }

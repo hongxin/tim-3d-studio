@@ -58,6 +58,7 @@ const VALUE_FLAGS = new Set([
   'manifests',
   'group',
   'pivot',
+  'by',
 ]);
 const BOOLEAN_FLAGS = new Set(['json', 'help', 'version', 'transparent', 'labels', 'keep-source', 'auto-thickness']);
 
@@ -462,6 +463,18 @@ async function moveInstancesCommand(args: CliArguments, service: StudioService):
   console.log(result.text);
 }
 
+async function translateGroupCommand(args: CliArguments, service: StudioService): Promise<void> {
+  const sessionId = sessionFrom(args);
+  const group = positionalAfterSession(args, 0);
+  if (!group) throw new Error('An existing group path is required (positional after the session)');
+  const by = optionString(args.options, 'by');
+  if (by === undefined) {
+    throw new Error('A translation vector is required with --by x,y,z');
+  }
+  const result = await service.translateGroup(sessionId, group, by, 'human');
+  console.log(result.text);
+}
+
 async function bakeCommand(args: CliArguments, service: StudioService): Promise<void> {
   const sessionId = sessionFrom(args);
   const name = surfacePositional(args);
@@ -626,6 +639,7 @@ Usage:
   tim3d rename-group <session> <from> <to>
   tim3d group-pivot <session> <group> --pivot origin|center|base|x,y,z
   tim3d move-instances <session> <from> <to>   ("" for the scene root)
+  tim3d translate-group <session> <group> --by x,y,z
   tim3d eval <dataset.json> [--manifests <dir|file>] [--json]
   tim3d check <session> [--category general|landmark|plush|mechanical|vessel]
                 [--expected-unit <u>] [--expected-max <u>] [--tolerance <pct>]
@@ -660,6 +674,7 @@ Examples:
   tim3d rename-group cli-vessel "bike/wheels" "bike/rims"
   tim3d group-pivot cli-vessel "bike/wheels" --pivot base
   tim3d move-instances cli-vessel "roof/panels" "roof/tiles"
+  tim3d translate-group cli-vessel "roof/tiles" --by "0,0,10"
   tim3d check cli-vessel --category vessel --expected-unit mm --render ./hero.png --multiview ./quad.png --out ./wishcheck.json
   tim3d eval docs/wish-eval/wishes.v2.1.json --manifests ./wishcheck-manifests
   tim3d export cli-vessel --format step --out ./vessel.step
@@ -721,6 +736,8 @@ export async function main(argv: string[]): Promise<void> {
       await groupPivotCommand(args, service);
     } else if (command === 'move-instances') {
       await moveInstancesCommand(args, service);
+    } else if (command === 'translate-group') {
+      await translateGroupCommand(args, service);
     } else if (command === 'check') {
       await checkCommand(args, service);
     } else if (command === 'hide') {

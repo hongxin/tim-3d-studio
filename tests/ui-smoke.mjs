@@ -637,6 +637,29 @@ async function main() {
     assert.match(movedAssemblyText, /3 groups · 4 mesh nodes/);
     await assemblyPage.screenshot({ path: path.join(artifactsDir, '06e-assembly-instance-membership-light.png') });
 
+    // Group translation: member geometry moves through source rewrites, and
+    // the form stays in the same assembly-row editing pattern as pivots.
+    await assemblyPage
+      .locator('.tim3d-group-row[data-group="roof/tiles"] .tim3d-translate-action')
+      .click();
+    await assemblyPage.waitForSelector('.tim3d-group-translate-form');
+    const translationInputs = assemblyPage.locator('.tim3d-group-translate-form input');
+    const applyTranslation = assemblyPage.getByRole('button', { name: 'Apply translation to group roof/tiles' });
+    assert.equal(await applyTranslation.isDisabled(), true);
+    await translationInputs.nth(0).fill('25');
+    assert.equal(await applyTranslation.isDisabled(), false);
+    await assemblyPage.screenshot({ path: path.join(artifactsDir, '06f-assembly-group-translate-light.png') });
+    await applyTranslation.click();
+    await assemblyPage.waitForSelector('.tim3d-group-translate-form', { state: 'detached' });
+    await assemblyPage.getByRole('tab', { name: 'History' }).click();
+    await assemblyPage.waitForFunction(
+      () => document.querySelector('.tim3d-inspector')?.innerText.includes('Translate group "roof/tiles" by (25, 0, 0)'),
+      undefined,
+      { timeout: 10_000 },
+    );
+    await assemblyPage.getByRole('tab', { name: 'Objects' }).click();
+    await assemblyPage.waitForSelector('.tim3d-group-row[data-group="roof/tiles"]');
+
     seedLimitSession(studio);
     const limitPage = await context.newPage();
     limitPage.on('pageerror', (error) => errors.push(`limit pageerror: ${error.message}`));

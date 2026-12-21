@@ -29,6 +29,7 @@ export interface InspectorCallbacks {
   onRenameGroup(from: string, to: string): Promise<boolean>;
   onSetGroupPivot(group: string, pivot: string | Vec3): Promise<boolean>;
   onMoveInstances(from: string, to: string): Promise<boolean>;
+  onTranslateGroup(group: string, by: Vec3): Promise<boolean>;
 }
 
 interface InspectorProps extends InspectorCallbacks {
@@ -336,6 +337,7 @@ function ObjectsPanel({
   onRenameGroup,
   onSetGroupPivot,
   onMoveInstances,
+  onTranslateGroup,
 }: {
   snapshot: StudioSnapshot;
   selectedPartId: string | null;
@@ -351,6 +353,7 @@ function ObjectsPanel({
   onRenameGroup: InspectorCallbacks['onRenameGroup'];
   onSetGroupPivot: InspectorCallbacks['onSetGroupPivot'];
   onMoveInstances: InspectorCallbacks['onMoveInstances'];
+  onTranslateGroup: InspectorCallbacks['onTranslateGroup'];
 }) {
   const [renamingGroup, setRenamingGroup] = useState<string | null>(null);
   const [groupDraft, setGroupDraft] = useState('');
@@ -362,6 +365,9 @@ function ObjectsPanel({
   const [instancesGroup, setInstancesGroup] = useState<string | null>(null);
   const [instancesTarget, setInstancesTarget] = useState('');
   const [instancesSaving, setInstancesSaving] = useState(false);
+  const [translateGroup, setTranslateGroup] = useState<string | null>(null);
+  const [translateDraft, setTranslateDraft] = useState<[string, string, string]>(['', '', '']);
+  const [translateSaving, setTranslateSaving] = useState(false);
   const selectedSolid = snapshot.solids.find((s) => solidPartId(s) === selectedPartId);
   const selectedSubd = snapshot.subdivisions.find((s) => subdivisionPartId(s) === selectedPartId);
   const hasAny = snapshot.surfaces.length > 0 || snapshot.subdivisions.length > 0 || snapshot.solids.length > 0;
@@ -379,9 +385,14 @@ function ObjectsPanel({
   const hasAssembly = assembly !== null && (assembly.groups.length > 0 || assembly.sharedMeshes.length > 0);
   const pivotPointNumbers = pivotPoint.map((value) => Number(value)) as [number, number, number];
   const customPivotValid = pivotPointNumbers.every((value) => Number.isFinite(value));
+  const translateNumbers = translateDraft.map((value) => Number(value)) as [number, number, number];
+  const translateValid =
+    translateNumbers.every((value) => Number.isFinite(value))
+    && translateNumbers.some((value) => value !== 0);
   const openGroupPivot = (group: { path: string; origin?: Vec3 }): void => {
     setRenamingGroup(null);
     setInstancesGroup(null);
+    setTranslateGroup(null);
     setPivotGroup(group.path);
     if (groupOriginIsZero(group.origin)) {
       setPivotMode('origin');
@@ -421,8 +432,30 @@ function ObjectsPanel({
   const openGroupInstances = (groupPath: string): void => {
     setRenamingGroup(null);
     setPivotGroup(null);
+    setTranslateGroup(null);
     setInstancesGroup(groupPath);
     setInstancesTarget(groupPath);
+  };
+  const openGroupTranslate = (groupPath: string): void => {
+    setRenamingGroup(null);
+    setPivotGroup(null);
+    setInstancesGroup(null);
+    setTranslateDraft(['', '', '']);
+    setTranslateGroup(groupPath);
+  };
+  const submitGroupTranslation = async (
+    event: React.FormEvent<HTMLFormElement>,
+    source: string,
+  ): Promise<void> => {
+    event.preventDefault();
+    if (translateSaving || !translateValid) return;
+    setTranslateSaving(true);
+    try {
+      const ok = await onTranslateGroup(source, translateNumbers);
+      if (ok) setTranslateGroup(null);
+    } finally {
+      setTranslateSaving(false);
+    }
   };
   const submitGroupInstances = async (event: React.FormEvent<HTMLFormElement>, source: string): Promise<void> => {
     event.preventDefault();
@@ -536,6 +569,71 @@ function ObjectsPanel({
                           title={t('objects.groupPivotCancelAria')}
                           disabled={pivotSaving}
                           onClick={() => setPivotGroup(null)}
+                        >
+                          <Icon name="close" size={15} />
+                        </button>
+                      </form>
+                    </div>
+                  );
+                }
+                if (translateGroup === group.path) {
+                  return (
+                    <div
+                      key={group.path}
+                      className="tim3d-object-row tim3d-group-row"
+                      role="listitem"
+                      data-group={group.path}
+                      data-editing="true"
+                      data-translate-editing="true"
+                    >
+                      <form
+                        className="tim3d-group-pivot-form tim3d-group-translate-form"
+                        onSubmit={(event) => {
+                          void submitGroupTranslation(event, group.path);
+                        }}
+                      >
+                        <span className="tim3d-group-pivot-target">{group.path}</span>
+                        <span className="tim3d-group-pivot-point">
+                          {translateDraft.map((value, index) => {
+                            const axis = ['X', 'Y', 'Z'][index] ?? String(index + 1);
+                            return (
+                              <input
+                                key={axis}
+                                type="number"
+                                step="any"
+                                value={value}
+                                placeholder={`Δ${axis}`}
+                                aria-label={t('objects.groupTranslatePointAria', { group: group.path, axis })}
+                                title={t('objects.groupTranslatePointAria', { group: group.path, axis })}
+                                disabled={translateSaving}
+                                onChange={(event) => {
+                                  const next = event.currentTarget.value;
+                                  setTranslateDraft((current) => {
+                                    const updated: [string, string, string] = [...current];
+                                    updated[index] = next;
+                                    return updated;
+                                  });
+                                }}
+                              />
+                            );
+                          })}
+                        </span>
+                        <button
+                          type="submit"
+                          className="tim3d-row-action"
+                          aria-label={t('objects.groupTranslateSaveAria', { group: group.path })}
+                          title={t('objects.groupTranslateSaveAria', { group: group.path })}
+                          disabled={translateSaving || !translateValid}
+                        >
+                          <Icon name="check" size={15} />
+                        </button>
+                        <button
+                          type="button"
+                          className="tim3d-row-action"
+                          aria-label={t('objects.groupTranslateCancelAria')}
+                          title={t('objects.groupTranslateCancelAria')}
+                          disabled={translateSaving}
+                          onClick={() => setTranslateGroup(null)}
                         >
                           <Icon name="close" size={15} />
                         </button>
@@ -673,6 +771,7 @@ function ObjectsPanel({
                         onClick={() => {
                           setPivotGroup(null);
                           setInstancesGroup(null);
+                          setTranslateGroup(null);
                           setRenamingGroup(group.path);
                           setGroupDraft(group.path);
                         }}
@@ -689,6 +788,17 @@ function ObjectsPanel({
                     >
                       <Icon name="pivot" size={15} />
                     </button>
+                    {group.meshNodeCount > 0 ? (
+                      <button
+                        type="button"
+                        className="tim3d-translate-action"
+                        aria-label={t('objects.groupTranslateAria', { group: group.path })}
+                        title={t('objects.groupTranslateAria', { group: group.path })}
+                        onClick={() => openGroupTranslate(group.path)}
+                      >
+                        <Icon name="translate" size={15} />
+                      </button>
+                    ) : null}
                     {directInstances ? (
                       <button
                         type="button"
@@ -705,7 +815,9 @@ function ObjectsPanel({
               })}
             </div>
           ) : null}
-          {assembly.groups.length > 0 ? (
+          {translateGroup ? (
+            <p className="tim3d-hint-line">{t('objects.assemblyTranslateHint')}</p>
+          ) : assembly.groups.length > 0 ? (
             <p className="tim3d-hint-line">{t('objects.assemblyPivotHint')}</p>
           ) : null}
           {assembly.groups.some((group) => groupHasInstanceNodes(snapshot, group.path)) ? (
@@ -1501,6 +1613,7 @@ export function Inspector({
   onRenameGroup,
   onSetGroupPivot,
   onMoveInstances,
+  onTranslateGroup,
 }: InspectorProps) {
   const selectedNurbs = snapshot.surfaces.find((surface) => surfacePartId(surface) === selectedPartId) ?? null;
   const objectCount = snapshot.surfaces.length + snapshot.subdivisions.length + snapshot.solids.length;
@@ -1537,6 +1650,7 @@ export function Inspector({
             onRenameGroup={onRenameGroup}
             onSetGroupPivot={onSetGroupPivot}
             onMoveInstances={onMoveInstances}
+            onTranslateGroup={onTranslateGroup}
           />
         ) : null}
         {tab === 'surface' ? (

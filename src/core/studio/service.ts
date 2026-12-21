@@ -50,13 +50,14 @@ import {
   isVec2,
   isVec3,
   linspace,
+  modelToDisplay,
   stableHash,
   type Vec2,
   type Vec3,
 } from '../math.js';
 import { publicErrorMessage, redactLocalPaths, ScultaReplayError, Tim3dError } from '../errors.js';
 import { ScultaRuntime } from '../sculta/runtime.js';
-import { rewriteInstGroupCalls } from '../sculta/inst-source.js';
+import { rewriteInstGroupCalls, translateInstGroupCalls } from '../sculta/inst-source.js';
 import { applyFreeformTransform, hasTransformInput, parseFreeformTransform, pointsCenter } from '../transform.js';
 import { buildDemo, type DemoId } from '../demos.js';
 import { ASSEMBLY_GUIDE, DDG_GUIDE, NURBS_GUIDE, SUBD_GUIDE, WISH_GUIDE, WORKFLOW_GUIDE } from '../manual.js';
@@ -87,7 +88,7 @@ import { analysisMeshFromStl } from '../mesh/from-stl.js';
 import { analysisMeshFromSurface } from '../mesh/from-nurbs.js';
 import { analysisMeshFromSubd } from '../mesh/from-subd.js';
 import { meshTopologyReport, weldTriangleMesh } from '../geometry/weld.js';
-import { parseGlb } from '../geometry/glb.js';
+import { parseGlb, type ParsedGlb } from '../geometry/glb.js';
 import { hexToRgba } from '../color.js';
 import { bytesToBase64, utf8ToBytes } from '../encoding.js';
 import { buildWishCheck, formatWishCheckReport, type WishCheckReport, type WishFileEvidence } from '../wish/check.js';
@@ -241,6 +242,49 @@ function groupPivotLabel(spec: GroupPivotSpec): string {
 
 function withinGroup(path: string, groupPath: string | undefined): boolean {
   return groupPath === path || (groupPath?.startsWith(`${path}/`) ?? false);
+}
+
+function parseGroupTranslationVector(raw: unknown): Vec3 {
+  if (raw === undefined || raw === null || raw === '') {
+    throw new Tim3dError('Group translation requires a vector [x, y, z] or "x, y, z"');
+  }
+  const spec = parseGroupPivotSpec(raw);
+  if (spec.kind !== 'point') {
+    throw new Tim3dError('Group translation requires a vector [x, y, z] or "x, y, z"');
+  }
+  return spec.point;
+}
+
+function glbPartCenters(parsed: ParsedGlb): Map<string, Vec3> {
+  const centers = new Map<string, Vec3>();
+  for (const part of parsed.parts) {
+    const min: Vec3 = [Infinity, Infinity, Infinity];
+    const max: Vec3 = [-Infinity, -Infinity, -Infinity];
+    let hasPoint = false;
+    for (const primitive of part.primitives) {
+      for (let index = 0; index + 2 < primitive.positions.length; index += 3) {
+        for (let axis = 0; axis < 3; axis++) {
+          const value = primitive.positions[index + axis]!;
+          min[axis] = Math.min(min[axis]!, value);
+          max[axis] = Math.max(max[axis]!, value);
+        }
+        hasPoint = true;
+      }
+    }
+    if (hasPoint) centers.set(part.name, [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2]);
+  }
+  return centers;
+}
+
+function vec3Close(actual: Vec3, expected: Vec3, tolerance: number): boolean {
+  return actual.every((value, index) => Math.abs(value - expected[index]!) <= tolerance);
+}
+
+function summarizeNodeNames(names: readonly string[]): string {
+  const sorted = [...new Set(names)].sort((left, right) => left.localeCompare(right));
+  return sorted.length <= 8
+    ? sorted.join(', ')
+    : `${sorted.slice(0, 8).join(', ')}, … ${sorted.length - 8} more`;
 }
 
 export interface FreeformEditOp {
@@ -1444,6 +1488,168 @@ export class StudioCore {
   }
 
   /**
+   * Translate every base part and instance node in a group subtree by a vector.
+   *
+   * Base parts are moved by one appended Sculta block; instance nodes are moved
+   * by wrapping the `at=` expression of their generating `inst()` calls, so all
+   * copies move together. The candidate is replayed and each scene node's
+   * world-space GLB geometry center is checked before one undoable commit.
+   * Group pivot definitions stay in place: center/base-derived origins follow
+   * the moved geometry, while explicit origins keep their coordinates.
+   */
+  async translateGroup(
+    sessionId: string,
+    groupRaw: unknown,
+    byRaw: unknown,
+    actor: HistoryActor = 'agent',
+  ): Promise<{ session: SessionState; text: string }> {
+    const group = normalizeGroupPath(groupRaw, { allowRoot: false });
+    const delta = parseGroupTranslationVector(byRaw);
+    if (delta.every((value) => Math.abs(value) < 1e-9)) {
+      throw new Tim3dError('Group translation vector is zero');
+    }
+    const session = this.getSession(sessionId);
+    const snapshot = await this.getSnapshot(sessionId);
+    const assembly = snapshot.assembly;
+    if (!assembly) throw new Tim3dError('No assembly structure is present');
+    if (!assembly.groups.some((entry) => entry.path === group)) {
+      throw new Tim3dError(`No assembly group named "${group}" in this document`);
+    }
+    const targetNodes = assembly.meshNodes.filter((node) => withinGroup(group, node.groupPath));
+    if (targetNodes.length === 0) {
+      throw new Tim3dError(`Group "${group}" has no mesh nodes to translate`);
+    }
+    const baseNames = new Set(snapshot.solids.map((solid) => solid.name));
+    const targetBaseParts = [...new Set(
+      targetNodes.filter((node) => baseNames.has(node.name)).map((node) => node.name),
+    )].sort((left, right) => left.localeCompare(right));
+    const targetInstanceNodes = targetNodes.filter((node) => !baseNames.has(node.name));
+    const beforeRuntime = await this.ensureRuntime(session);
+    if (!beforeRuntime) {
+      throw new Tim3dError('Sculta runtime is unavailable — cannot verify a group translation');
+    }
+    const beforeParsed = parseGlb(beforeRuntime.exportGlb());
+    const beforeCenters = glbPartCenters(beforeParsed);
+    const beforePaths = new Map(assembly.meshNodes.map((node) => [node.name, node.groupPath]));
+
+    const candidate = cloneDocument(session.doc);
+    let changedBlocks = 0;
+    let changedCalls = 0;
+    for (const block of candidate.sculta.blocks) {
+      let result;
+      try {
+        result = translateInstGroupCalls(block.code, group, delta);
+      } catch (error) {
+        throw new Tim3dError(
+          `Group translation could not rewrite inst() at= expressions in block "${block.label}": ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
+      if (result.rewrittenCount === 0) continue;
+      block.code = result.code;
+      changedBlocks++;
+      changedCalls += result.rewrittenCount;
+    }
+    if (targetInstanceNodes.length > 0 && changedCalls === 0) {
+      throw new Tim3dError(
+        `No literal inst() group arguments under "${group}" could be translated automatically; only literal group= and list/tuple at= expressions are editable this way`,
+      );
+    }
+    let appendedBaseBlock = false;
+    if (targetBaseParts.length > 0) {
+      const dx = fmtNum(delta[0], 6);
+      const dy = fmtNum(delta[1], 6);
+      const dz = fmtNum(delta[2], 6);
+      candidate.sculta.blocks.push({
+        id: randomId('blk'),
+        code: targetBaseParts.map((name) => `${name} = ${name} | move(${dx}, ${dy}, ${dz})`).join('\n'),
+        strict: true,
+        label: `Translate group "${group}"`,
+        createdAt: nowIso(),
+      });
+      appendedBaseBlock = true;
+    }
+
+    let engine: ScultaEngine;
+    try {
+      engine = await this.ensureEngine();
+    } catch (error) {
+      throw new Tim3dError(`Sculta engine is unavailable: ${error instanceof Error ? error.message : String(error)}`);
+    }
+    let runtime: ScultaRuntime;
+    try {
+      runtime = ScultaRuntime.replay(engine, candidate);
+    } catch (error) {
+      if (error instanceof ScultaReplayError) throw new Tim3dError(error.message, 'sculta_replay_failed');
+      throw error;
+    }
+    const expectedDisplayDelta = modelToDisplay(delta, unitToMeters(session.doc.unit));
+    const tolerance = 1e-4;
+    try {
+      const afterParsed = parseGlb(runtime.exportGlb());
+      const afterCenters = glbPartCenters(afterParsed);
+      const afterPaths = new Map(
+        (afterParsed.sceneStructure?.meshNodes ?? []).map((node) => [node.name, node.groupPath]),
+      );
+      const missing: string[] = [];
+      const notMoved: string[] = [];
+      const outsideMoved: string[] = [];
+      for (const node of assembly.meshNodes) {
+        const target = withinGroup(group, node.groupPath);
+        const before = beforeCenters.get(node.name);
+        const after = afterCenters.get(node.name);
+        if (!before || !after) {
+          missing.push(node.name);
+          continue;
+        }
+        const shift: Vec3 = [after[0] - before[0], after[1] - before[1], after[2] - before[2]];
+        const expected: Vec3 = target ? expectedDisplayDelta : [0, 0, 0];
+        if (vec3Close(shift, expected, tolerance)) continue;
+        if (target) notMoved.push(node.name);
+        else outsideMoved.push(node.name);
+      }
+      if (missing.length > 0) {
+        throw new Tim3dError(`Group translation validation could not find geometry for node(s): ${summarizeNodeNames(missing)}`);
+      }
+      if (notMoved.length > 0) {
+        throw new Tim3dError(
+          `Group translation did not move target node(s): ${summarizeNodeNames(notMoved)}. Some inst() calls may use a non-literal group= or an unsupported at= expression.`,
+        );
+      }
+      if (outsideMoved.length > 0) {
+        throw new Tim3dError(
+          `Group translation unexpectedly moved node(s) outside "${group}": ${summarizeNodeNames(outsideMoved)}.`,
+        );
+      }
+      const changedMembership = assembly.meshNodes.filter((node) => afterPaths.get(node.name) !== beforePaths.get(node.name));
+      if (changedMembership.length > 0) {
+        throw new Tim3dError(
+          `Group translation changed group membership for node(s): ${summarizeNodeNames(changedMembership.map((node) => node.name))}`,
+        );
+      }
+    } catch (error) {
+      runtime.free();
+      throw error;
+    }
+
+    const label = `Translate group "${group}" by (${fmtNum(delta[0], 3)}, ${fmtNum(delta[1], 3)}, ${fmtNum(delta[2], 3)})`;
+    this.commit(session, candidate, { action: 'assembly', label, actor }, runtime);
+    const after = await this.getSnapshot(sessionId);
+    const sourceBits = [
+      changedCalls > 0 ? `rewrote ${changedCalls} inst() at= argument(s) in ${changedBlocks} existing block(s)` : '',
+      appendedBaseBlock ? `appended one move block for ${targetBaseParts.length} base part(s)` : '',
+    ].filter(Boolean).join(' and ');
+    return {
+      session,
+      text: [
+        `OK — ${label} (rev ${session.doc.revision}, unit ${session.doc.unit})`,
+        `Moved ${targetBaseParts.length} base part(s) and ${targetInstanceNodes.length} instance node(s) in the group subtree${sourceBits ? `; ${sourceBits}` : ''}.`,
+        'Group pivot definitions were not rewritten; center/base-derived origins follow the moved geometry.',
+        `Assembly: ${after.assembly?.groups.length ?? 0} group(s), ${after.assembly?.meshNodeCount ?? 0} mesh node(s).`,
+      ].join('\n'),
+    };
+  }
+
+  /**
    * Rename a native group path for the named Sculta base parts below it.
    *
    * Instance nodes are created as part of an `inst()` statement and cannot be
@@ -2387,6 +2593,9 @@ export class StudioCore {
           break;
         case 'moveInstances':
           await this.moveInstances(sessionId, action.from, action.to, 'human');
+          break;
+        case 'translateGroup':
+          await this.translateGroup(sessionId, action.group, action.by, 'human');
           break;
         case 'setVisibility':
           this.setSurfaceVisibility(sessionId, action.surfaceId, action.visible, 'human');

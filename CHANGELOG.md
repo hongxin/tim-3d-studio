@@ -53,6 +53,9 @@ Wish reliability.
 - Document that the clean-room scan found no local checkout or dataset read, but saw public package/CLI metadata and one shell traversal of the shared case-parent (generic sibling plugin files only); formal per-case manual sign-off and a strict public-source blind rerun remain open.
 - Add a nested Rhino layer tree to 3DM export alongside the existing flat path-named groups: each group segment becomes a layer, child layers inherit their parent, objects sit on their deepest group layer, and ungrouped/freeform objects stay on the Default layer. Handle a top-level `Default` group collision with a `Default N` fallback and warn when Rhino renames layers.
 - Cover nested layer paths, parent ids, object layer indices, duplicate child segment names, a `Default` group collision, NURBS default layers and preserved flat-group ancestor membership; update the 3DM export docs and CLI/tool descriptions.
+- Add `translateGroup` to the service, Studio action, MCP tool, CLI (`tim3d translate-group <session> <group> --by x,y,z`) and Inspector: move every base part and instance node in a group subtree by one vector. Base parts use one appended move block; literal `inst()` calls have their `at=` expressions wrapped in a translation comprehension, supporting list, comprehension, variable-list and single-tuple forms.
+- Replay and compare every scene node's world-space GLB geometry center and group path before one undoable commit; reject zero/missing targets, non-literal instance groups, unsupported `at=` forms and accidental movement outside the subtree. Group pivot definitions stay in place while center/base-derived origins follow the moved geometry.
+- Cover subtree/sibling behavior, base plus instance moves, source forms, failure rollback, undo/redo, CLI/MCP persistence and the browser form; document that group rotation/scale, explicit group-origin transforms and freeform repetition remain open.
 
 ## [0.3.0] - 2026-12-19
 

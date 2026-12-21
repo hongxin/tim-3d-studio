@@ -27,7 +27,8 @@ export type IconName =
   | 'cube'
   | 'arrowUpRight'
   | 'pivot'
-  | 'instances';
+  | 'instances'
+  | 'translate';
 
 const PATHS: Record<IconName, string[]> = {
   undo: ['M9 14 4 9l5-5', 'M4 9h9a6 6 0 0 1 0 12h-3'],
@@ -55,6 +56,7 @@ const PATHS: Record<IconName, string[]> = {
   arrowUpRight: ['M7 17 17 7', 'M9 7h8v8'],
   pivot: ['M12 3v4', 'M12 17v4', 'M3 12h4', 'M17 12h4', 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z'],
   instances: ['M8 8h10v10H8z', 'M5 15V5h10'],
+  translate: ['M5 12h14', 'm15 8 4 4-4 4', 'm9 8-4 4 4 4', 'M12 5v14', 'm8 9 4-4 4 4', 'm8 15 4 4 4-4'],
 };
 
 export function Icon({ name, size = 16 }: { name: IconName; size?: number }) {

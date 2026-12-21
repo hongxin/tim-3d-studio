@@ -555,6 +555,11 @@ export default function StudioView(props: StudioViewProps) {
     [runAction],
   );
 
+  const translateGroup = useCallback(
+    async (group: string, by: Vec3): Promise<boolean> => runAction({ action: 'translateGroup', group, by }),
+    [runAction],
+  );
+
   const deleteSurface = useCallback(
     async (partId: string): Promise<void> => {
       const surfaceId = partSurfaceId(partId);
@@ -764,6 +769,7 @@ export default function StudioView(props: StudioViewProps) {
     onRenameGroup: renameGroup,
     onSetGroupPivot: setGroupPivot,
     onMoveInstances: moveInstances,
+    onTranslateGroup: translateGroup,
   };
 
   return (

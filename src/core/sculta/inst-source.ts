@@ -19,6 +19,7 @@ interface SignificantRange {
 interface ParsedInstCall {
   currentGroup: string | null;
   groupValue: SignificantRange | null;
+  atValue: SignificantRange | null;
   hasArguments: boolean;
   trailingComma: boolean;
 }
@@ -176,6 +177,7 @@ function parseInstCall(code: string, openParen: number, closeParen: number): Par
   segments.push([segmentStart, closeParen]);
 
   let groupValue: SignificantRange | null = null;
+  let atValue: SignificantRange | null = null;
   let hasArguments = false;
   for (const [start, end] of segments) {
     const value = significantRange(code, start, end);
@@ -185,8 +187,8 @@ function parseInstCall(code: string, openParen: number, closeParen: number): Par
     if (equals === null) continue;
     const keywordRange = significantRange(code, value.start, equals);
     const keyword = keywordRange ? code.slice(keywordRange.start, keywordRange.end) : '';
-    if (keyword !== 'group') continue;
-    groupValue = significantRange(code, equals + 1, value.end);
+    if (keyword === 'group') groupValue = significantRange(code, equals + 1, value.end);
+    else if (keyword === 'at') atValue = significantRange(code, equals + 1, value.end);
   }
 
   let currentGroup: string | null = '';
@@ -196,7 +198,7 @@ function parseInstCall(code: string, openParen: number, closeParen: number): Par
   const trailingComma =
     segments.length > 1
     && significantRange(code, segments[segments.length - 1]![0], segments[segments.length - 1]![1]) === null;
-  return { currentGroup, groupValue, hasArguments, trailingComma };
+  return { currentGroup, groupValue, atValue, hasArguments, trailingComma };
 }
 
 function quotedGroup(group: string): string {
@@ -249,6 +251,109 @@ export function rewriteInstGroupCalls(
           : `group=${groupLiteral}`;
         edits.push({ start: closeParen, end: closeParen, text: suffix });
       }
+    }
+    cursor = closeParen + 1;
+  }
+  if (edits.length === 0) return { code, rewrittenCount: 0 };
+  edits.sort((left, right) => right.start - left.start);
+  let updated = code;
+  for (const edit of edits) {
+    updated = updated.slice(0, edit.start) + edit.text + updated.slice(edit.end);
+  }
+  return { code: updated, rewrittenCount };
+}
+
+function isInstGroupInSubtree(candidate: string, target: string): boolean {
+  return candidate === target || candidate.startsWith(`${target}/`);
+}
+
+function formatInstDelta(value: number): string {
+  const rounded = Number(value.toFixed(6));
+  return Object.is(rounded, -0) ? '0' : String(rounded);
+}
+
+function shiftExpression(axis: string, delta: number): string {
+  if (delta === 0) return axis;
+  const magnitude = formatInstDelta(Math.abs(delta));
+  return delta > 0 ? `${axis} + ${magnitude}` : `${axis} - ${magnitude}`;
+}
+
+/**
+ * A single-position `at=(x,y,z)` is wrapped as a one-element list; a list
+ * expression (literal, comprehension or variable) is iterated directly.
+ */
+function translatedAtExpression(atText: string, delta: readonly [number, number, number]): string {
+  const text = atText.trim();
+  let iterable = `(${text})`;
+  if (text.startsWith('(')) {
+    const close = findMatchingParen(text, 0);
+    if (close === text.length - 1) {
+      const inner = text.slice(1, close).trim();
+      if (!inner.startsWith('[')) iterable = `[${text}]`;
+    }
+  }
+  const body = [
+    shiftExpression('_gx', delta[0]),
+    shiftExpression('_gy', delta[1]),
+    shiftExpression('_gz', delta[2]),
+  ].join(', ');
+  return `[(${body}) for (_gx, _gy, _gz) in ${iterable}]`;
+}
+
+export interface InstTranslationResult {
+  code: string;
+  rewrittenCount: number;
+}
+
+/**
+ * Add a translation to every `inst()` call whose literal group argument is the
+ * target group or one of its descendants. The translation is applied by
+ * wrapping the call's `at=` expression, so every copy from the call moves
+ * together and non-target calls keep their source characters. Calls with a
+ * non-literal group argument cannot be matched and are left untouched.
+ */
+export function translateInstGroupCalls(
+  code: string,
+  targetGroup: string,
+  delta: readonly [number, number, number],
+): InstTranslationResult {
+  if (targetGroup === '') throw new Error('Group translation requires a named group');
+  const edits: Array<{ start: number; end: number; text: string }> = [];
+  let rewrittenCount = 0;
+  let cursor = 0;
+  while (cursor < code.length) {
+    const char = code[cursor]!;
+    if (char === '#') {
+      cursor = skipComment(code, cursor);
+      continue;
+    }
+    if (char === '"' || char === "'") {
+      cursor = skipQuoted(code, cursor);
+      continue;
+    }
+    if (!isIdentifierStart(char)) {
+      cursor++;
+      continue;
+    }
+    const tokenStart = cursor;
+    while (cursor < code.length && isIdentifierPart(code[cursor])) cursor++;
+    if (code.slice(tokenStart, cursor) !== 'inst') continue;
+    const openParen = skipTrivia(code, cursor, code.length);
+    if (code[openParen] !== '(') continue;
+    const closeParen = findMatchingParen(code, openParen);
+    if (closeParen < 0) break;
+    const call = parseInstCall(code, openParen, closeParen);
+    if (call && call.currentGroup !== null && isInstGroupInSubtree(call.currentGroup, targetGroup)) {
+      if (!call.atValue) {
+        throw new Error(`inst() call in group "${call.currentGroup}" has no at= argument to translate`);
+      }
+      const atText = code.slice(call.atValue.start, call.atValue.end);
+      edits.push({
+        start: call.atValue.start,
+        end: call.atValue.end,
+        text: translatedAtExpression(atText, delta),
+      });
+      rewrittenCount++;
     }
     cursor = closeParen + 1;
   }

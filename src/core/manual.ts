@@ -462,8 +462,8 @@ export const ASSEMBLY_GUIDE = `# Tim 3D assembly guide
 
 Complex products should be assemblies, not coordinate dumps. Tim 3D keeps Sculta's
 native scene structure: group roots, mesh-sharing instances, arrays and transforms.
-Edit that structure in the Sculta block or the membership/pivot/instance actions; Studio and
-WishCheck surface it as evidence.
+Edit that structure in the Sculta block or the membership/pivot/instance/translation
+actions; Studio and WishCheck surface it as evidence.
 
 ## Repeat before writing coordinates
 
@@ -537,11 +537,23 @@ inst(tile, at=[(0,0,0), (22,0,0), (44,0,0), (0,16,0), (22,16,0), (44,16,0)], nam
   yourself. Instance calls whose \`group=\` is a non-literal expression are not
   rewritten automatically, and the tool rejects the edit if such a call would
   leave instance nodes behind. The rewritten source block is one undoable edit.
+- \`tim3d_studio(action="translateGroup", group="hall/roof", by=[0,0,10])\`
+  translates every base part and instance node in the group subtree. Base parts
+  are moved by one appended \`part = part | move(dx, dy, dz)\` block; instance
+  nodes rewrite literal \`inst()\` \`at=\` expressions (list, list-comprehension,
+  variable-list and single-tuple forms). The candidate is replayed and each
+  scene node's geometry center and group path are checked before one undoable
+  commit. Sibling groups stay put. The CLI form is
+  \`tim3d translate-group <session> <group> --by x,y,z\`. Group pivot
+  definitions are not rewritten: center/base origins follow the moved geometry
+  while explicit origins keep their coordinates.
+- The Inspector Assembly row has a Translate action (four-way arrow) with
+  X/Y/Z fields. It moves the group and its descendants, not sibling groups.
 - A rename does not recreate group \`pivot=\` overrides on the new path.
   moveInstances also leaves source-path pivot overrides behind; if the target
   group is new, set its pivot afterwards (an existing target keeps its own
-  pivot). Group transforms and freeform membership
-  remain open.
+  pivot). Group translation moves subtree geometry but does not move explicit
+  group origins; rotation/scale transforms and freeform membership remain open.
 
 ## Delivery and current limits
 
@@ -555,8 +567,9 @@ inst(tile, at=[(0,0,0), (22,0,0), (44,0,0), (0,16,0), (22,16,0), (44,16,0)], nam
   affine transform is available through each guide's edit \`transform\` op, but
   freeform instancing/repetition and freeform group membership are not exposed.
 - The Inspector edits base-part membership, inline-renames eligible group
-  paths, sets group pivots and moves literal-inst() instance membership.
-  Non-literal group expressions, transform handles and freeform membership
+  paths, sets group pivots, moves literal-inst() instance membership and
+  translates group subtrees. Non-literal group expressions, rotation/scale
+  group transforms, explicit group-origin movement and freeform membership
   remain Sculta code/API work. The 3DM export creates flat Rhino groups named
   by full group path, adds each solid mesh to every ancestor group, and writes
   a matching nested Rhino layer tree (one layer per path segment, objects on
