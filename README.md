@@ -239,7 +239,7 @@ NURBS (Non-Uniform Rational B-Splines) is the layer Tim 3D Studio adds beyond a 
 
 Under the hood are Cox–de Boor evaluation, exact rational derivatives, Boehm knot insertion, shared-basis lofting, RMF sweeps, rational circles, Gauss–Legendre area and analytic Gaussian/mean curvature. Read [NURBS in Tim 3D Studio](docs/NURBS.md) for the representation, tool parameters, analysis semantics and limits.
 
-For a complete worked example, see **[Asteria 60](docs/examples/asteria-60/README.md)**: a 1:8 endurance GT concept whose outer body is a single 43×15 cubic NURBS sheet, with control nets, POV-Ray finishes, exports and an explicit validation and limits section.
+For a complete worked example, see **[Asteria 60](docs/examples/asteria-60/README.md)**: a 1:8 endurance GT concept whose outer body is a single 43×15 cubic NURBS sheet, now with a transparent framed glasshouse, a full two-seat cockpit, a flat-floor chassis with suspension, and 107 supporting Sculta solids. The case page includes control nets, POV-Ray finishes, exports and an explicit validation and limits section.
 
 NURBS surfaces are single untrimmed tensor-product patches. There is no trim-curve editing; use Sculta booleans, shells or a bake when you need a trimmed solid. The kernel also contains degree elevation, Coons patches and ruled surfaces, but those are not exposed through the `tim3d_nurbs` action yet.
 
@@ -364,7 +364,7 @@ Run `node bin/tim3d.mjs help` for the full command list. State defaults to `~/.t
 | --- | --- |
 | Install and run the Studio | This README: [Quick start](#quick-start) and [Try it](#try-it) |
 | Build smooth freeform surfaces | [NURBS in Tim 3D Studio](docs/NURBS.md) |
-| See a complete NURBS-first car design study | [Asteria 60](docs/examples/asteria-60/README.md) |
+| See a complete NURBS-first car with cockpit and chassis | [Asteria 60](docs/examples/asteria-60/README.md) |
 | Finish a model with an external POV-Ray render | [Offline finish with POV-Ray](docs/POVRAY.md) |
 | Understand the runtime, diagrams, document model and transactions | [Architecture](docs/ARCHITECTURE.md) |
 | Read the modeling-practice retrospective and design invariants | [From Wish to finish](docs/RETROSPECTIVE.md) |
