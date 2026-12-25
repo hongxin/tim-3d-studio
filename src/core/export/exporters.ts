@@ -15,6 +15,7 @@ import { Tim3dError } from '../errors.js';
 import { base64ToBytes } from '../encoding.js';
 import { composePngGrid } from '../image/png.js';
 import { stampReviewSheetPlan } from '../image/review-sheet-plan.js';
+import type { PovExportOptions } from './povray.js';
 
 export interface PreviewOptions {
   view?: 'quad' | 'front' | 'back' | 'right' | 'left' | 'top' | 'iso' | 'turnaround';
@@ -25,6 +26,23 @@ export interface PreviewOptions {
   limitPreview?: boolean;
   /** For PNG preview only: rotate the complete preview scene about world Z (degrees) without changing the document. Useful for matching a reference camera's left/right orientation. */
   yawDeg?: number;
+}
+
+/** Per-export tessellation budget for derived NURBS meshes. */
+export interface ExportTessellation {
+  uPerSpan: number;
+  vPerSpan: number;
+  maxSamples: number;
+}
+
+/**
+ * Export options extend preview options without turning PNG-specific fields
+ * into document state. POV options and tessellation are interpreted only by
+ * the formats that support them.
+ */
+export interface ExportOptions extends PreviewOptions {
+  pov?: Partial<PovExportOptions>;
+  tessellation?: ExportTessellation;
 }
 
 export interface PreviewResult {

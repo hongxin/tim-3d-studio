@@ -309,6 +309,8 @@ These are intentionally outside the current slice:
 4. **Kernel limits that remain real.** NURBS surfaces are still untrimmed tensor-product patches. Sculta boolean approximation can still occur and is surfaced as a warning, not repaired. The Viewport still has the z-fighting limit for coincident decal shells. These are known boundaries, not regressions.
 5. **A first-class native finish stage (optional strategic bet).** Current contract labels external finishing rather than embedding it. If Studio-native hero parity becomes a product goal, integrate a finish/material stage rather than hiding external work in a companion script.
 
+> **v0.4.0 status:** the first structured handoff now ships as the `pov` export: a render-ready POV-Ray 3.8 scene generated from the same GLB, with per-export NURBS tessellation and explicit finish-stage docs. It is intentionally still an external handoff; POV-Ray is not bundled or invoked. The native finish/material stage above remains future work. See [Offline finish with POV-Ray](POVRAY.md).
+
 ## The rule that every new Wish feature should preserve
 
 A Wish result must be reconstructible from evidence: the category, the model, the acceptance report and the deliverable paths. A nice hero image alone is not an acceptance result, and a rendered finish must not be presented as an asset of the GLB if it is not actually in the GLB.

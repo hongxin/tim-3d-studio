@@ -40,10 +40,12 @@ test('buildExportMenu gates solid-only formats on solids and visible NURBS', () 
   assert.equal(empty.hasVisibleGeometry, false);
   assert.equal(empty.items.find((item) => item.format === 'glb')?.disabledReason, 'export.disabledEmpty');
   assert.equal(empty.items.find((item) => item.format === 'step')?.disabledReason, 'export.disabledNoSolids');
+  assert.equal(empty.items.find((item) => item.format === 'pov')?.disabledReason, 'export.disabledEmpty');
 
   const mixed = buildExportMenu(t, snapshot());
   assert.equal(mixed.hasVisibleGeometry, true);
   assert.equal(mixed.items.find((item) => item.format === 'glb')?.disabledReason, undefined);
+  assert.equal(mixed.items.find((item) => item.format === 'pov')?.disabledReason, undefined);
   assert.equal(mixed.items.find((item) => item.format === 'step')?.disabledReason, 'export.disabledNurbs');
   assert.equal(mixed.solidDisabledReason, 'export.disabledNurbs');
 });

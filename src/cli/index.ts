@@ -17,13 +17,15 @@ import type { PreviewOptions } from '../core/export/exporters.js';
 import { fmtNum } from '../host/format.js';
 import { surfaceQuality } from '../core/nurbs/surface.js';
 import { formatWishEvalSummary, parseWishCheckReport, parseWishEvalDataset, summarizeWishEval, type WishEvalManifest } from '../core/wish/eval.js';
+import type { ExportOptions } from '../core/export/exporters.js';
 
 const DEMOS: readonly DemoId[] = ['aurora', 'vessel', 'sail'];
-const FORMATS: readonly ExportFormat[] = ['glb', '3dm', 'png', 'step', 'stl', 'obj', '3mf', 'svg'];
+const FORMATS: readonly ExportFormat[] = ['glb', '3dm', 'pov', 'png', 'step', 'stl', 'obj', '3mf', 'svg'];
 const EXT_FORMAT: Record<string, ExportFormat> = {
   '.glb': 'glb',
   '.gltf': 'glb',
   '.3dm': '3dm',
+  '.pov': 'pov',
   '.png': 'png',
   '.step': 'step',
   '.stp': 'step',
@@ -61,12 +63,39 @@ const VALUE_FLAGS = new Set([
   'by',
   'rotate',
   'scale',
+  'tessellation',
+  'width',
+  'height',
+  'fov',
+  'azimuth',
+  'elevation',
+  'margin',
+  'quality',
+  'background',
+  'floor-color',
+  'floor-reflection',
+  'floor-roughness',
+  'rig-scale',
+  'glass-ior',
+  'extra-light',
 ]);
-const BOOLEAN_FLAGS = new Set(['json', 'help', 'version', 'transparent', 'labels', 'keep-source', 'auto-thickness']);
+const BOOLEAN_FLAGS = new Set([
+  'json',
+  'help',
+  'version',
+  'transparent',
+  'labels',
+  'keep-source',
+  'auto-thickness',
+  'no-floor',
+  'no-radiosity',
+]);
 
 interface CliArguments {
   positionals: string[];
   options: Record<string, string | boolean>;
+  /** Repeated value flags, e.g. --extra-light. */
+  lists: Record<string, string[]>;
 }
 
 function packageRoot(): string {
@@ -90,6 +119,14 @@ function packageVersion(): string {
 function parseArguments(argv: string[]): CliArguments {
   const positionals: string[] = [];
   const options: Record<string, string | boolean> = {};
+  const lists: Record<string, string[]> = {};
+  const assign = (key: string, value: string): void => {
+    if (key === 'extra-light') {
+      (lists[key] ??= []).push(value);
+    } else {
+      options[key] = value;
+    }
+  };
   const takeValue = (raw: string, index: number): [string, number] => {
     const eq = raw.indexOf('=');
     const rawKey = eq >= 0 ? raw.slice(0, eq) : raw;
@@ -103,12 +140,12 @@ function parseArguments(argv: string[]): CliArguments {
       throw new Error(`Unknown option ${raw}`);
     }
     if (eq >= 0) {
-      options[key] = raw.slice(eq + 1);
+      assign(key, raw.slice(eq + 1));
       return [rawKey, index];
     }
     const next = argv[index + 1];
     if (next === undefined || next.startsWith('-')) throw new Error(`Option --${key} needs a value`);
-    options[key] = next;
+    assign(key, next);
     return [rawKey, index + 1];
   };
   const alias = (key: string): string => {
@@ -182,7 +219,7 @@ function parseArguments(argv: string[]): CliArguments {
       positionals.push(arg);
     }
   }
-  return { positionals, options };
+  return { positionals, options, lists };
 }
 
 function optionString(options: Record<string, string | boolean>, key: string): string | undefined {
@@ -247,6 +284,94 @@ function previewOptions(args: CliArguments): PreviewOptions {
   }
   if (args.options['transparent'] === true) options.transparent = true;
   if (args.options['labels'] === true) options.labels = true;
+  return options;
+}
+
+type PovOptions = NonNullable<ExportOptions['pov']>;
+
+function numericOption(args: CliArguments, name: string): number | undefined {
+  const raw = optionString(args.options, name);
+  if (raw === undefined) return undefined;
+  const value = Number(raw);
+  if (!Number.isFinite(value)) throw new Error(`--${name} must be a finite number`);
+  return value;
+}
+
+function parseExtraLight(raw: string): { x: number; y: number; z: number; r: number; g: number; b: number } {
+  const parts = raw.split(',').map(Number);
+  if (parts.length !== 6 || parts.some((value) => !Number.isFinite(value))) {
+    throw new Error('--extra-light must be x,y,z,r,g,b with six finite numbers (POV metres and linear RGB)');
+  }
+  return { x: parts[0]!, y: parts[1]!, z: parts[2]!, r: parts[3]!, g: parts[4]!, b: parts[5]! };
+}
+
+function povOptions(args: CliArguments): PovOptions | undefined {
+  const options: PovOptions = {};
+  for (const name of [
+    'width',
+    'height',
+    'fov',
+    'azimuth',
+    'elevation',
+    'margin',
+    'floor-reflection',
+    'floor-roughness',
+    'rig-scale',
+    'glass-ior',
+  ] as const) {
+    const value = numericOption(args, name);
+    if (value === undefined) continue;
+    switch (name) {
+      case 'width': options.width = value; break;
+      case 'height': options.height = value; break;
+      case 'fov': options.fov = value; break;
+      case 'azimuth': options.azimuth = value; break;
+      case 'elevation': options.elevation = value; break;
+      case 'margin': options.margin = value; break;
+      case 'floor-reflection': options.floorReflection = value; break;
+      case 'floor-roughness': options.floorRoughness = value; break;
+      case 'rig-scale': options.rigScale = value; break;
+      case 'glass-ior': options.glassIor = value; break;
+    }
+  }
+  const quality = optionString(args.options, 'quality');
+  if (quality !== undefined) {
+    if (quality !== 'preview' && quality !== 'final') throw new Error('--quality must be "preview" or "final"');
+    options.quality = quality;
+  }
+  const background = optionString(args.options, 'background');
+  if (background !== undefined) options.background = background;
+  const floorColor = optionString(args.options, 'floor-color');
+  if (floorColor !== undefined) options.floorColor = floorColor;
+  const extra = args.lists['extra-light'] ?? [];
+  if (extra.length > 0) options.extraLights = extra.map(parseExtraLight);
+  if (args.options['no-floor'] === true) options.floor = false;
+  if (args.options['no-radiosity'] === true) options.radiosity = false;
+  return Object.keys(options).length > 0 ? options : undefined;
+}
+
+function tessellationOption(args: CliArguments): ExportOptions['tessellation'] | undefined {
+  const raw = optionString(args.options, 'tessellation');
+  if (raw === undefined) return undefined;
+  const parts = raw.split(',').map(Number);
+  if (parts.length !== 3 || parts.some((value) => !Number.isInteger(value))) {
+    throw new Error('--tessellation must be u,v,max with three integers');
+  }
+  return { uPerSpan: parts[0]!, vPerSpan: parts[1]!, maxSamples: parts[2]! };
+}
+
+function exportOptions(args: CliArguments, format: ExportFormat): ExportOptions {
+  const options: ExportOptions = previewOptions(args);
+  const pov = povOptions(args);
+  if (pov) {
+    if (format !== 'pov') throw new Error('POV-Ray scene options are only valid with --format pov');
+    options.pov = pov;
+  }
+  const tessellation = tessellationOption(args);
+  if (tessellation) {
+    if (format !== 'glb' && format !== 'pov') throw new Error('--tessellation is only supported for GLB and POV exports');
+    options.tessellation = tessellation;
+  }
   return options;
 }
 
@@ -399,7 +524,7 @@ async function exportCommand(args: CliArguments, service: StudioService): Promis
   const sessionId = sessionFrom(args);
   const format = formatFromOptions(args, service, true)!;
   const target = optionString(args.options, 'out');
-  const options = previewOptions(args);
+  const options = exportOptions(args, format);
   const result = await service.exportToFile(sessionId, format, target, options);
   exportInfo(result);
 }
@@ -645,11 +770,15 @@ async function demoCommand(args: CliArguments, service: StudioService): Promise<
   printSummary(service, sessionId, `study "${demo}" loaded`);
   const format = formatFromOptions(args, service, false);
   if (format) {
-    const options = previewOptions(args);
+    const options = exportOptions(args, format);
     const result = await service.exportToFile(sessionId, format, optionString(args.options, 'out'), options);
     exportInfo(result);
-  } else if (optionString(args.options, 'out')) {
-    console.log('Note: --out was supplied without --format; no file was written.');
+  } else {
+    if (povOptions(args)) throw new Error('POV-Ray scene options require --format pov');
+    if (tessellationOption(args)) throw new Error('--tessellation requires --format glb or --format pov');
+    if (optionString(args.options, 'out')) {
+      console.log('Note: --out was supplied without --format; no file was written.');
+    }
   }
 }
 
@@ -659,6 +788,7 @@ function printHelp(): void {
 Usage:
   tim3d demo <${DEMOS.join('|')}> [--session <id>] [--format <fmt>] [--out <file>]
   tim3d export <session> --format <fmt> [--out <file>] [--view <view>] [--size <px>]
+                    [--tessellation u,v,max] [POV-Ray scene options]
   tim3d render <session> [--out <file>] [--view <view>] [--size <px>] [--labels] [--transparent]
   tim3d bake <session> <surface|subd> [--thickness <u>] [--name <solid>] [--keep-source] [--auto-thickness]
   tim3d group <session> <part> --group <path>   (--group "" for the scene root)
@@ -685,16 +815,27 @@ Usage:
 Formats:
   glb   Three.js / Blender scene, all visible NURBS tessellated + solids
   3dm   Rhino / OpenNURBS, exact NURBS surfaces + solid meshes + nested group layers
+  pov   Render-ready POV-Ray 3.8 scene (external ray tracer; not rendered here)
   png   Sculta studio render (--view quad|turnaround|iso|front|top|... and --size)
   step  analytic B-Rep solids (Sculta solids only)
   stl   3D-print triangle mesh (Sculta solids only)
   obj   3mf  svg   additional Sculta exports
+
+POV-Ray scene options (with --format pov):
+  --width <px> --height <px> --fov <deg> --azimuth <deg> --elevation <deg>
+  --margin <factor> --quality preview|final --no-floor --no-radiosity
+  --floor-color <#RRGGBB> --floor-reflection <0..1> --floor-roughness <r>
+  --background <#RRGGBB[,#RRGGBB]> --rig-scale <factor> --glass-ior <n>
+  --extra-light x,y,z,r,g,b    repeatable; POV metres and linear RGB
+  --tessellation u,v,max       for GLB/POV exports; default 8,8,160
 
 Examples:
   tim3d demo vessel
   tim3d demo aurora --format glb --out ./aurora.glb
   tim3d demo sail --session review --format png --out ./review.png --view iso --size 1600
   tim3d export cli-vessel --format 3dm --out ./vessel.3dm
+  tim3d export cli-vessel --format pov --out ./vessel.pov --tessellation 16,16,512
+  tim3d export cli-vessel --format pov --out ./room.pov --no-floor --background "#1a2438,#0b1020"
   tim3d render cli-vessel --out ./vessel-turnaround.png --view turnaround --labels --size 2048
   tim3d inspect cli-vessel
   tim3d bake cli-vessel tidal_vessel
@@ -730,7 +871,11 @@ export async function main(argv: string[]): Promise<void> {
   const parsed = parseArguments(argv);
   const command = parsed.positionals[0] ?? 'help';
   // Drop the command token; every subcommand reads only its own arguments.
-  const args: CliArguments = { positionals: parsed.positionals.slice(1), options: parsed.options };
+  const args: CliArguments = {
+    positionals: parsed.positionals.slice(1),
+    options: parsed.options,
+    lists: parsed.lists,
+  };
   if (args.options['help'] === true || command === 'help' || command === '--help') {
     printHelp();
     return;
@@ -781,6 +926,8 @@ export async function main(argv: string[]): Promise<void> {
       await setVisibilityCommand(args, service, true);
     } else if (command === 'render') {
       const sessionId = sessionFrom(args);
+      if (povOptions(args)) throw new Error('POV-Ray scene options require export --format pov, not render');
+      if (tessellationOption(args)) throw new Error('--tessellation requires export --format glb|pov, not render');
       const options = previewOptions(args);
       const target = optionString(args.options, 'out');
       const result = await service.exportToFile(sessionId, 'png', target, options);

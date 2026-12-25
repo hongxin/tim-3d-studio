@@ -415,6 +415,8 @@ async function main() {
     const turnaroundItem = page.getByRole('menuitem', { name: /turnaround/i });
     assert.equal(await turnaroundItem.isEnabled(), true);
     assert.match(await turnaroundItem.innerText(), /view plan/i);
+    const povItem = page.getByRole('menuitem', { name: /POV-Ray/i });
+    assert.equal(await povItem.isEnabled(), true);
     const rhinoItem = page.getByRole('menuitem', { name: /3DM.*groups \+ layers/i });
     assert.equal(await rhinoItem.isEnabled(), true);
     assert.match(await page.locator('.tim3d-menu-note').innerText(), /no visible NURBS\/SubD/i);

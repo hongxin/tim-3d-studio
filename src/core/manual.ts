@@ -88,6 +88,12 @@ Recommended loop
    bbox). Fix errors immediately; strict Sculta failures roll back.
 5. Render or export only when the geometry is valid. The user sees the
    Studio immediately, so do not render just to check syntax.
+   For a final ray-traced still, export the document as a POV-Ray scene
+   (\`tim3d_studio(action="export", format="pov", ...)\`) and render it with
+   external POV-Ray 3.8. The Studio PNG is an interaction preview, not the
+   finish stage. Load \`tim3d_studio(action="reference", topic="finish")\` for
+   the scene/camera/lighting/tessellation contract and the finish evidence
+   requirements; the plugin never invokes POV-Ray itself.
 6. Finish with absolute file paths and a one-line description of the form.
 
 Rules of thumb
@@ -453,13 +459,101 @@ LIMITS OF THIS P0
 
 export const TOOL_SUMMARY = `tim3d_solid: run transactional Sculta-Pipe blocks in the live document.
 tim3d_nurbs: create/edit/inspect/analyze/bake exact rational NURBS surfaces.
-tim3d_studio: inspect, setSolidGroup, renameGroup, setGroupPivot, moveInstances, reference, render, export,
-check, undo/redo/reset.
+tim3d_studio: inspect, setSolidGroup, renameGroup, setGroupPivot, moveInstances, reference, render,
+export (including render-ready POV-Ray scenes), check, undo/redo/reset.
 tim3d_fit: dry-run or apply silhouette-target fits to live NURBS surfaces and SubD cages.
 tim3d_ddg: read-only topology, curvature, Laplacian and contact diagnostics on derived meshes.
 tim3d_subd: create/edit/inspect/delete semantic Catmull-Clark/Loop subdivision cages.`;
 
 export const WISH_GUIDE = wishGuideText();
+
+/** Offline POV-Ray finish handoff; Studio preview remains an interaction tool. */
+export const FINISH_GUIDE = `# Tim 3D offline finish guide
+
+The Studio renderer is the fast interaction preview. A final ray-traced still
+is a separate, explicit stage. This plugin can export a render-ready POV-Ray
+3.8 scene (\`.pov\`) from the same GLB geometry; it does not bundle or invoke
+POV-Ray.
+
+## When to use
+
+Use the finish export when the model shape and material intent are already
+accepted and you need better light transport for the final image. POV-Ray
+adds area-light soft shadows, recursive reflection/refraction, Fresnel and
+radiosity. Do not present the Studio PNG as a ray-traced result, and do not
+present a POV-Ray render as part of the GLB. WishCheck's \`finishStage\` is
+\`external\` (or \`mixed\` when both kinds of finish are relevant).
+
+The POV scene is derived from the current unified GLB: visible NURBS are
+tessellated, SubD uses its derived/display mesh, and solids keep their native
+groups/instances in solid-only scenes. It is not a second editable source of
+truth; re-export after any geometry or material change.
+
+## Export
+
+- Tool: \`tim3d_studio(action="export", format="pov", path=..., pov={...}, tessellation={...})\`.
+- CLI: \`tim3d export <session> --format pov --out scene.pov [--tessellation 16,16,512]\` plus the POV options below.
+- Studio menu: exports a default \`.pov\`. Use the CLI/tool for interiors and explicit lighting/camera control.
+
+\`.pov\` is a POV-Ray scene file, not a PNG. The default conversion adds a
+grounded three-point studio rig and an auto-framed camera. The scene is
+self-contained and parseable by POV-Ray 3.8; the generated SDL is both an
+intermediate and a reproducible record.
+
+POV options:
+- \`width\`, \`height\` affect camera aspect and vertex-fit framing only; they are
+  not written as render resolution. Pass the same \`--width\`/\`--height\` to
+  POV-Ray.
+- \`fov\`, \`azimuth\`, \`elevation\`, \`margin\` control the auto camera.
+- \`floor\` defaults true. Set \`floor=false\` for room/building interiors that
+  already contain their own floor and walls. \`floorColor\`, \`floorReflection\`
+  and \`floorRoughness\` tune the studio ground.
+- \`background\` is a sRGB \`#RRGGBB\` or \`#RRGGBB,#RRGGBB\` (top,bottom) sky.
+- \`rigScale\` scales the three studio lights; walls can occlude the rim light, so
+  interiors often need 1.2-2.0. \`radiosity\` defaults true; \`quality\` selects
+  the preview/final area-light sample preset.
+- \`extraLights\` adds POV point lights. Coordinates are POV metres and linear
+  RGB, not document units or sRGB. Use them for practical lamps and to replace
+  light that the GLB cannot encode.
+- \`glassIor\` applies to transparent meshes that are closed and consistently
+  oriented. Thin or open sheets only get alpha transparency.
+- \`tessellation\` is available for GLB and POV exports only and applies to that
+  export; it does not change the interactive Studio snapshot. Use
+  \`16,16,512\` (or higher only if needed) for final NURBS stills. SubD detail
+  follows the document display level, and boxes/solids do not benefit.
+
+## Render externally
+
+Run a POV-Ray 3.8 build on the generated scene, with the same dimensions:
+
+\`\`\`
+povray +Iscene.pov +Ofinal.png +W1600 +H1000 +FN +Q9 +A0.015 +AM2 +R5
+\`\`\`
+
+\`+Q9\` is required for reflection, refraction and radiosity. Use a coarser
+antialiasing threshold while iterating, then render final at the target
+resolution. Keep the \`.pov\`, render log, final PNG and any review sheet
+alongside the export. POV-Ray is AGPL-3.0-or-later; invoking it as an external
+process is fine, but do not inline its source into this plugin.
+
+## Evidence and limits
+
+- The POV camera is auto-framed from the exported geometry, not the live
+  Studio viewport camera. It has no explicit look-at camera option yet.
+- The GLB carries material factors, not PBR textures/UVs, emissive lights or
+  the document's conceptual light rig. POV's classic finish is an
+  approximation of glTF metallic-roughness.
+- For a building/room with opaque outer walls, the auto camera can land
+  outside and see only walls. Use a task-specific bridge or a future explicit
+  room camera/light stage; the default studio scene is intended for objects
+  and product-style shots. \`floor=false\` and \`extraLights\` are necessary but
+  not sufficient for every architectural interior.
+- NURBS are approximated by the exported mesh; raising tessellation improves
+  silhouettes/shading but does not make exact NURBS intersection.
+- After rendering, record the evidence with
+  \`tim3d_studio(action="check", finishStage="external", finishNote="POV-Ray 3.8 ...", renderPath=..., multiviewPath=..., exportPath=...)\`.
+  A finished render is separate from the GLB asset and must not be claimed as
+  mesh content.`;
 
 /** Native Sculta scene structure for repeated and grouped parts. */
 export const ASSEMBLY_GUIDE = `# Tim 3D assembly guide

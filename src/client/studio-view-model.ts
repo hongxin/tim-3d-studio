@@ -63,6 +63,7 @@ const EXPORT_ROWS: ReadonlyArray<{
   { format: 'glb', labelKey: 'export.glb', icon: 'cube', solidOnly: false },
   { format: '3dm', labelKey: 'export.3dm', icon: 'arrowUpRight', solidOnly: false },
   { format: 'png', labelKey: 'export.png', icon: 'view', solidOnly: false },
+  { format: 'pov', labelKey: 'export.pov', icon: 'cube', solidOnly: false },
   { format: 'step', labelKey: 'export.step', icon: 'solid', solidOnly: true },
   { format: 'stl', labelKey: 'export.stl', icon: 'solid', solidOnly: true },
   { format: 'obj', labelKey: 'export.obj', icon: 'cube', solidOnly: true },

@@ -67,7 +67,15 @@ import {
   type FreeformTransform,
 } from '../transform.js';
 import { buildDemo, type DemoId } from '../demos.js';
-import { ASSEMBLY_GUIDE, DDG_GUIDE, NURBS_GUIDE, SUBD_GUIDE, WISH_GUIDE, WORKFLOW_GUIDE } from '../manual.js';
+import {
+  ASSEMBLY_GUIDE,
+  DDG_GUIDE,
+  FINISH_GUIDE,
+  NURBS_GUIDE,
+  SUBD_GUIDE,
+  WISH_GUIDE,
+  WORKFLOW_GUIDE,
+} from '../manual.js';
 import {
   buildSnapshot,
   DEFAULT_TESSELLATION,
@@ -116,7 +124,15 @@ import type {
   SurfaceView,
 } from '../../shared/contract.js';
 import { build3dm, type RhinoModule } from '../export/rhino3dm.js';
-import { buildUnifiedGlb, renderScultaPreview, type PreviewOptions, type PreviewResult } from '../export/exporters.js';
+import {
+  buildUnifiedGlb,
+  renderScultaPreview,
+  type ExportOptions,
+  type ExportTessellation,
+  type PreviewOptions,
+  type PreviewResult,
+} from '../export/exporters.js';
+import { buildPovScene } from '../export/povray.js';
 
 export interface StudioTessellation {
   uPerSpan: number;
@@ -454,12 +470,14 @@ export interface SubdEditInput {
   actor?: HistoryActor;
 }
 
-export type ExportFormat = 'glb' | '3dm' | 'png' | 'step' | 'stl' | 'obj' | '3mf' | 'svg';
+export type ExportFormat = 'glb' | '3dm' | 'pov' | 'png' | 'step' | 'stl' | 'obj' | '3mf' | 'svg';
 
 const FORMAT_ALIASES: Record<string, ExportFormat> = {
   glb: 'glb',
   gltf: 'glb',
   '3dm': '3dm',
+  pov: 'pov',
+  povray: 'pov',
   png: 'png',
   pngs: 'png',
   step: 'step',
@@ -473,6 +491,7 @@ const FORMAT_ALIASES: Record<string, ExportFormat> = {
 const FORMAT_EXT: Record<ExportFormat, string> = {
   glb: '.glb',
   '3dm': '.3dm',
+  pov: '.pov',
   png: '.png',
   step: '.step',
   stl: '.stl',
@@ -484,6 +503,7 @@ const FORMAT_EXT: Record<ExportFormat, string> = {
 const FORMAT_MIME: Record<ExportFormat, string> = {
   glb: 'model/gltf-binary',
   '3dm': 'model/vnd.3dm',
+  pov: 'text/plain',
   png: 'image/png',
   step: 'model/step',
   stl: 'model/stl',
@@ -495,7 +515,7 @@ const FORMAT_MIME: Record<ExportFormat, string> = {
 function normalizeFormat(raw: string): ExportFormat {
   const key = String(raw ?? '').toLowerCase().replace(/^\./, '');
   const format = FORMAT_ALIASES[key];
-  if (!format) throw new Tim3dError(`Unsupported export format "${raw}" (use glb, 3dm, png, step, stl, obj, 3mf, svg)`);
+  if (!format) throw new Tim3dError(`Unsupported export format "${raw}" (use glb, 3dm, pov, png, step, stl, obj, 3mf, svg)`);
   return format;
 }
 
@@ -506,6 +526,21 @@ function normalizeFormatFromExtension(extRaw: string): ExportFormat | null {
   }
   if (ext === '.stp') return 'step';
   return null;
+}
+
+function normalizeExportTessellation(input: ExportTessellation | undefined): StudioTessellation | undefined {
+  if (!input) return undefined;
+  const { uPerSpan, vPerSpan, maxSamples } = input;
+  if (!Number.isInteger(uPerSpan) || uPerSpan < 1 || uPerSpan > 64) {
+    throw new Tim3dError('Export tessellation uPerSpan must be an integer from 1 through 64');
+  }
+  if (!Number.isInteger(vPerSpan) || vPerSpan < 1 || vPerSpan > 64) {
+    throw new Tim3dError('Export tessellation vPerSpan must be an integer from 1 through 64');
+  }
+  if (!Number.isInteger(maxSamples) || maxSamples < 8 || maxSamples > 512) {
+    throw new Tim3dError('Export tessellation maxSamples must be an integer from 8 through 512');
+  }
+  return { uPerSpan, vPerSpan, maxSamples };
 }
 
 function sanitizeFilePart(text: string): string {
@@ -867,6 +902,7 @@ export class StudioCore {
     if (topic === 'subd' || topic === 'subdivision') return SUBD_GUIDE;
     if (topic === 'wish' || topic === 'wishcheck' || topic === 'wish-mode') return WISH_GUIDE;
     if (topic === 'assembly' || topic === 'instancing' || topic === 'scene') return ASSEMBLY_GUIDE;
+    if (topic === 'finish' || topic === 'pov' || topic === 'povray' || topic === 'offline-render') return FINISH_GUIDE;
     if (topic === 'workflow' || topic === 'tools') return WORKFLOW_GUIDE;
     const engine = await this.ensureEngine();
     if (topic === 'sculta' || topic === 'solid' || topic === 'sculta-pipe') return engine.spec({ dialect: 'pipe' });
@@ -878,7 +914,7 @@ export class StudioCore {
         throw new Tim3dError(`Unknown Sculta topic "${sub}"`);
       }
     }
-    throw new Tim3dError('Unknown reference topic (use workflow, wish, nurbs, subd, ddg, assembly, sculta, or sculta:<topic>)');
+    throw new Tim3dError('Unknown reference topic (use workflow, wish, nurbs, subd, ddg, assembly, finish, sculta, or sculta:<topic>)');
   }
 
   async ensureRhino(): Promise<RhinoModule> {
@@ -1096,6 +1132,69 @@ export class StudioCore {
     });
     session.snapshot = snapshot;
     return snapshot;
+  }
+
+  /**
+   * Snapshot used by an export. A per-export tessellation override builds a
+   * transient snapshot and never replaces the cached interactive snapshot.
+   */
+  private async getExportSnapshot(
+    sessionId: string,
+    tessellation?: StudioTessellation,
+  ): Promise<StudioSnapshot> {
+    if (!tessellation) return this.getSnapshot(sessionId);
+    const session = this.getSession(sessionId);
+    const runtime = await this.ensureRuntime(session);
+    return buildSnapshot({
+      doc: session.doc,
+      runtime,
+      canUndo: session.undo.length > 0,
+      canRedo: session.redo.length > 0,
+      ...(session.lastError ? { lastError: session.lastError } : {}),
+      tessellation: { ...tessellation },
+    });
+  }
+
+  /**
+   * Produce the GLB used by GLB and POV exports. Solid-only scenes keep the
+   * native Sculta scene graph (groups, instances and node names); scenes with
+   * visible freeform parts use the unified writer and warn about flattening.
+   */
+  private async exportGlbBytes(
+    sessionId: string,
+    tessellation?: StudioTessellation,
+  ): Promise<{ bytes: Uint8Array; warnings: string[] }> {
+    const session = this.getSession(sessionId);
+    const hasVisibleNurbs = session.doc.surfaces.some((s) => s.visible);
+    const hasVisibleSubd = session.doc.subdivisions.some((s) => s.visible);
+    const snapshot = hasVisibleNurbs || hasVisibleSubd
+      ? await this.getExportSnapshot(sessionId, tessellation)
+      : await this.getSnapshot(sessionId);
+    const hasNativeAssembly = snapshot.assembly !== null
+      && (snapshot.assembly.groups.length > 0 || snapshot.assembly.sharedMeshes.length > 0);
+    // Preserve Sculta's native scene graph (groups, shared-mesh instances and
+    // node names) whenever no visible freeform source needs to be merged in.
+    // The unified writer has to flatten meshes to a single list, so mixed
+    // scenes keep the old path and say so explicitly.
+    if (!hasVisibleNurbs && !hasVisibleSubd) {
+      const runtime = await this.ensureRuntime(session);
+      if (runtime) {
+        let partCount = 0;
+        try {
+          partCount = Object.keys(runtime.inspect().parts ?? {}).length;
+        } catch {
+          partCount = 0;
+        }
+        if (partCount > 0) {
+          return { bytes: new Uint8Array(runtime.session.exportSceneBytes('glb')), warnings: snapshot.warnings };
+        }
+      }
+    }
+    const exportWarnings = [...snapshot.warnings];
+    if (hasNativeAssembly && (hasVisibleNurbs || hasVisibleSubd)) {
+      exportWarnings.push('GLB group/instance hierarchy is flattened because visible NURBS/SubD surfaces are included.');
+    }
+    return { bytes: buildUnifiedGlb(snapshot), warnings: exportWarnings };
   }
 
   /**
@@ -3552,38 +3651,35 @@ export class StudioCore {
   private async exportBytesNamed(
     sessionId: string,
     format: ExportFormat,
-    options: PreviewOptions = {},
+    options: ExportOptions = {},
   ): Promise<{ bytes: Uint8Array; warnings: string[] }> {
     const session = this.getSession(sessionId);
     const hasVisibleNurbs = session.doc.surfaces.some((s) => s.visible);
     const hasVisibleSubd = session.doc.subdivisions.some((s) => s.visible);
+    const tessellation = normalizeExportTessellation(options.tessellation);
+    if (tessellation && format !== 'glb' && format !== 'pov') {
+      throw new Tim3dError('Per-export tessellation is supported only for GLB and POV exports');
+    }
+    if (options.pov !== undefined && format !== 'pov') {
+      throw new Tim3dError('POV-Ray scene options are supported only for POV exports');
+    }
     if (format === 'glb') {
-      const snapshot = await this.getSnapshot(sessionId);
-      const hasNativeAssembly = snapshot.assembly !== null
-        && (snapshot.assembly.groups.length > 0 || snapshot.assembly.sharedMeshes.length > 0);
-      // Preserve Sculta's native scene graph (groups, shared-mesh instances and
-      // node names) whenever no visible freeform source needs to be merged in.
-      // The unified writer has to flatten meshes to a single list, so mixed
-      // scenes keep the old path and say so explicitly.
-      if (!hasVisibleNurbs && !hasVisibleSubd) {
-        const runtime = await this.ensureRuntime(session);
-        if (runtime) {
-          let partCount = 0;
-          try {
-            partCount = Object.keys(runtime.inspect().parts ?? {}).length;
-          } catch {
-            partCount = 0;
-          }
-          if (partCount > 0) {
-            return { bytes: new Uint8Array(runtime.session.exportSceneBytes('glb')), warnings: snapshot.warnings };
-          }
-        }
+      return this.exportGlbBytes(sessionId, tessellation);
+    }
+    if (format === 'pov') {
+      const glb = await this.exportGlbBytes(sessionId, tessellation);
+      let pov: ReturnType<typeof buildPovScene>;
+      try {
+        pov = buildPovScene(glb.bytes, options.pov ?? {}, {
+          sourceLabel: `${session.doc.title || 'Untitled form'} · rev ${session.doc.revision}`,
+        });
+      } catch (error) {
+        throw new Tim3dError(`POV-Ray scene export failed: ${error instanceof Error ? error.message : String(error)}`);
       }
-      const exportWarnings = [...snapshot.warnings];
-      if (hasNativeAssembly && (hasVisibleNurbs || hasVisibleSubd)) {
-        exportWarnings.push('GLB group/instance hierarchy is flattened because visible NURBS/SubD surfaces are included.');
-      }
-      return { bytes: buildUnifiedGlb(snapshot), warnings: exportWarnings };
+      return {
+        bytes: pov.bytes,
+        warnings: [...new Set([...glb.warnings, ...pov.warnings])],
+      };
     }
     if (format === '3dm') {
       const snapshot = await this.getSnapshot(sessionId);
@@ -3623,7 +3719,7 @@ export class StudioCore {
   }
 
   /** Export binary data for the browser download route. */
-  async exportBytes(sessionId: string, formatRaw: string, options: PreviewOptions = {}): Promise<{ bytes: Uint8Array; format: ExportFormat; filename: string; mime: string; warnings: string[] }> {
+  async exportBytes(sessionId: string, formatRaw: string, options: ExportOptions = {}): Promise<{ bytes: Uint8Array; format: ExportFormat; filename: string; mime: string; warnings: string[] }> {
     const format = normalizeFormat(formatRaw);
     const session = this.getSession(sessionId);
     const { bytes, warnings } = await this.exportBytesNamed(sessionId, format, options);
@@ -3641,7 +3737,7 @@ export class StudioCore {
   }
 
   /** Write an export to a path (defaults to the host's export location). */
-  async exportToFile(sessionId: string, formatRaw: string, targetPath?: string, options: PreviewOptions = {}): Promise<ExportResult> {
+  async exportToFile(sessionId: string, formatRaw: string, targetPath?: string, options: ExportOptions = {}): Promise<ExportResult> {
     const format = normalizeFormat(formatRaw);
     const session = this.getSession(sessionId);
     const resolved = this.resolveTarget(session, format, targetPath);

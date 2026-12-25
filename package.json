@@ -1,7 +1,7 @@
 {
   "name": "tim-harness-3d-modeling",
-  "version": "0.3.0",
-  "description": "Tim 3D Studio — an AI-native 3D workbench for DeepSeek Harness: exact rational NURBS surfaces, semantic Catmull–Clark/Loop subdivision cages, and Sculta watertight solids in one live document shared by chat and browser.",
+  "version": "0.4.0",
+  "description": "Tim 3D Studio — an AI-native 3D workbench for DeepSeek Harness: exact rational NURBS surfaces, semantic Catmull–Clark/Loop subdivision cages, Sculta watertight solids, and render-ready POV-Ray scene finish exports in one live document shared by chat and browser.",
   "author": "Hongxin Zhang <hongxin.zhang@gmail.com> and Tim 3D Studio contributors",
   "license": "GPL-3.0-or-later",
   "type": "module",

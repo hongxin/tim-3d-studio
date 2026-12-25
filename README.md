@@ -22,13 +22,13 @@ Tim 3D Studio is a native [DeepSeek Harness](https://github.com/deepseek-ai/deep
 | --- | --- |
 | **3** geometry kernels | exact NURBS surfaces, semantic subdivision cages, and Sculta watertight solids |
 | **6** agent tools | solid, NURBS, SubD, Studio, diagnostics and silhouette fitting |
-| **8** export formats | GLB, exact Rhino `.3dm`, STEP, STL, OBJ, 3MF, SVG and PNG |
+| **9** export formats | GLB, exact Rhino `.3dm`, render-ready POV-Ray `.pov`, STEP, STL, OBJ, 3MF, SVG and PNG |
 | **1** shared document | one revision log and one undo history for you and your agent |
 | **0** export/import hops | the agent and your viewport edit the same live document |
-| **227** tests | typecheck, unit/integration suite and production build in CI (v0.3.0) |
+| **241** tests | typecheck, unit/integration suite and production build in CI (v0.4.0) |
 | **0** runtime network calls | DSH tools, the Studio and all geometry kernels run locally |
 
-**Quick links:** [Wish it](docs/WISHES.md) · [Install](#quick-start) · [Try it](#try-it) · [Why it is different](#why-it-is-different) · [Pick your geometry](#pick-your-geometry) · [NURBS](#nurbs-the-main-extension) · [Compare with Sculta](#tim-3d-studio-and-sculta) · [Agent tools and MCP](#for-agents-and-other-clients) · [Documentation](#documentation)
+**Quick links:** [Wish it](docs/WISHES.md) · [Practice retrospective](docs/RETROSPECTIVE.md) · [Install](#quick-start) · [Try it](#try-it) · [Why it is different](#why-it-is-different) · [Pick your geometry](#pick-your-geometry) · [NURBS](#nurbs-the-main-extension) · [Compare with Sculta](#tim-3d-studio-and-sculta) · [Agent tools and MCP](#for-agents-and-other-clients) · [Documentation](#documentation)
 
 ## Wish it
 
@@ -272,7 +272,7 @@ The inspector on the right has three tabs:
 | **Surface** | Read generator, degree, control net, area, bounds, seam/boundary status, Gaussian K and mean H ranges and material; edit control points, bake or delete. |
 | **History** | Follow the shared revision log, including both human and agent entries. |
 
-The toolbar gives you undo/redo, **view all** (the `Home` key also frames every visible part), view presets, control nets, isocurves, curvature shading, export and the inspector toggle. Opening or closing the inspector re-fits the current view automatically, so the model returns to a full View all framing. Export formats are GLB, exact Rhino `.3dm`, PNG, STEP, STL, OBJ, 3MF and SVG. GLB and `.3dm` can carry freeform geometry; the solid-only formats need any visible NURBS/SubD surfaces hidden. A NURBS surface can be baked from the inspector; a SubD cage can be baked through the agent tools or CLI.
+The toolbar gives you undo/redo, **view all** (the `Home` key also frames every visible part), view presets, control nets, isocurves, curvature shading, export and the inspector toggle. Opening or closing the inspector re-fits the current view automatically, so the model returns to a full View all framing. Export formats are GLB, exact Rhino `.3dm`, POV-Ray scene (`.pov`), PNG, STEP, STL, OBJ, 3MF and SVG. GLB and `.3dm` can carry freeform geometry; the solid-only formats need any visible NURBS/SubD surfaces hidden. A NURBS surface can be baked from the inspector; a SubD cage can be baked through the agent tools or CLI. The Studio PNG is the fast interaction preview. For a final ray-traced still, export a `.pov` scene and render it with external POV-Ray 3.8; the scene is derived from the same GLB geometry and the plugin does not invoke the renderer. See [Offline finish with POV-Ray](docs/POVRAY.md).
 
 | Quiet Leaf study (NURBS + Sculta) | SubD inspector |
 | --- | --- |
@@ -287,11 +287,13 @@ The six tools are the agent's hands on the same document:
 | `tim3d_solid` | Run one transactional Sculta-Pipe program: watertight solids, CSG, bevels, shells, pipes, gears, threads and materials. `strict` mode rolls back non-watertight results. |
 | `tim3d_nurbs` | Create exact rational NURBS surfaces (`grid`, `loft`, `sweep`, `revolve`), inspect, edit points/weights/knots/materials, apply whole-surface affine transforms, delete, bake to a Sculta solid, or run the read-only analytic craft analysis. |
 | `tim3d_subd` | Create, inspect, edit or delete semantic Catmull–Clark/Loop cages: cage points, whole-cage affine transforms, display level, creases, semi-sharp tags, corners, cage refinement, ring loops and limit probes; bake closed cages directly or open cages with a solidify thickness into Sculta solids. |
-| `tim3d_studio` | Inspect the live scene (including assembly groups/instances and group origins), edit group membership, naming and pivots (`setSolidGroup` / `renameGroup` / `setGroupPivot`), instance membership (`moveInstances`) and group-subtree transforms (`translateGroup` / `rotateGroup` / `scaleGroup`), load syntax references (including `wish` and `assembly`), render (including a 2×2 front/right/back/left turnaround review sheet with an embedded view plan), export, run read-only WishCheck acceptance with finish/file evidence, view-plan verification and current-model re-render comparison, undo/redo, or reset. |
+| `tim3d_studio` | Inspect the live scene (including assembly groups/instances and group origins), edit group membership, naming and pivots (`setSolidGroup` / `renameGroup` / `setGroupPivot`), instance membership (`moveInstances`) and group-subtree transforms (`translateGroup` / `rotateGroup` / `scaleGroup`), load syntax references (including `wish`, `assembly` and `finish`), render (including a 2×2 front/right/back/left turnaround review sheet with an embedded view plan), export (including render-ready POV-Ray `.pov` scenes for external finishing), run read-only WishCheck acceptance with finish/file evidence, view-plan verification and current-model re-render comparison, undo/redo, or reset. |
 | `tim3d_ddg` | Read-only mesh and discrete differential-geometry (DDG) diagnostics over Sculta parts, welded NURBS tessellations and derived SubD meshes: topology, quality, curvature, Laplacian residuals, seams, boundary-to-surface relations and optional containment sampling. |
 | `tim3d_fit` | Fit a live NURBS surface or SubD cage to orthographic silhouette targets. Dry-run unless `apply=true`. |
 
-The host also registers the `tim-3d-modeling` skill when its skills service is available, so the agent can load the full workflow, syntax references and rules on demand. A good agent loop is: `tim3d_studio(action="inspect")` → choose a wish category contract when relevant → create or edit with the appropriate kernel → read the returned geometry facts → run `tim3d_studio(action="check")` for a Wish delivery → render or export only when the result is valid. `tim3d_studio(action="reference", topic="wish" | "nurbs" | "subd" | "ddg" | "assembly" | "sculta")` loads the built-in syntax reference on demand.
+The host also registers the `tim-3d-modeling` skill when its skills service is available, so the agent can load the full workflow, syntax references and rules on demand. A good agent loop is: `tim3d_studio(action="inspect")` → choose a wish category contract when relevant → create or edit with the appropriate kernel → read the returned geometry facts → run `tim3d_studio(action="check")` for a Wish delivery → render or export only when the result is valid. `tim3d_studio(action="reference", topic="wish" | "nurbs" | "subd" | "ddg" | "assembly" | "finish" | "sculta")` loads the built-in syntax reference on demand. For a high-quality final still, export the POV scene with per-export `tessellation`, render it externally, and record the finish with WishCheck; the Studio preview is not the finish stage.
+
+The repository also carries an optional project-level review skill, **`taste-3d`**, under `.agents/skills/taste-3d/`. It is a separate critic role for existing models: technical gates, a 10-item visual rubric, multi-view and target-scale evidence, batch comparison and bounded polish loops. It works with the new POV scene handoff. It is part of the source checkout, not embedded in the installed plugin.
 
 ### Use the same tools over MCP
 
@@ -360,7 +362,10 @@ Run `node bin/tim3d.mjs help` for the full command list. State defaults to `~/.t
 | --- | --- |
 | Install and run the Studio | This README: [Quick start](#quick-start) and [Try it](#try-it) |
 | Build smooth freeform surfaces | [NURBS in Tim 3D Studio](docs/NURBS.md) |
+| Finish a model with an external POV-Ray render | [Offline finish with POV-Ray](docs/POVRAY.md) |
 | Understand the runtime, diagrams, document model and transactions | [Architecture](docs/ARCHITECTURE.md) |
+| Read the modeling-practice retrospective and design invariants | [From Wish to finish](docs/RETROSPECTIVE.md) |
+| Review a finished model as a separate critic | [taste-3d review skill](.agents/skills/taste-3d/SKILL.md) |
 | See the Wish-mode field report | [Wish it. Hold it.](docs/WISHES.md) |
 | Read the Wish reliability plan and WishCheck contract | [Wish reliability](docs/WISH_RELIABILITY.md) |
 | Run or review the fixed Wish benchmark | [Wish evaluation](docs/wish-eval/README.md) |
@@ -382,7 +387,7 @@ Run `node bin/tim3d.mjs help` for the full command list. State defaults to `~/.t
 ```bash
 npm ci
 npm run typecheck
-npm test          # 227 unit/integration tests at this release
+npm test          # 241 unit/integration tests at this release
 npm run build
 npm run test:ui   # Playwright against the real StudioView + /tim3d/* protocol
 npm run studio    # build and serve the development QA harness
@@ -402,6 +407,7 @@ Issues and pull requests are welcome. Read [Contributing](CONTRIBUTING.md) for t
 - Coons patches, ruled surfaces and degree elevation exist in the NURBS kernel but are not exposed through the `tim3d_nurbs` tool yet.
 - Baking uses tessellation. A thick, strongly twisted sheet can self-intersect; the default bake retries a decreasing thickness ladder when thickness is omitted, but an explicit thickness still fails rather than silently changing unless `autoThickness=true`.
 - WishCheck and `tim3d eval` are document/evidence gates. On hosts that can read files, WishCheck opens a supplied multi-view PNG, runs the structural review-sheet heuristic (square 2×2, four non-blank panels, label-like marks) and verifies any embedded Studio view plan (ordered views, canonical labels, document id/revision/unit and a SHA-256 digest binding the plan to the decoded pixels). When a verified plan matches the current document id/revision/unit, it also re-renders the sheet from the current session (trying the SubD limit-preview variant when needed) and compares decoded pixels, adding `deliverables.multiview-render` pass/warn evidence; this rejects stale or externally modified sheets. Dataset v2.1 requires a labeled F/R/B/L turnaround with a verified plan; v2 accepted a quad or turnaround. Studio stamps quad/turnaround sheets, not single views; arbitrary external images without a valid plan, OCR of label pixels, and silhouette comparison remain manual/unverified. These gates cannot judge whether the model looks like the subject, whether the composition is good, or whether an external finish (for example procedural Cycles fur) is actually present in the GLB. The eval harness validates manifests; it does not run modeling sessions or replace manual review.
+- `.pov` is a render-ready **scene handoff**, not a rendered image. It derives from the exported GLB, uses a studio auto-camera/rig, and maps glTF material factors approximately to classic POV-Ray finishes; it does not carry the Studio viewport camera, a document light rig, PBR textures/UVs or emissive practical lights. Set `floor=false` and supply `extraLights`/`rigScale` for interiors; opaque rooms can still occlude the auto camera. POV-Ray 3.8 must be installed and run separately. Per-export `tessellation` affects only GLB/POV exports and only NURBS; SubD detail follows its display level. WishCheck records the declared external finish but cannot verify that an external POV image came from the current `.pov`.
 - Assembly facts are reported separately from named base solids: instance node copies appear in assembly counts and bounds, not in the `minVisibleSolids` count. GLB preserves native Sculta group/shared-mesh hierarchy only while no NURBS/SubD source is visible; mixed exports flatten and warn. NURBS/SubD transforms are undoable source edits and are not Sculta scene nodes. Base-part membership, group pivots, group renaming across base and literal-instance nodes, literal `inst()` instance membership, translation of all member geometry in a group subtree, and rotation/scaling of base-part-only group subtrees are editable through the tool, CLI and Inspector; group translation rewrites instance `at=` expressions in place and appends one move block for base parts, while group rotation and scaling use the group's current origin and positive factors. Group pivot definitions stay fixed. Non-literal `group=` expressions, rotation/scaling of instance-bearing subtrees and freeform repetition/membership remain unavailable. 3DM export mirrors group paths as flat path-named Rhino groups with ancestor membership for solid meshes and also writes a matching nested Rhino layer tree; each object sits on its deepest group layer, and ungrouped or freeform objects stay on the Default layer.
 - DDG diagnostics run on derived triangle meshes and are tessellation-dependent. The NURBS craft analysis is the exact-curvature/seam path.
 - Silhouette fitting is a local optimizer around supplied targets. Silhouette edge sets, visibility signs and nearest-target assignments are held fixed for a run; it is not a renderer and does not recover arbitrary topology.
@@ -423,6 +429,8 @@ Issues and pull requests are welcome. Read [Contributing](CONTRIBUTING.md) for t
 **GNU General Public License v3.0 or later (GPL-3.0-or-later).** The full license text is in [LICENSE](LICENSE). Copyright and third-party notices are in [NOTICE.md](NOTICE.md) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md); the detailed provenance record is in [Provenance and licensing](docs/PROVENANCE.md). The architecture diagrams are generated with [Archify](https://github.com/tt-a1i/archify); its notices are in [docs/architecture](docs/architecture/README.md).
 
 Tim 3D Studio was inspired by and built on [Sculta](https://github.com/wrong-nebula/sculta) (formerly Forma). Sculta is distributed under GPL-3.0-or-later; Tim 3D Studio is a combined work and is therefore distributed under the same license. Sculta's copyright and license remain with its authors. The project is an independent work and is not endorsed by or affiliated with wrong-nebula, DeepSeek, Robert McNeel & Associates or Zhejiang University.
+
+The optional `.pov` export emits a scene for an external POV-Ray 3.8 process. POV-Ray is AGPL-3.0-or-later; this repository does not distribute POV-Ray source or binaries and does not link its API. The generated `.pov` scene and the finish image are user artifacts, not GLB contents.
 
 With thanks to:
 

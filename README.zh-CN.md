@@ -22,13 +22,13 @@ Tim 3D Studio 是原生 [DeepSeek Harness](https://github.com/deepseek-ai/deepse
 | --- | --- |
 | **3** 种几何内核 | 精确 NURBS 曲面、语义细分控制笼与 Sculta 水密实体 |
 | **6** 个 Agent 工具 | 实体、NURBS、SubD、造型台、诊断与轮廓拟合 |
-| **8** 种导出格式 | GLB、精确 Rhino `.3dm`、STEP、STL、OBJ、3MF、SVG 与 PNG |
+| **9** 种导出格式 | GLB、精确 Rhino `.3dm`、可渲染的 POV-Ray `.pov` 场景、STEP、STL、OBJ、3MF、SVG 与 PNG |
 | **1** 份共享文档 | 你与 Agent 共用一条修订记录和一条撤销历史 |
 | **0** 次导出/导入往返 | Agent 与你的视口编辑同一份实时文档 |
-| **227** 个测试 | CI 执行类型检查、单元/集成测试与生产构建（v0.3.0） |
+| **241** 个测试 | CI 执行类型检查、单元/集成测试与生产构建（v0.4.0） |
 | **0** 次运行期网络请求 | DSH 工具、造型台与所有几何内核都在本地运行 |
 
-**快速链接：** [许愿模式](docs/WISHES.zh.md) · [快速开始](#quick-start) · [试一试](#try-it) · [为什么它不一样](#why-it-is-different) · [选择你的几何](#pick-your-geometry) · [NURBS](#nurbs-the-main-extension) · [对比 Sculta](#tim-3d-studio-and-sculta) · [Agent 工具与 MCP](#for-agents-and-other-clients) · [文档](#documentation)
+**快速链接：** [许愿模式](docs/WISHES.zh.md) · [实践复盘](docs/RETROSPECTIVE.zh-CN.md) · [快速开始](#quick-start) · [试一试](#try-it) · [为什么它不一样](#why-it-is-different) · [选择你的几何](#pick-your-geometry) · [NURBS](#nurbs-the-main-extension) · [对比 Sculta](#tim-3d-studio-and-sculta) · [Agent 工具与 MCP](#for-agents-and-other-clients) · [文档](#documentation)
 
 ## 许愿模式
 
@@ -281,7 +281,7 @@ Sculta 依据其 GPL-3.0-or-later 许可证使用。Sculta 的版权仍归其作
 | **曲面** | 读取生成器、阶数、控制网、面积、包围盒、接缝/边界状态、高斯曲率 K 与平均曲率 H 范围及材质；编辑控制点、烘焙或删除。 |
 | **历史** | 查看共享修订记录，包含人与 Agent 的条目。 |
 
-工具栏提供撤销/重做、**全览**（也可以按 `Home` 让所有可见部件回到视野内）、视角预设、控制网、等参线、曲率着色、导出与检查器开关。打开或关闭检查器时会自动重新取景，让模型回到完整的全览构图。导出格式为 GLB、精确保留 NURBS 的 Rhino `.3dm`、PNG、STEP、STL、OBJ、3MF 与 SVG。GLB 和 `.3dm` 可以携带自由曲面；仅含实体的格式需要先隐藏所有可见的 NURBS/SubD 曲面。NURBS 曲面可以在检查器里烘焙；SubD 控制笼可通过 Agent 工具或 CLI 烘焙。
+工具栏提供撤销/重做、**全览**（也可以按 `Home` 让所有可见部件回到视野内）、视角预设、控制网、等参线、曲率着色、导出与检查器开关。打开或关闭检查器时会自动重新取景，让模型回到完整的全览构图。导出格式为 GLB、精确保留 NURBS 的 Rhino `.3dm`、POV-Ray 场景（`.pov`）、PNG、STEP、STL、OBJ、3MF 与 SVG。GLB 和 `.3dm` 可以携带自由曲面；仅含实体的格式需要先隐藏所有可见的 NURBS/SubD 曲面。NURBS 曲面可以在检查器里烘焙；SubD 控制笼可通过 Agent 工具或 CLI 烘焙。Studio PNG 是快速的交互预览；需要最终光线跟踪静帧时，导出 `.pov` 并用外部 POV-Ray 3.8 渲染。场景来自同一份 GLB 几何，插件不会代为调用渲染器。详见 [POV-Ray 离线收尾](docs/POVRAY.md)。
 
 | Quiet Leaf 研究模型（NURBS + Sculta） | SubD 检查器 |
 | --- | --- |
@@ -298,11 +298,13 @@ Sculta 依据其 GPL-3.0-or-later 许可证使用。Sculta 的版权仍归其作
 | `tim3d_solid` | 执行一段事务式 Sculta-Pipe 程序：水密实体、CSG、倒角、壳体、管道、齿轮、螺纹与材质。`strict` 模式会回滚非水密结果。 |
 | `tim3d_nurbs` | 创建精确有理 NURBS 曲面（`grid`、`loft`、`sweep`、`revolve`），检查、编辑控制点/权重/节点/材质、对整个曲面应用仿射变换、删除、烘焙为 Sculta 实体，或执行只读的解析工艺分析。 |
 | `tim3d_subd` | 创建、检查、编辑或删除语义化 Catmull–Clark/Loop 控制笼：控制点、整体仿射变换、显示级别、锐边、半锐边、角点、控制笼细分、环线插入与极限探测；闭合控制笼可直接烘焙，开放控制笼按厚度烘焙为 Sculta 实体。 |
-| `tim3d_studio` | 检查实时场景（含装配分组/实例与分组原点）、修改分组归属、命名与 pivot（`setSolidGroup` / `renameGroup` / `setGroupPivot`）、实例归属（`moveInstances`）与分组子树变换（`translateGroup` / `rotateGroup` / `scaleGroup`）、加载语法参考（含 `wish` 与 `assembly`）、渲染（含带内嵌视图计划的 2×2 前/右/后/左四向环绕复核图）、导出、执行带收尾与文件证据、视图计划验证及当前模型重渲染对比的只读 WishCheck 验收、撤销/重做或重置。 |
+| `tim3d_studio` | 检查实时场景（含装配分组/实例与分组原点）、修改分组归属、命名与 pivot（`setSolidGroup` / `renameGroup` / `setGroupPivot`）、实例归属（`moveInstances`）与分组子树变换（`translateGroup` / `rotateGroup` / `scaleGroup`）、加载语法参考（含 `wish`、`assembly` 与 `finish`）、渲染（含带内嵌视图计划的 2×2 前/右/后/左四向环绕复核图）、导出（含用于外部收尾的可渲染 POV-Ray `.pov` 场景）、执行带收尾与文件证据、视图计划验证及当前模型重渲染对比的只读 WishCheck 验收、撤销/重做或重置。 |
 | `tim3d_ddg` | 对 Sculta 部件、焊接后的 NURBS 网格与派生的 SubD 网格执行只读的网格与离散微分几何（DDG）诊断：拓扑、质量、曲率、Laplace 残差、接缝、边界到曲面关系，以及可选的包含采样。 |
 | `tim3d_fit` | 把实时 NURBS 曲面或 SubD 控制笼拟合到正交轮廓目标；默认只试算，`apply=true` 才提交。 |
 
-宿主还会在提供 skills 服务时注册 `tim-3d-modeling` 技能，让 Agent 按需加载完整流程、语法参考与规则。推荐的 Agent 循环是：`tim3d_studio(action="inspect")` → 必要时选择愿望类别契约 → 用合适的内核创建或修改 → 阅读返回的几何事实 → 对交付结果运行 `tim3d_studio(action="check")` → 确认有效后再渲染或导出。`tim3d_studio(action="reference", topic="wish" | "nurbs" | "subd" | "ddg" | "assembly" | "sculta")` 可按需加载内置语法参考。
+宿主还会在提供 skills 服务时注册 `tim-3d-modeling` 技能，让 Agent 按需加载完整流程、语法参考与规则。推荐的 Agent 循环是：`tim3d_studio(action="inspect")` → 必要时选择愿望类别契约 → 用合适的内核创建或修改 → 阅读返回的几何事实 → 对交付结果运行 `tim3d_studio(action="check")` → 确认有效后再渲染或导出。`tim3d_studio(action="reference", topic="wish" | "nurbs" | "subd" | "ddg" | "assembly" | "finish" | "sculta")` 可按需加载内置语法参考。需要高质量最终静帧时，按每次导出设置 `tessellation` 导出 POV 场景，在外部渲染，再用 WishCheck 记录收尾；Studio 预览不是最终收尾阶段。
+
+仓库还提供可选的 project-level 评审技能 **`taste-3d`**（位于 `.agents/skills/taste-3d/`）。它是针对已有模型的独立评审角色：技术闸门、10 项视觉评分、多视角与目标尺度证据、批量比较和有边界的润色循环；它可以配合新的 POV 场景交接使用。该技能属于源码检出，未嵌入安装后的插件。
 
 <a id="use-the-same-tools-over-mcp"></a>
 
@@ -375,7 +377,10 @@ node bin/tim3d.mjs sessions
 | --- | --- |
 | 安装并运行造型台 | 本 README：[快速开始](#quick-start) 与 [试一试](#try-it) |
 | 制作光滑自由曲面 | [NURBS 建模笔记](docs/NURBS.md) |
+| 用外部 POV-Ray 完成最终渲染 | [POV-Ray 离线收尾](docs/POVRAY.md) |
 | 理解运行时、架构图、文档模型与事务 | [架构](docs/ARCHITECTURE.md) |
+| 看建模实践复盘与设计不变量 | [从许愿到收尾](docs/RETROSPECTIVE.zh-CN.md) |
+| 以独立评审者角色检查模型 | [taste-3d 评审技能](.agents/skills/taste-3d/SKILL.md) |
 | 查看许愿模式实测 | [许愿。握住它。](docs/WISHES.zh.md) |
 | 阅读许愿可靠性计划与 WishCheck 契约 | [许愿可靠性](docs/WISH_RELIABILITY.zh.md) |
 | 运行或查看固定许愿基准 | [许愿评测](docs/wish-eval/README.zh-CN.md) |
@@ -397,7 +402,7 @@ node bin/tim3d.mjs sessions
 ```bash
 npm ci
 npm run typecheck
-npm test          # 本发行版共 227 个单元/集成测试
+npm test          # 本发行版共 241 个单元/集成测试
 npm run build
 npm run test:ui   # 用 Playwright 驱动真实 StudioView 与 /tim3d/* 协议
 npm run studio    # 构建并启动开发用 QA 服务
@@ -419,6 +424,7 @@ npm run studio    # 构建并启动开发用 QA 服务
 - Coons 曲面、直纹面与升阶已在 NURBS 内核中实现，但尚未通过 `tim3d_nurbs` 工具暴露。
 - 烘焙使用离散化。很厚或强烈扭曲的片体可能自交；省略厚度时默认烘焙会尝试更小的厚度阶梯，但显式厚度不会静默改小，除非设置 `autoThickness=true`。
 - WishCheck 与 `tim3d eval` 是文档/证据门禁。在能读取文件的主机上，WishCheck 会打开提供的多视角 PNG，执行结构化的复核图启发式检查（方形 2×2、四个非空面板、类似标签的标记），并验证任何内嵌的 Studio 视图计划（有序视角、规范标签、文档 id/修订/单位，以及绑定计划与解码像素的 SHA-256 摘要）。当已验证的计划匹配当前文档 id/修订/单位时，它还会从当前会话重新渲染该复核图（需要时尝试 SubD limit-preview 变体）并比较解码像素，增加 `deliverables.multiview-render` 通过/警告证据；这可拒绝过期或被外部修改的复核图。数据集 v2.1 要求带标签的 F/R/B/L turnaround 且计划验证通过；v2 接受 quad 或 turnaround。Studio 只给 quad/turnaround 两张复核图写入计划，不给单视图写入；没有有效计划的任意外部图片、标签像素 OCR 与轮廓对比仍需人工或尚未实现。它不能判断模型是否像目标、相机构图是否好，或外部收尾（例如 Cycles 程序化毛发）是否真的存在于 GLB 中。评测工具只校验 manifest，不运行建模会话，也不能替代人工审阅。
+- `.pov` 是 **可渲染的场景交接**，不是已经渲染好的图片。它从导出的 GLB 生成，使用影棚自动相机与灯光，并将 glTF 材质因子近似映射为经典 POV-Ray finish；不携带 Studio 视口相机、文档灯光装置、PBR 贴图/UV 或发光实用灯。室内场景应设 `floor=false` 并用 `extraLights`/`rigScale` 调整；不透明房间仍可能遮住自动相机。需要单独安装并运行 POV-Ray 3.8。每次导出的 `tessellation` 只影响 GLB/POV，且只对 NURBS 生效；SubD 细节由其显示级别决定。WishCheck 可以记录声明的外部收尾，但不能验证某张外部 POV 图确实来自当前 `.pov`。
 - 装配信息与命名基础实体分开统计：实例副本出现在装配计数和边界中，但不计入 `minVisibleSolids`。GLB 只在没有可见 NURBS/SubD 源时保留 Sculta 原生分组/共享网格层级；混合场景会平铺并警告。NURBS/SubD 变换是可撤销的源编辑，不是 Sculta 场景节点。基础实体归属、分组 pivot、覆盖基础实体与字面量实例节点的分组重命名、字面量 `inst()` 的实例归属、分组子树中全部成员几何的平移，以及仅含基础实体的分组子树旋转/缩放，均可通过工具、CLI 与检查器编辑；分组平移会原地重写实例的 `at=` 表达式，并为基础实体追加一个 move 块，分组旋转/缩放则围绕分组当前原点并接受正比例因子。分组 pivot 定义保持不动。非字面量 `group=` 表达式、含实例子树的旋转/缩放与自由曲面重复/归属仍不可用。3DM 导出会把分组路径写成扁平的 Rhino 分组、把实体网格加入其所有祖先分组，并额外写出对应的嵌套 Rhino 图层树；每个对象位于其最深分组图层，未分组或自由曲面对象留在 Default 图层。
 - DDG 诊断运行在派生三角形网格上，结果依赖离散精度。NURBS 工艺分析是精确曲率/接缝的路径。
 - 轮廓拟合是在给定目标附近的局部优化。在一次运行中，轮廓边集合、可见性符号与最近目标分配会被固定；它不是渲染器，也不恢复任意拓扑。
@@ -440,6 +446,8 @@ npm run studio    # 构建并启动开发用 QA 服务
 **GNU General Public License v3.0 或更高版本（GPL-3.0-or-later）。** 完整许可证文本见 [LICENSE](LICENSE)。版权与第三方声明见 [NOTICE.md](NOTICE.md) 与 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)；详细来源记录见[来源与许可](docs/PROVENANCE.md)。架构图使用 [Archify](https://github.com/tt-a1i/archify) 生成；其声明见 [docs/architecture](docs/architecture/README.md)。
 
 Tim 3D Studio 受 [Sculta](https://github.com/wrong-nebula/sculta)（前身 Forma）启发，并建立在其上。Sculta 以 GPL-3.0-or-later 发布；Tim 3D Studio 是组合作品，因此以同一许可证发布。Sculta 的版权与许可证仍归其作者所有。本项目是独立作品，未获得 wrong-nebula、DeepSeek、Robert McNeel & Associates 或浙江大学的背书，也不隶属于这些机构。
+
+可选的 `.pov` 导出会生成供外部 POV-Ray 3.8 进程使用的场景文件。POV-Ray 采用 AGPL-3.0-or-later；本仓库不分发 POV-Ray 源码或二进制，也不链接其 API。生成的 `.pov` 场景和最终收尾图片属于用户产物，不是 GLB 内容。
 
 感谢：
 

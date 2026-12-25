@@ -12,11 +12,13 @@ Paste the content below the horizontal rule into the GitHub Discussions body.
 >
 > **Unofficial community project.** Independently developed and maintained; not affiliated with or endorsed by DeepSeek. Built on Sculta (GPL-3.0-or-later).
 >
+> **Update 2026-12-25:** v0.4.0 adds Wish reliability and evidence workflows, editable assemblies, and a render-ready **POV-Ray scene export** with per-export NURBS tessellation. Read the **[practice retrospective](https://github.com/hongxin/tim-3d-studio/blob/main/docs/RETROSPECTIVE.md)** and the [POV-Ray finish guide](https://github.com/hongxin/tim-3d-studio/blob/main/docs/POVRAY.md). / **更新（2026-12-25）**：v0.4.0 增加 Wish 可靠性与证据流程、可编辑装配，以及可渲染的 **POV-Ray 场景导出**与每次导出的 NURBS 细分。见[建模实践复盘](https://github.com/hongxin/tim-3d-studio/blob/main/docs/RETROSPECTIVE.zh-CN.md)与 [POV-Ray 离线收尾](https://github.com/hongxin/tim-3d-studio/blob/main/docs/POVRAY.md)。
+>
 > **Update 2026-12-19:** v0.3.0 adds **Wish mode** — one-sentence 3D modeling that returns a validated object, render and GLB — plus the seven-object **[Wish it. Hold it.](https://github.com/hongxin/tim-3d-studio/blob/main/docs/WISHES.md)** field report. / **更新（2026-12-19）**：v0.3.0 增加**许愿模式**（一句话建模 → 校验通过的实体、渲染和 GLB），并发布七个对象的[《Wish it. Hold it.》实测报告](https://github.com/hongxin/tim-3d-studio/blob/main/docs/WISHES.md)。
 >
 > **Update 2026-12-18:** v0.2.0 adds DeepSeek Harness 0.3.0 support; v0.2.1 refreshes the DSH/Node.js requirements; v0.2.2 fixes the DSH 0.3.0 Studio viewport height and makes View all explicit; v0.2.3 keeps the horizontal framing stable when the inspector toggles; v0.2.4 re-fits the full View all framing automatically on inspector open/close. / **更新（2026-12-18）**：v0.2.0 已适配 DeepSeek Harness 0.3.0；v0.2.1 更新了 DSH/Node.js 环境要求说明；v0.2.2 修复了 DSH 0.3.0 下的 3D 造型台视口高度，并显式化了全览；v0.2.3 让检查器开合时的水平取景保持稳定；v0.2.4 在检查器开合时自动恢复完整的全览构图。
 
-**项目：** [github.com/hongxin/tim-3d-studio](https://github.com/hongxin/tim-3d-studio) · **最新版本：** [v0.3.0](https://github.com/hongxin/tim-3d-studio/releases/tag/v0.3.0) · **安装包名：** `tim-harness-3d-modeling` · **许可证：** GPL-3.0-or-later
+**项目：** [github.com/hongxin/tim-3d-studio](https://github.com/hongxin/tim-3d-studio) · **最新版本：** [v0.4.0](https://github.com/hongxin/tim-3d-studio/releases/tag/v0.4.0) · **安装包名：** `tim-harness-3d-modeling` · **许可证：** GPL-3.0-or-later
 
 ![Tim 3D Studio — NURBS · SubD · Sculta solids](https://raw.githubusercontent.com/hongxin/tim-3d-studio/main/docs/assets/social-card.png)
 
@@ -55,7 +57,7 @@ Paste the content below the horizontal rule into the GitHub Discussions body.
 | 叶片、坐垫、有机形体 | **语义 SubD** | Catmull–Clark/Loop 控制笼；显示级别、锐边、半锐边、角点、环线插入、极限探测 |
 | 齿轮、支架、外壳、可打印件 | **Sculta 实体** | CSG、倒角、壳体、管道、齿轮、螺纹；严格水密检查；STEP/STL/3MF 等导出 |
 
-三者可以放在同一份文档里。需要布尔 / 加厚 / STEP 时，可以把 NURBS 片体烘焙成水密 Sculta 实体。导出格式包括 GLB、精确 `.3dm`、STEP、STL、OBJ、3MF、SVG 和 PNG。
+三者可以放在同一份文档里。需要布尔 / 加厚 / STEP 时，可以把 NURBS 片体烘焙成水密 Sculta 实体。导出格式包括 GLB、精确 `.3dm`、可渲染的 POV-Ray `.pov` 场景、STEP、STL、OBJ、3MF、SVG 和 PNG；Studio PNG 是交互预览，最终光线跟踪交给外部 POV-Ray。
 
 ### NURBS 是这个项目相对于 Sculta 的主要扩展
 
@@ -153,7 +155,7 @@ Agent 的推荐循环是 `tim3d_studio(action="inspect")` → 用合适的内核
 
 ## 验证与许可
 
-- 227 个单元/集成测试；CI 跑 typecheck、测试和生产构建。最近的 CI 是绿的。
+- 241 个单元/集成测试；CI 跑 typecheck、测试和生产构建。最近的 CI 是绿的。
 - 插件运行时不发外部网络请求；Sculta、OpenNURBS/rhino3dm 和 NURBS 内核都在本地。
 - GPL-3.0-or-later。实体层基于 Sculta；版权和许可证属于 Sculta 作者，Tim 3D Studio 不重新许可 Sculta。
 - [Provenance](https://github.com/hongxin/tim-3d-studio/blob/main/docs/PROVENANCE.md) 记录了来源和许可。
@@ -175,10 +177,10 @@ Agent 的推荐循环是 `tim3d_studio(action="inspect")` → 用合适的内核
 Tim 3D Studio is a native DeepSeek Harness plugin that adds a live **3D Studio** tab next to Chat and six agent tools. Both the chat agent and the browser Studio edit the same document, the same revision and the same undo history.
 
 - Three geometry kernels: exact NURBS, semantic Catmull–Clark/Loop subdivision, and Sculta watertight solids.
-- Eight exports: GLB, exact Rhino `.3dm`, STEP, STL, OBJ, 3MF, SVG, PNG.
+- Nine exports: GLB, exact Rhino `.3dm`, render-ready POV-Ray `.pov`, STEP, STL, OBJ, 3MF, SVG, PNG.
 - Built-in studies, a shared inspector/history, an embedded skill, a stdio MCP bridge and a headless CLI.
 - Wish mode: one plain-language sentence to a validated object, render and GLB; see the [seven-object field report](https://github.com/hongxin/tim-3d-studio/blob/main/docs/WISHES.md).
 - Local-first JSON document; no external network requests at runtime.
 - GPL-3.0-or-later; built on Sculta, not a fork.
 
-Repo: [github.com/hongxin/tim-3d-studio](https://github.com/hongxin/tim-3d-studio) · Release: [v0.3.0](https://github.com/hongxin/tim-3d-studio/releases/tag/v0.3.0) · Docs: [English](https://github.com/hongxin/tim-3d-studio/blob/main/README.md) / [简体中文](https://github.com/hongxin/tim-3d-studio/blob/main/README.zh-CN.md)
+Repo: [github.com/hongxin/tim-3d-studio](https://github.com/hongxin/tim-3d-studio) · Release: [v0.4.0](https://github.com/hongxin/tim-3d-studio/releases/tag/v0.4.0) · Docs: [English](https://github.com/hongxin/tim-3d-studio/blob/main/README.md) / [简体中文](https://github.com/hongxin/tim-3d-studio/blob/main/README.zh-CN.md)

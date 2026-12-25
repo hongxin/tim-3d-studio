@@ -191,6 +191,11 @@ test('MCP stdio bridge serves the shared tim3d tools and speaks standard MCP', {
     const studioTool = tools.find((tool) => tool.name === 'tim3d_studio')!;
     const studioView = ((studioTool.inputSchema.properties ?? {}) as Record<string, { enum?: string[] }>).view;
     assert.ok(studioView?.enum?.includes('turnaround'));
+    const studioProps = (studioTool.inputSchema.properties ?? {}) as Record<string, any>;
+    assert.ok(studioProps.format?.enum?.includes('pov'));
+    assert.equal(studioProps.pov?.type, 'object');
+    assert.ok(studioProps.pov?.properties?.extraLights);
+    assert.equal(studioProps.tessellation?.type, 'object');
 
     const created = await client.request('tools/call', {
       name: 'tim3d_nurbs',
@@ -356,6 +361,26 @@ test('MCP stdio bridge serves the shared tim3d tools and speaks standard MCP', {
     assert.equal(wishCheck.result.isError, false);
     assert.match(wishCheck.result.content[0].text, /WishCheck \[general\]/);
     assert.match(wishCheck.result.content[0].text, /Checks \(/);
+
+    const povPath = path.join(tempDir, 'mcp-pov.pov');
+    const povExport = await client.request('tools/call', {
+      name: 'tim3d_studio',
+      arguments: {
+        action: 'export',
+        format: 'pov',
+        path: povPath,
+        pov: { floor: false, background: '#112233', extraLights: [{ x: 0.2, y: 1, z: 0.4, r: 1, g: 0.7, b: 0.4 }] },
+        tessellation: { uPerSpan: 9, vPerSpan: 9, maxSamples: 64 },
+      },
+    });
+    assert.equal(povExport.error, undefined);
+    assert.equal(povExport.result.isError, false);
+    assert.match(povExport.result.content[0].text, /Exported pov:/);
+    assert.match(povExport.result.content[0].text, /POV-Ray was not invoked/);
+    const povText = fs.readFileSync(povPath, 'utf8');
+    assert.match(povText, /#version 3\.8;/);
+    assert.match(povText, /mesh2 \{/);
+    assert.equal(povText.includes('// polished ground'), false);
 
     const ddg = await client.request('tools/call', {
       name: 'tim3d_ddg',

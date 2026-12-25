@@ -2,10 +2,18 @@
 
 All notable changes to Tim 3D Studio are documented here.
 
-## [Unreleased]
+## [0.4.0] - 2026-12-25
 
-Wish reliability.
+Offline finish handoff, Wish reliability, assembly editing and field retrospective.
 
+- Add a first-class `pov` export: a pure GLB-to-POV-Ray 3.8 SDL converter in `src/core/export/povray.ts`, exposed through the Studio export menu, CLI, agent tool and export route. POV-Ray is an external renderer; the plugin never invokes it and no POV-Ray source or binary is bundled.
+- Add render-ready POV options for auto-camera framing, studio floor/material, background, rig scale, glass IOR, radiosity quality and extra point lights, with path-free SDL provenance and comment sanitization.
+- Add per-export NURBS tessellation for GLB and POV exports (`--tessellation u,v,max` / `tessellation: { uPerSpan, vPerSpan, maxSamples }`); it builds a transient export snapshot and does not replace the cached interactive snapshot.
+- Add the `finish` reference topic, Agent tool schema, CLI help, Studio label, 9-format documentation and POV-Ray finish guide.
+- Add POV converter, service, CLI, instance-preservation, option-validation and export-menu tests; end-to-end verification used the POV-Ray 3.8 binary built for the research bridge.
+- Publish the modeling-practice retrospective in English and Chinese (`docs/RETROSPECTIVE.md`, `docs/RETROSPECTIVE.zh-CN.md`): practice metrics, four evidence separations, limitations and the next finish slice.
+- Add the optional project-level `taste-3d` review skill (`.agents/skills/taste-3d/`) for a separate critic role: technical gates, 10-item rubric, multi-view/target-scale evidence, batch review and POV finish references; include source attribution and the upstream MIT notice.
+- Record the unreleased v0.4.0 Wish reliability and assembly work below: 241 unit/integration tests in the release baseline.
 - Add the Wish category contract as `tim3d_studio(action="reference", topic="wish")`: five categories with defaults, fill-in templates, delivery expectations and category requirements.
 - Add read-only WishCheck as `tim3d_studio(action="check")`: watertight/manifold/winding/component checks, open visible NURBS/SubD, approximate-Boolean state, optional unit and size targets, solid-only readiness, and an optional `tim3d.wishcheck/1` JSON manifest. The same report is available from `tim3d check` in the CLI.
 - Add `tim3d_subd(action="bake")`: closed SubD cages load directly; open cages solidify with an explicit or automatic thickness; the editable source stays hidden by default.

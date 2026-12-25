@@ -15,6 +15,7 @@ import type { DdgSessionReport } from '../core/ddg/session.js';
 import { fmtNum, truncate } from './format.js';
 import { publicErrorMessage } from '../core/errors.js';
 import { WISH_CATEGORY_IDS, WISH_FINISH_STAGES } from '../core/wish/categories.js';
+import type { ExportOptions } from '../core/export/exporters.js';
 
 interface ToolExecLike {
   agent?: { id?: string };
@@ -542,8 +543,8 @@ export function registerTim3dTools(ctx: any, service: StudioService): void {
     name: 'tim3d_studio',
     description: [
       'Inspect, edit assembly structure, reference, render, export, check, or time-travel the live Tim 3D Studio document.',
-      'Actions: inspect = semantic scene + geometry facts + assembly groups/instances + warnings; setSolidGroup = move one named Sculta base part to a native group path (group="" returns it to the scene root); renameGroup = rename a group path and all descendants for base parts and literal inst() instance nodes (non-literal inst() group expressions are rejected); setGroupPivot = set an existing group pivot to origin/center/base or a world point without changing membership; moveInstances = move all inst() instance nodes that currently sit directly in group "from" to group "to" by editing literal inst() group= arguments in place (all copies from rewritten calls move; non-literal group expressions are rejected); translateGroup = translate every base part and instance node in a group subtree by a vector, wrapping literal inst() at= expressions and appending one move block for base parts (group pivot definitions stay fixed; center/base-derived origins follow geometry; non-literal group expressions and unsupported at= forms cannot be edited); rotateGroup = rotate the base parts in a group subtree around the group\'s current origin using Sculta X-then-Y-then-Z degrees (instance-bearing subtrees are rejected; pivot definitions stay fixed); scaleGroup = scale the base parts in a group subtree around the group\'s current origin by positive uniform or per-axis factors (instance-bearing subtrees are rejected; pivot definitions stay fixed); reference = load tool syntax on demand (topics workflow, wish, nurbs, subd, ddg, assembly, sculta, sculta:deform, sculta:curves, ...); check = WishCheck acceptance report (watertight/manifold solids, winding, component groups, visible open NURBS/SubD, units, optional size target, approximate Boolean, solid-only readiness, scene assembly facts, declared finish stage, optional render/multi-view/export deliverable-file evidence, structural plus embedded view-plan verification when a multi-view PNG can be read, and a fresh-render pixel match when a verified plan matches the current document), optionally write a JSON manifest; render = write a studio PNG (view=turnaround composes a front/right/back/left review sheet and stamps both sheet kinds with a view plan; optionally limitPreview for SubD; closed tagged cages use crease/corner rules, open tagged fall back); export = write GLB, 3DM, STEP, STL, OBJ, 3MF, SVG, or PNG; undo/redo; reset (clears geometry, itself undoable).' ,
-      'GLB includes all visible NURBS and solids; 3DM contains exact NURBS surfaces plus solid meshes via OpenNURBS, native Sculta group paths as flat Rhino groups with ancestor membership, and a matching nested Rhino layer tree for those groups; STEP/STL/OBJ/3MF/SVG carry Sculta solids only and require NURBS surfaces to be hidden or baked. Relative paths resolve to the current working directory; omitted paths go to the configured exports folder.',
+      'Actions: inspect = semantic scene + geometry facts + assembly groups/instances + warnings; setSolidGroup = move one named Sculta base part to a native group path (group="" returns it to the scene root); renameGroup = rename a group path and all descendants for base parts and literal inst() instance nodes (non-literal inst() group expressions are rejected); setGroupPivot = set an existing group pivot to origin/center/base or a world point without changing membership; moveInstances = move all inst() instance nodes that currently sit directly in group "from" to group "to" by editing literal inst() group= arguments in place (all copies from rewritten calls move; non-literal group expressions are rejected); translateGroup = translate every base part and instance node in a group subtree by a vector, wrapping literal inst() at= expressions and appending one move block for base parts (group pivot definitions stay fixed; center/base-derived origins follow geometry; non-literal group expressions and unsupported at= forms cannot be edited); rotateGroup = rotate the base parts in a group subtree around the group\'s current origin using Sculta X-then-Y-then-Z degrees (instance-bearing subtrees are rejected; pivot definitions stay fixed); scaleGroup = scale the base parts in a group subtree around the group\'s current origin by positive uniform or per-axis factors (instance-bearing subtrees are rejected; pivot definitions stay fixed); reference = load tool syntax on demand (topics workflow, wish, nurbs, subd, ddg, assembly, finish, sculta, sculta:deform, sculta:curves, ...); check = WishCheck acceptance report (watertight/manifold solids, winding, component groups, visible open NURBS/SubD, units, optional size target, approximate Boolean, solid-only readiness, scene assembly facts, declared finish stage, optional render/multi-view/export deliverable-file evidence, structural plus embedded view-plan verification when a multi-view PNG can be read, and a fresh-render pixel match when a verified plan matches the current document), optionally write a JSON manifest; render = write a studio PNG (view=turnaround composes a front/right/back/left review sheet and stamps both sheet kinds with a view plan; optionally limitPreview for SubD; closed tagged cages use crease/corner rules, open tagged fall back); export = write GLB, 3DM, POV-Ray scene (.pov), STEP, STL, OBJ, 3MF, SVG, or PNG (POV-Ray is a render-ready scene export; the tool does not run POV-Ray); undo/redo; reset (clears geometry, itself undoable).' ,
+      'GLB includes all visible NURBS and solids; 3DM contains exact NURBS surfaces plus solid meshes via OpenNURBS, native Sculta group paths as flat Rhino groups with ancestor membership, and a matching nested Rhino layer tree for those groups; POV .pov files are GLB-derived POV-Ray 3.8 scenes for an external ray tracer, not rendered images; STEP/STL/OBJ/3MF/SVG carry Sculta solids only and require NURBS surfaces to be hidden or baked. Relative paths resolve to the current working directory; omitted paths go to the configured exports folder.',
     ].join(' '),
     parameters: {
       action: { type: 'string', enum: ['inspect', 'setSolidGroup', 'renameGroup', 'setGroupPivot', 'moveInstances', 'translateGroup', 'rotateGroup', 'scaleGroup', 'reference', 'render', 'export', 'check', 'undo', 'redo', 'reset'], required: true },
@@ -555,8 +556,52 @@ export function registerTim3dTools(ctx: any, service: StudioService): void {
       by: { type: 'string', description: 'For action=translateGroup: translation vector "x,y,z" in document units. All base parts and instance nodes in the group subtree move; group pivot definitions are not rewritten.' },
       rotateDeg: { type: 'string', description: 'For action=rotateGroup: Euler angles "x,y,z" in degrees, applied X then Y then Z around the group\'s current origin. Only base-part-only subtrees are supported.' },
       scale: { type: 'string', description: 'For action=scaleGroup: positive uniform factor "2" or vector "x,y,z" applied around the group\'s current origin. Only base-part-only subtrees are supported.' },
-      topic: { type: 'string', description: 'For reference: workflow | wish | nurbs | subd | ddg | sculta | sculta:<topic>.' },
-      format: { type: 'string', enum: ['glb', '3dm', 'png', 'step', 'stl', 'obj', '3mf', 'svg'], description: 'For export: output format.' },
+      topic: { type: 'string', description: 'For reference: workflow | wish | nurbs | subd | ddg | assembly | finish | sculta | sculta:<topic>.' },
+      format: { type: 'string', enum: ['glb', '3dm', 'pov', 'png', 'step', 'stl', 'obj', '3mf', 'svg'], description: 'For export: output format. pov writes a render-ready POV-Ray 3.8 scene; it does not invoke POV-Ray.' },
+      pov: {
+        type: 'object',
+        description: 'For export format=pov: optional POV-Ray scene settings. The auto camera uses width/height only for aspect and framing; render the .pov file with matching POV-Ray dimensions. floor default true (use false for room interiors); background/floorColor are sRGB hex; extraLights are POV-Ray metres and linear RGB.',
+        additionalProperties: false,
+        properties: {
+          width: { type: 'number', description: 'Render width used for camera aspect (default 1600). Not encoded in the SDL.' },
+          height: { type: 'number', description: 'Render height used for camera aspect (default 1000). Not encoded in the SDL.' },
+          fov: { type: 'number', description: 'Camera horizontal field of view in degrees (default 32).' },
+          azimuth: { type: 'number', description: 'Camera azimuth in degrees (default 38).' },
+          elevation: { type: 'number', description: 'Camera elevation in degrees (default 22).' },
+          margin: { type: 'number', description: 'Framing margin factor (default 1.08).' },
+          quality: { type: 'string', enum: ['preview', 'final'], description: 'Radiosity/light sampling preset (default preview).' },
+          radiosity: { type: 'boolean', description: 'Emit global illumination/radiosity (default true).' },
+          floor: { type: 'boolean', description: 'Generate the grounded studio floor (default true; false for room interiors).' },
+          glassIor: { type: 'number', description: 'Refraction index for transparent closed meshes (default 1.5).' },
+          rigScale: { type: 'number', description: 'Multiply the three studio area lights (default 1).' },
+          background: { type: 'string', description: 'Sky gradient #RRGGBB or #RRGGBB,#RRGGBB (top,bottom), sRGB.' },
+          floorColor: { type: 'string', description: 'Studio floor color #RRGGBB, sRGB.' },
+          floorReflection: { type: 'number', description: 'Studio floor Fresnel reflection ceiling 0..1 (default 1).' },
+          floorRoughness: { type: 'number', description: 'Studio floor highlight roughness (default 0.025).' },
+          extraLights: {
+            type: 'array',
+            description: 'Additional point lights in POV-Ray metres and linear RGB.',
+            items: {
+              type: 'object',
+              additionalProperties: false,
+              properties: {
+                x: { type: 'number' }, y: { type: 'number' }, z: { type: 'number' },
+                r: { type: 'number' }, g: { type: 'number' }, b: { type: 'number' },
+              },
+            },
+          },
+        },
+      },
+      tessellation: {
+        type: 'object',
+        description: 'For GLB or POV exports: per-export NURBS tessellation override without changing the interactive Studio snapshot. uPerSpan/vPerSpan 1..64, maxSamples 8..512. Use 16,16,512 for final NURBS stills.',
+        additionalProperties: false,
+        properties: {
+          uPerSpan: { type: 'integer', description: 'U samples per knot span (1..64; default 8).' },
+          vPerSpan: { type: 'integer', description: 'V samples per knot span (1..64; default 8).' },
+          maxSamples: { type: 'integer', description: 'Maximum samples per direction (8..512; default 160).' },
+        },
+      },
       path: { type: 'string', description: 'For render/export: output path (absolute, or relative to cwd). Extension must match format. For check: optional .json manifest path.' },
       view: { type: 'string', enum: ['quad', 'turnaround', 'front', 'back', 'right', 'left', 'top', 'iso'], description: 'PNG camera view (default iso). turnaround composes a 2×2 front/right/back/left review sheet.' },
       size: { type: 'integer', description: 'PNG size in pixels (256..2048).' },
@@ -706,14 +751,18 @@ export function registerTim3dTools(ctx: any, service: StudioService): void {
           }
           case 'export': {
             if (!args.format) return 'ERROR: format is required for export';
-            const result = await service.exportToFile(sessionId, args.format, args.path, {
+            const options: ExportOptions = {
               ...(args.view ? { view: args.view } : {}),
               ...(args.size !== undefined ? { size: Number(args.size) } : {}),
               ...(args.transparent !== undefined ? { transparent: args.transparent === true } : {}),
               ...(args.labels !== undefined ? { labels: args.labels === true } : {}),
               ...(args.limitPreview !== undefined ? { limitPreview: args.limitPreview === true } : {}),
-            });
-            return truncate(`Exported ${result.format}: ${result.path} (${result.bytes} bytes).${result.warnings.length ? ` Warnings: ${result.warnings.slice(0, 4).join(' | ')}` : ''}`, 4000);
+              ...(args.pov !== undefined ? { pov: args.pov } : {}),
+              ...(args.tessellation !== undefined ? { tessellation: args.tessellation } : {}),
+            };
+            const result = await service.exportToFile(sessionId, args.format, args.path, options);
+            const povNote = result.format === 'pov' ? ' POV-Ray was not invoked; render the .pov scene with POV-Ray 3.8.' : '';
+            return truncate(`Exported ${result.format}: ${result.path} (${result.bytes} bytes).${povNote}${result.warnings.length ? ` Warnings: ${result.warnings.slice(0, 4).join(' | ')}` : ''}`, 4000);
           }
           case 'undo': {
             service.undo(sessionId, 'agent');
