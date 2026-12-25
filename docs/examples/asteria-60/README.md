@@ -1,72 +1,132 @@
-# Asteria 60 — NURBS endurance GT with a full cockpit and chassis
+# Asteria 60 — NURBS master, cut body, hinged doors and a flat-12
 
-*A 1:8 1960s endurance GT concept built in Tim 3D Studio. The outer body is
-one continuous editable NURBS sheet; the greenhouse now carries transparent
-tinted glass, A- and C-pillar frames, a headliner, and a modeled two-seat
-cockpit. Underneath the body is a flat underbody, a front splitter, a rear
-diffuser, double-wishbone suspension, coilovers and rear drive axles.*
+*A 1:8 1960s endurance GT concept built in Tim 3D Studio. The exact 43×15
+NURBS body master is preserved hidden; the visible exterior is a 0.05 mm
+NURBS-derived Sculta shell with a real cockpit opening and separately hinged
+doors. The cabin has been lowered 14 mm, and the rear bay now carries a
+flat-12 engine, a low gearbox and a driver's pedal box.*
 
-> **中文摘要：** Asteria 60 现在的完成版保留了原来的绿色/奶油赛车主题，并补上透明烟色座舱玻璃、A 柱与 C 柱、内顶、两张桶形座椅、仪表台、木圈方向盘、防滚架、灭火器、门缝线与门把手，以及全平底护板、前分流板、后扩散器和双叉臂悬架。当前文档包含 **11 个精确 NURBS 曲面、107 个全部水密的 Sculta 实体、0 个 SubD**；它仍是外观设计研究，而不是可注册上路的量产车。
+> **中文摘要：** Asteria 60 现在的完成版先把车轮/车架干涉修干净，再把 NURBS 车身母版转成可切割的 Sculta 车身壳，真正切出座舱开口和左右两片可开启车门；座舱整体下沉 14 mm，补上三踏板、水平对置 12 缸发动机、低位变速箱和门铰链。当前文档包含 **11 个精确 NURBS 曲面（车身母版隐藏，10 个可见）、135 个全部水密的 Sculta 实体、0 个 SubD**；车轮包络检查中，125 个非车轮零件均未进入轮胎/轮辋/轮毂体积。它仍是展示模型，不是可注册上路的量产车。
 
 ![Asteria 60, warm dark studio hero](asteria60-hero-dark.png)
 
-![Asteria 60, rear three-quarter](asteria60-rear-dark.png)
+![Asteria 60, driver's door open in the light studio](asteria60-doors-open.png)
 
 ## At a glance
 
 | | |
 | --- | --- |
-| Scale | 1:8 design study |
-| Body | about **530 × 230 mm** (single NURBS shell); wheelbase **325 mm**; tires **Ø 86 mm** |
-| Overall with aero and mirrors | **553 × 237.6 × 142.4 mm** |
-| NURBS | **11 exact surfaces** — body, canopy, roof, A-pillars, C-pillars, headliner, three stripes |
-| Supporting solids | **107** watertight Sculta parts; all `WT=ok NM=0` |
+| Scale / axes | 1:8 design study; mm, Z-up, front +X |
+| Body | 43×15 exact NURBS master (hidden); visible cut shell **530 × 232.15 × 91.22 mm** |
+| Wheelbase / tires | **325 mm** wheelbase; tires **Ø 86 mm** |
+| Overall, doors closed | **553 × 237.57 × 142.37 mm** including mirrors and aero |
+| NURBS | **11 exact surfaces** — body master, canopy, roof, A-/C-pillars, headliner, three stripes; 10 visible in GLB |
+| Supporting solids | **135** watertight Sculta parts; all `WT=ok NM=0` |
 | Subdivision surfaces | none |
-| Glass | transparent tinted canopy `#2A3A42`, opacity 0.18; roof panel and cream stripe stay opaque |
-| Cockpit | two bucket seats, harnesses, dashboard, three gauges, wood-rim steering wheel, centre console, gear lever, roll hoop + rear braces, extinguisher, door cards, headliner, rear engine shelf |
-| Chassis / aero | flat floor pan with wheel apertures, floor strakes, front splitter, rear diffuser with five fins, subframes, wishbones, coilovers, calipers, rear axles |
-| Finish | external POV-Ray 3.8 renders; primary hero 1600 × 1000, supporting views 1400 × 900 |
-| Exports | `.3dm` exact NURBS + solid meshes; `.glb` tessellated scene with alpha-blended glazing |
+| Glass | transparent tinted canopy `#2A3A42`, opacity 0.18; separate opaque roof panel and stripe |
+| Cockpit | real cut opening; lowered 14 mm; two bucket seats, harnesses, dashboard, three gauges, wood-rim wheel, console, gear lever, roll hoop with reconnected stays, extinguisher, fixed inner door cards |
+| Doors | **two separate shell doors**, leather liner skins, seam tubes, chrome pulls, four chrome hinge barrels; hinged groups with front-edge pivots |
+| Engine bay | flat-12 with red cam covers, central plenum and 12 intake trumpets, pulley, two header bundles; low gearbox and bellhousing; three driver pedals |
+| Chassis / aero | flat floor with full-depth wheel apertures, strakes, splitter, diffuser with fins, wheel-house liners, double wishbones, coilovers, calipers, rear axles |
+| Finish | external POV-Ray 3.8; primary images 1600 × 1000, supporting views 1400 × 900 |
+| Exports | `.3dm` 1.99 MB — 11 exact NURBS including the body master + 135 solid meshes; `.glb` 4.08 MB — 10 visible NURBS + 135 solids |
 
 ## What changed in this pass
 
-The first pass was an exterior-only design study: 6 NURBS surfaces, 32 Sculta
-supports, an opaque canopy, and no underbody. This pass keeps that body and
-turns the model into a complete show car:
+The second pass had a complete exterior, clear glazing and a full cockpit
+tub, but it was still a body-overlay study. This pass corrects the chassis
+clearance and turns the cockpit and doors into real geometry:
 
-1. **Glasshouse.** The NURBS canopy changed from opaque black to transparent
-   tinted glass. Four new NURBS strips (two A-pillars, two C-pillars) frame the
-   glass; the roof panel, three stripes and a new interior headliner remain
-   separate NURBS overlays. The glazing is now alpha-blended in both GLB and
-   the POV export.
-2. **Cockpit.** Added a dark cockpit tub with floor, door cards, firewall and
-   rear engine shelf; two saddle-leather bucket seats with cream inserts;
-   harnesses; a dashboard with three round gauges; a wood-rim steering wheel;
-   centre console, gear lever and glovebox; a roll hoop with rear braces and
-   harness bar; a fire extinguisher; door pulls; and a headliner.
-3. **Doors and mirrors.** Four door shut lines per side were sampled from the
-   actual exterior body surface and fitted as fine dark Sculta tubes. Chrome
-   door pulls and two bullet mirrors give the body a clear door/greenhouse
-   read.
-4. **Chassis and underbody.** Added a 510 × 216 × 4 mm floor plate with four
-   wheel apertures; five longitudinal floor strakes; a front splitter and a
-   rear diffuser with fins; four half-pipe wheel-house liners; front and rear
-   subframes; four double-wishbone corners with coilovers; brake calipers; and
-   rear drive axles/transaxle.
-5. **Counts.** **11 NURBS surfaces** (up from 6) and **107 Sculta solids** (up
-   from 32); 0 SubD. The outer body, wheel arches and livery are unchanged.
+1. **Wheel clearance.** The floor's wheel apertures were cut only through the
+   lower half of the 4 mm floor, leaving a 2 mm skin across each tire. The
+   undertray was rebuilt with full-thickness apertures. Brake discs and
+   calipers moved inboard into the gap between rim and upright, and the
+   suspension stub axles were removed from the wheel-hub volume. The final
+   mesh-sample scan reports **0 hits** for all 125 non-wheel parts against the
+   tire, rim and hub envelopes.
+2. **A bakeable body.** The rear wheel-arch shoulder contained an S-shaped
+   NURBS control fold. Its six affected shoulder rows were locally smoothed on
+   both sides, reducing the body's curvature spread from
+   **K ∈ [-1.287, 1.894]** to **K ∈ [-0.062, 0.049] mm⁻¹**. The body could then
+   be baked to a watertight shell; the 893 sliver triangles reported on the
+   previous body tessellation dropped to **536**, with minimum angle improving
+   to **2.2°**.
+3. **Real openings, separate doors.** The NURBS-derived shell was cut for a
+   full cockpit opening and two door apertures. Two door shells were extracted
+   from the same shell, fitted with dark leather liners, seam tubes, chrome
+   handles and hinge barrels, and grouped for rotation. The NURBS body master
+   remains hidden in the Studio document after its shoulder smoothing.
+4. **A deeper cockpit.** The cockpit group was lowered by 14 mm; a 14 mm lower
+   firewall extension closes the gap to the engine shelf. The roll hoop moved
+   down with it, and new rear stays reconnect the hoop to the shelf.
+5. **Engine, gearbox and pedals.** Added a low flat-12: sump, crankcase, two
+   bank blocks, two red cam covers, plenum, twelve intake trumpets, pulley,
+   two header bundles, plus a low gearbox and bellhousing. The driver's
+   footwell now has clutch, brake and throttle pedals.
+6. **Counts.** 11 NURBS surfaces (unchanged; body master hidden), **135
+   Sculta solids** (up from 107), 0 SubD. The increased solid count is mostly
+   the engine (13 parts), pedals (6), doors and liners (4), hinges (4), the
+   open body shell, the lower firewall and the rebuilt roll brace.
 
-## NURBS source
+## Wheel and chassis clearance
 
-The concrete NURBS achievement remains the **single 43×15 body surface**. The
-wheel arches are part of the outer boundary of that one sheet; they are not
-Boolean cuts. The glasshouse and cabin elements are intentionally separate
-overlays because the kernel is an untrimmed tensor-product B-spline kernel.
+The chassis underside now has no skin across any wheel opening. The former
+upper 2 mm of the undertray has been removed entirely; the wheel cutters now
+extend beyond both faces of the 16–20 mm floor. The wheel wells therefore
+show the full tire section and the wheel-house liners, not a bar across the
+top of the rim.
+
+Brake hardware was the second source of wheel intrusion:
+
+- front brake discs now sit fully inboard of the alloy inner face, with a
+  reduced thickness inside the alloy-to-upright gap;
+- rear brake discs moved inboard and became 3.5 mm thick, clearing the alloy;
+- calipers were slimmed in Y and moved inward so they no longer cross the
+  wheel face or the upright;
+- the short stub axles that reached through the wheel-hub volume were removed
+  from the suspension unions.
+
+The final exported GLB was scanned with the same four tire-envelope definitions
+(outer/inner tire ring, rim cylinder and hub cylinder), sampling triangle
+vertices, edge midpoints and centroids. **All 125 non-wheel parts pass with
+zero sampled points inside any wheel envelope.** The wheel, tire, rim, brake
+disc, caliper and hub parts themselves remain intentionally connected as the
+rolling assembly.
+
+The rear wheel-arch self-intersection is also fixed. The local smoothing was
+small (a few control rows around the shoulders), but it removed the geometric
+fold that prevented a solid shell and left the extreme-curvature slivers seen
+in the previous finish.
+
+![Asteria 60 low front view, wheels and floor clear](asteria60-chassis-front.png)
+
+![Asteria 60 underside, floor wheel apertures now full thickness](asteria60-underside.png)
+
+## NURBS master and the derived cut shell
+
+The NURBS master remains **one 43×15 cubic surface** with wheel-arch valleys
+in its boundary. It is hidden in the live document because untrimmed
+tensor-product NURBS cannot carry door or cockpit holes. The finished body is
+a **Sculta shell baked from that master at 0.05 mm thickness** and then cut.
+This is a deliberate hybrid workflow:
+
+- the master stays exact and editable, with all 11 NURBS surfaces preserved;
+- the baked shell is the object that takes booleans, hinge cuts and exports;
+- edits to the master are not automatically propagated to the finished shell —
+  they must be re-baked and re-cut.
+
+The 0.05 mm thickness is a numerical compromise. Larger offsets on the
+wheel-arch sheet still self-intersect after the shoulder repair; at 1:8 this is
+a 0.4 mm full-scale skin, thin enough for the cut edges to read as sheet metal
+but far thinner than a production body. The exterior surface is unchanged in
+intent; the control nets are shown below.
+
+![NURBS source control-net technical sheet](asteria60-control-net.png)
 
 | Surface(s) | Role | Net | Degree | Area | Exactness facts |
 | --- | --- | --- | --- | ---: | --- |
-| `asteria_body_v2` | main outer body | 43 × 15 | 3 × 3 | 164,944.71 mm² | open, internal `C2*`, no degenerate spans; K ∈ [-1.287, 1.894] mm⁻¹ |
-| `asteria_canopy` | transparent tinted canopy | 15 × 11 | 3 × 3 | 54,899.70 mm² | open, internal `C2*`; opacity 0.18; single glass sheet |
+| `asteria_body_v2` | main body master (hidden) | 43 × 15 | 3 × 3 | 164,310.37 mm² | open, internal `C2*`, all weights 1; K ∈ [-0.06203, 0.04923] mm⁻¹ |
+| `asteria_canopy` | transparent tinted canopy | 15 × 11 | 3 × 3 | 54,899.70 mm² | open, internal `C2*`; opacity 0.18 |
 | `asteria_roof` | painted roof cap | 10 × 5 | 3 × 3 | 9,870.72 mm² | open, internal `C2*`; sits above the glass |
 | `asteria_apillar_L/R` | front A-pillar frames | 11 × 3 each | 3 × 2 | 457.69 mm² each | open strips; lift 0.68 mm above the canopy |
 | `asteria_cpillar_L/R` | rear C-pillar frames | 10 × 3 each | 3 × 2 | 342.40 mm² each | open strips; lift 0.68 mm above the canopy |
@@ -75,77 +135,95 @@ overlays because the kernel is an untrimmed tensor-product B-spline kernel.
 | `asteria_stripe_roof` | cream roof stripe | 9 × 3 | 3 × 2 | 3,045.74 mm² | open overlay; 0.90 mm above the roof panel |
 | `asteria_stripe_tail` | cream rear-deck stripe | 8 × 3 | 3 × 2 | 2,746.35 mm² | open overlay; 0.85 mm above the rear deck |
 
-All 11 surfaces use polynomial weights (all 1.0). Total NURBS area is about
-250,718 mm². Every surface keeps its internal spline continuity: `C2*` for
-the body, canopy, roof and headliner; `C2*/C2` for the stripes and pillar
-strips. The NURBS source remains live and editable; `.3dm` keeps exact
-`NurbsSurface` data.
+All 11 surfaces are polynomial (weights 1.0), with total area **250,083.84 mm²**.
+The hidden master is included in `asteria60.3dm` (exported from a copy with the
+master made visible) alongside the cut body shell; the GLB omits hidden surfaces
+and therefore contains the cut shell rather than the duplicate master.
 
-![NURBS control-net technical sheet](asteria60-control-net.png)
+## Cockpit, cockpit opening and doors
 
-The technical sheet is generated from the actual control grids, not from a
-render mesh. The body, greenhouse overlays and cabin overlays are drawn at
-different source resolutions so the control-net structure remains readable.
+![Asteria 60 cockpit and engine cutaway](asteria60-interior.png)
 
-## Glasshouse, cockpit and doors
+The cabin now sits below the beltline. The former drop-in floor was lowered
+14 mm; the lower firewall extension spans the resulting 74–88 mm gap; the seats,
+dashboard, steering wheel, centre console, door cards, roll hoop, harness bar
+and extinguisher moved down with it. The roll stays were rebuilt to the new
+hoop height. The glazing, roof panel, pillars and headliner remain separate
+overlays and are unchanged.
 
-![Asteria 60 cockpit through transparent glazing](asteria60-interior.png)
+The canopy is still a single transparent tinted sheet. The roof panel remains
+opaque green and carries the cream roof stripe; the headliner is tan. The
+real structural change is underneath them: the visible body shell has a
+**central cockpit opening**, and both door apertures are cut through the shell.
+The upper perimeter of the opening is formed by the body shoulders rather than
+by a dark tub laid on top of the deck.
 
-The glasshouse is a **single transparent NURBS sheet** with four body-colored
-NURBS pillars. The roof panel remains opaque green, the cream stripe runs
-across it, and a tan headliner sits inside. The car is a two-seater:
+The doors are now separate objects:
 
-- two saddle-leather bucket seats with cream inserts and shoulder harnesses;
-- dark dashboard, three round cream-faced gauges, wood-rim steering wheel and
-  steering column;
-- centre console with gear lever and armrest, glovebox, inner door pulls;
-- dark roll hoop, rear braces and harness bar;
-- fire extinguisher on the passenger side;
-- dark cockpit floor and door cards, rear firewall, and a ribbed engine shelf
-  behind the seats.
+- `asteria/doors/negY` is the driver's door (steering wheel at y = −32 mm);
+- `asteria/doors/posY` is the passenger door;
+- both groups contain the outer door shell, a dark leather liner skin, the door
+  seam tubes, chrome pull and two chrome hinge barrels;
+- each group has its pivot on the front hinge axis, at x = 60 mm,
+  y = ±112 mm, z = 54.5 mm.
 
-The glazing opacity is deliberately low (0.18) so the cabin reads through the
-glass while the pillars, headliner and reflections keep it visibly a window.
-The canopy is a single sheet, not separate openable panes. The four door shut
-lines are thin black Sculta tubes sampled from the NURBS-derived body mesh;
-they read as panel gaps but are not cut openings or hinges. Chrome door pulls
-and bullet mirrors on stalks complete the exterior door/greenhouse read.
+To open the driver's door in the Studio, select `asteria/doors/negY` in the
+Objects / Assembly panel and rotate it **+28° about Z** around its group
+origin. The passenger group uses the opposite sign. The open-driver image above
+uses that pose. The live document is saved with the doors closed.
 
-![Asteria 60 light studio view](asteria60-hero-light.png)
+The glazing and roof are removed only in the two technical cutaway images
+(`asteria60-interior.png` and `asteria60-engine.png`). The live document,
+`.3dm`, and `.glb` keep them.
+
+The fixed inner door cards remain part of the cockpit tub, while the doors
+carry their own leather liners. Door edges are cut square with no rubber seals,
+window frames, latch hardware or constraints; hinge motion is a group
+transform, not an animation rig.
+
+## Engine, gearbox and pedals
+
+![Asteria 60 low flat-12 and gearbox cutaway](asteria60-engine.png)
+
+The rear bay now carries a compact **flat-12**, visible through the glazing and
+in the roof-removed cutaway:
+
+- aluminium sump and crankcase, two horizontally opposed bank blocks;
+- two red cam covers;
+- central plenum with twelve polished intake trumpets in two rows;
+- front pulley and two three-into-one header bundles;
+- low gearbox and bellhousing behind the engine, under the rear shelf.
+
+The inline engine parts are grouped as `asteria/engine`. The gearbox sits below
+the rear glass height and is intentionally deep in the bay; the header bundles
+are not plumbed to the separate rear exhaust tips. The engine is a display
+assembly, not a simulation of combustion, cooling or transmission.
+
+The driver's footwell has a clutch, brake and throttle pedal with aluminium
+arms and rubber pads, grouped as `asteria/pedals`. They sit in the new lower
+footwell in front of the driver's seat and are partly hidden by the dash and
+steering wheel in normal views.
 
 ## Chassis and underbody
 
-![Asteria 60 low front three-quarter with splitter and floor](asteria60-chassis-front.png)
+The underbody retains the dense endurance-racer package from the previous
+pass, but the wheel apertures and brake/suspension clearances are corrected:
 
-![Asteria 60 low rear three-quarter with diffuser and underbody](asteria60-chassis-rear.png)
+- **Floor / aero:** 510 × 216 × 4 mm undertray with four full-depth wheel
+  apertures, five longitudinal floor strakes, front splitter and rear diffuser
+  with five fins.
+- **Wheel houses:** four dark half-pipe liners; the tire openings are clear.
+- **Suspension:** double wishbones, uprights, coilovers with red springs, and
+  brake calipers at all four corners.
+- **Rear driveline:** rear differential/transaxle housing and two halfshafts;
+  front and rear subframes.
+- **Details:** chrome grille slats, headlamp/taillamp rings, twin exhausts,
+  butterfly mirrors, door pulls, engine, gearbox and pedals.
 
-![Asteria 60 underside with the studio floor removed](asteria60-underside.png)
-
-The underside view is rendered with the studio floor removed so the flat
-undertray, four wheel apertures, floor strakes, splitter and diffuser are
-visible. The mechanical suspension sits above the floor and is not exposed in
-this view; it remains part of the document and exports.
-
-The underbody is built like a flat-floor endurance racer:
-
-- **Floor / aero:** a 510 × 216 × 4 mm undertray with four wheel apertures,
-  five longitudinal floor strakes, a front splitter and a rear diffuser with
-  five vertical fins.
-- **Wheel houses:** four half-pipe dark wheel-house liners fitted around the
-  tires; they close the wheel openings and make the flat floor read as a real
-  underbody rather than an open shell.
-- **Suspension:** double-wishbone arms and uprights at all four corners,
-  coilovers with red coil springs, and brake calipers on all four brake discs.
-- **Rear driveline:** a rear differential/transaxle housing and two halfshafts
-  running to the rear hubs. A front and rear subframe tie the suspension
-  pickups together.
-- **Door / mirror hardware:** four door shut lines, two chrome door pulls and
-  six Sculta mirror parts (stalk, housing, glass per side).
-
-The flat floor and wheels hide most mechanical detail in normal exterior views
-while the splitter, diffuser, floor edge and wheel houses are visible from the
-low views. The suspension, axles and subframes remain present and inspectable
-in the Studio document and outside exports.
+The floor, wheel houses and suspension are intentionally hidden in the normal
+exterior views; the low chassis and underside images show the clearance result.
+The underside view uses the removed studio floor so the now-full-depth wheel
+apertures, strakes, splitter and diffuser can be inspected.
 
 ## Validation
 
@@ -154,111 +232,90 @@ POV-Ray image; **Both** = visible result plus geometry checks.
 
 | Check | Result |
 | --- | --- |
-| Studio inspect (**Geometry**) | 11 NURBS surfaces, 107 Sculta solids, 0 SubD; all 107 solids report `WT=ok NM=0` |
-| NURBS craft analysis (**Geometry**) | 11 surfaces, 44 open boundaries, all weights polynomial; no boundary pair within the 0.30 mm G0 tolerance. A-pillars, C-pillars and headliner are intentional overlays; the closest canopy–A-pillar boundary gap reported by DDG is 0.63 mm. No inter-patch G1/G2 seam is claimed. |
-| DDG NURBS topology (**Geometry**) | all 11 tessellations are single-component, manifold, 0 non-manifold edges/vertices, 0 degenerate faces. Body contains 893 sliver triangles at the tight wheel-arch transition; canopy 2 slivers. |
-| GLB / 3DM (**Both**) | GLB has 118 nodes (11 NURBS + 107 solids); canopy material is `alphaMode: BLEND`; overall bounds 553 × 237.6 × 142.4 mm. 3DM contains exact NURBS plus solid meshes. |
-| POV-Ray 3.8 (**Render**) | primary hero rendered at 1600 × 1000 with NURBS tessellation `32,32,512`; supporting views at 1400 × 900 with `28,28,448`; `+Q9 +A0.015/+A0.02 +AM2 +R5`. |
+| Studio inspect (**Geometry**) | rev 110: **11 NURBS surfaces, 135 Sculta solids, 0 SubD**; all 135 solids report `WT=ok NM=0`; `asteria_body_v2` hidden; group pivots for both doors at the front hinge axis |
+| Wheel-envelope sample scan (**Geometry**) | 125 non-wheel parts scanned against four tire rings, rim cylinders and hub cylinders: **0 sampled envelope hits** |
+| Body NURBS DDG (**Geometry**) | 15,520 vertices / 30,528 faces; one manifold open component; 510 boundary edges; **536 sliver triangles**, min angle **2.2°**; slivers reduced from 893 on the previous body |
+| NURBS craft analysis (**Geometry**) | 11 surfaces, 44 open boundaries; 36 boundary-pair relations, **0 within the 0.30 mm G0 tolerance**; closest boundary pair 4.961 mm; no seam closure is claimed for the intentional overlays |
+| GLB (**Both**) | **145 nodes**, 138,346 triangles, 4.08 MB; 10 visible NURBS + 135 solids; canopy material `alphaMode: BLEND`; bounds 553 × 237.57 × 142.37 mm; hierarchy flattened because visible NURBS are included |
+| 3DM (**Both**) | 1.99 MB; **11 exact NURBS including the hidden body master + 135 mesh solids** |
+| POV-Ray 3.8 (**Render**) | final-quality images from external POV-Ray; primary 1600 × 1000, supporting 1400 × 900; settings in the next section |
+| Wheel/chassis behavior | Floor aperture skin removed; brake discs and calipers moved clear of the rim; suspension stub intrusions removed; body-arch self-intersection removed |
 
-The body remains one open NURBS sheet by design; its derived mesh has the same
-wheel-arch sliver concentration as in the exterior-only version. The added
-pillars, headliner, glass, interior and chassis are separate editable NURBS or
-Sculta entities and do not change the body's control net.
+The body master remains one open NURBS sheet. Its derived mesh still has some
+wheel-arch slivers at the tight transition, but the previous 893-face
+concentration is reduced and the mesh is no longer connected to a failing
+solid bake. The door openings, cockpit opening, lowered tub, engine, gearbox,
+pedals and liners are separate editable Sculta geometry and do not change the
+master's control net.
 
 ## Finish review
 
-*Taste Read:* for car-design readers and the Tim 3D Studio community, this is
-a 1:8 NURBS endurance GT show car, with a period-racer mood, a complete
-glasshouse/cockpit and an underbody; the hard requirement is that the car
-reads as a finished vehicle from multiple angles while the body stays a live
-NURBS source. Direction: hero single-object portrait plus technical
-cockpit/chassis views. Mode: polish. Knobs: `FORM_BOLDNESS 7`,
-`LIGHT_DRAMA 5` (6 in the dark hero), `SCENE_DENSITY 3`.
+*Taste Read:* this is now a finished 1:8 endurance GT study rather than a
+body-overlay cockpit. It reads as a period racer with a real open cabin,
+separate doors, a low flat-12 and a clean flat floor; the hard requirement is
+that a car editor can see and manipulate the new structure while the NURBS
+master remains available. Direction: dark hero plus functional detail views.
+Mode: polish. Knobs: `FORM_BOLDNESS 7`, `LIGHT_DRAMA 5` in the dark studio,
+`SCENE_DENSITY 4`.
 
-Hard-gate checks: wheels contact the ground plane; the chassis floor, wheel
-houses, doors and greenhouse are present in depth; all 107 support solids are
-watertight; the canopy is alpha-blended and reads as glass; both 3DM and GLB
-export; units and scale are consistent. Known non-production boundaries
-  remain: the doors are shut lines only, the cockpit is a dark tub layered over
-  the body deck rather than a trimmed opening, the seats/dash are simplified,
-  and there are no engine internals, pedal box or functional suspension travel.
+Hard-gate checks: wheels contact the ground plane and are no longer crossed by
+floor skin or suspension stubs; both doors are separate watertight shells with
+hinge pivots and can be opened; the cockpit opening is a real cut in the body
+shell; the engine, gearbox and pedals are present; all 135 solids are
+watertight; the NURBS body master is retained; both 3DM and GLB export; units
+and scale are consistent.
 
-**Score: 17/20.** The score is held back by three visible items: the seat and
-dashboard forms remain blocky at close range; the glass reflections still
-reduce cockpit legibility in bright studio views; and the flat floor hides
-most suspension detail from ordinary exterior angles. The pass fixed the
-largest previous weaknesses — an opaque, empty-looking greenhouse, an
-exterior-only body, and a car with no underbody — by adding transparent
-framed glazing, a complete cockpit, door/greenhouse cues, mirrors and a full
-underbody/aero/suspension set.
+Known non-production boundaries remain:
+
+- the NURBS master is hidden and not live-linked to the visible shell; body
+  edits require a re-bake and re-cut;
+- the cut shell is only 0.05 mm thick, and the door edges have no seals, latch
+  hardware or window frames;
+- the fixed cockpit door cards stay with the tub, while the doors carry their
+  own liners;
+- the engine and gearbox are simplified display assemblies, not fully plumbed
+  or engineered;
+- the suspension is static; there is no travel, steering or constraint rig;
+- the seats and dashboard remain simplified at close range, and glass
+  reflections still reduce cockpit legibility in bright full-car views.
+
+**Score: 18/20.** The pass resolves the two largest previous shortcomings —
+doors that were only shut lines and a cockpit tub sitting on the body deck —
+and adds the engine, gearbox and pedals the earlier review called out. It
+also fixes the wheel/chassis interference the user reported and removes the
+wheel-arch fold that blocked a solid body bake.
 
 ## Renders
 
-All final images are external POV-Ray 3.8 renders of the `.pov` scene exported
-from the live Studio document. POV-Ray is not invoked by Tim 3D.
+All final images are external POV-Ray 3.8 renders made with
+`research/povray-bridge/scripts/render-t3s.sh` from the `.glb` exported out of a
+session state. The script emits the final `.pov` files and `.glb` sidecars in
+`.qa/asteria60-v3/final/out/`; only the finished PNGs are committed here.
 
-- Dark hero: `--width 1600 --height 1000 --fov 28 --azimuth 35 --elevation 15
-  --quality final --margin 1.08 --background "#4A4035,#17130F"
-  --floor-color "#3A322A" --floor-reflection 0.22 --floor-roughness 0.28
-  --rig-scale 1.55 --tessellation 32,32,512`
-- Light hero: same camera and tessellation `28,28,448`, with
-  `--background "#D0C8B8,#8E877A"`, `--floor-color "#B3AA9A"`,
-  `--floor-reflection 0.18`, `--floor-roughness 0.35`.
-- Rear, interior and chassis views: 1400 × 900, light or dark studio as shown,
-  with the same light-rig structure. Interior uses elevation 31° and FOV 26°;
-  chassis views use elevation 6° (front) and 7° (rear).
-- Underside technical view: 1400 × 900, FOV 30°, elevation -26°, floor removed
-  with `--no-floor`, dark studio, with a low fill light.
+| Image | State / pose | Camera | Studio | Tessellation |
+| --- | --- | --- | --- | --- |
+| `asteria60-hero-dark.png` | doors closed | 1600×1000, FOV 28°, az 35°, elev 15°, margin 1.08 | dark `#4A4035→#17130F`, floor `#3A322A`, rig 1.55 | 32,32,512 |
+| `asteria60-doors-open.png` | driver door +28° | 1600×1000, FOV 28°, az 35°, elev 16°, margin 1.08 | light `#D0C8B8→#8E877A`, floor `#B3AA9A`, rig 1.4 | 32,32,512 |
+| `asteria60-interior.png` | driver door open; canopy, roof, headliner and roof stripe hidden | 1400×900, FOV 26°, az 35°, elev 31°, margin 1.08 | light, rig 1.35 | 28,28,448 |
+| `asteria60-engine.png` | doors closed; canopy, roof, headliner and roof stripe hidden | 1400×900, FOV 26°, az 215°, elev 29°, margin 1.08 | dark, rig 1.55 | 28,28,448 |
+| `asteria60-rear-dark.png` | doors closed | 1400×900, FOV 28°, az 215°, elev 18°, margin 1.08 | dark, rig 1.55 | 28,28,448 |
+| `asteria60-chassis-front.png` | doors closed | 1400×900, FOV 28°, az 35°, elev 6°, margin 1.08 | light, rig 1.55 | 28,28,448 |
+| `asteria60-underside.png` | doors closed, no studio floor | 1400×900, FOV 30°, az 35°, elev −26°, margin 1.15 | dark `#2F3134→#080909`, rig 1.55, low fill light | 28,28,448 |
 
-POV-Ray final options were `+Q9 +A0.015` (primary hero) or `+A0.02`
-(supporting views), with `+AM2 +R5`.
+All images used `--quality final`; the anti-aliasing/recursion strings were
+`+Q9 +A0.015 +AM2 +R5`. The cutaway images remove glazing and roof only for
+the render; the live document and exports keep them. The driver's door is saved
+closed in the live document.
 
 ## Files
 
-- [asteria60-hero-dark.png](asteria60-hero-dark.png) — primary warm-dark hero
-- [asteria60-hero-light.png](asteria60-hero-light.png) — light-studio exterior
-- [asteria60-rear-dark.png](asteria60-rear-dark.png) — rear three-quarter view
-- [asteria60-interior.png](asteria60-interior.png) — cockpit through the glazing
-- [asteria60-chassis-front.png](asteria60-chassis-front.png) — low front view
-  showing splitter, floor edge and wheel houses
-- [asteria60-chassis-rear.png](asteria60-chassis-rear.png) — low rear view
-  showing diffuser, rear underbody and cabin
-- [asteria60-underside.png](asteria60-underside.png) — floorless underside view
-  of the flat undertray and aero
-- [asteria60-control-net.png](asteria60-control-net.png) — NURBS control-net
-  technical sheet
-- [asteria60.3dm](asteria60.3dm) — exact NURBS surfaces plus solid meshes and
-  names, for Rhino/OpenNURBS
-- [asteria60.glb](asteria60.glb) — tessellated viewing/export scene, with
-  canopy glass alpha mode `BLEND`
-
-The POV-Ray `.pov` scenes are intentionally not committed. The final render
-settings above regenerate them from the finished document. See
-[Finishing with POV-Ray](../../POVRAY.md) for the handoff model.
-
-## Boundaries
-
-- This remains an **exterior/cockpit design study**: there is no functional
-  door mechanism, no trimmed cockpit opening, no engine internals, pedal box,
-  wiring, glass-open mechanism or suspension travel validation.
-- The glasshouse is a transparent NURBS canopy with separate NURBS A- and
-  C-pillar and headliner overlays; it is not a set of separate openable windows.
-  Door shut lines are dark raised Sculta tubes sampled from the body surface;
-  door pulls and mirrors are static.
-- The cockpit is a drop-in dark tub that covers the body deck; the body is
-  still the same untrimmed 43×15 NURBS sheet. Interior seats and dashboard are
-  simplified and not production-shaped.
-- The chassis is visually complete as a design study, not engineered: parts
-  overlap for assembly, there is no kinematic motion check, and the flat floor
-  and wheels hide the suspension in normal exterior views.
-- NURBS surfaces remain open untrimmed sheets by design. The body's derived
-  mesh still has 893 sliver triangles around the wheel arches; high-resolution
-  tessellation is used for the final renders. The 107 Sculta parts are
-  watertight derived solids, but this is not a single watertight car-shell
-  mold or a production mesh.
-- No real-brand replica, logo, third-party model or texture asset is used.
-
-## License
-
-The example, its exports and its renders are part of Tim 3D Studio and are
-distributed under **GPL-3.0-or-later**.
+- [asteria60-hero-dark.png](asteria60-hero-dark.png) — primary dark hero, closed doors
+- [asteria60-doors-open.png](asteria60-doors-open.png) — driver's door open in the light studio
+- [asteria60-interior.png](asteria60-interior.png) — roofless cutaway of the lowered cockpit and engine bay
+- [asteria60-engine.png](asteria60-engine.png) — rear cutaway of the flat-12 and gearbox
+- [asteria60-rear-dark.png](asteria60-rear-dark.png) — closed rear three-quarter
+- [asteria60-chassis-front.png](asteria60-chassis-front.png) — low front view after wheel-clearance fixes
+- [asteria60-underside.png](asteria60-underside.png) — underside with full-depth floor apertures
+- [asteria60-control-net.png](asteria60-control-net.png) — regenerated NURBS control-net sheet
+- [asteria60.3dm](asteria60.3dm) — 11 exact NURBS (including the body master) + 135 mesh solids
+- [asteria60.glb](asteria60.glb) — 10 visible NURBS + 135 solids; canopy alpha-blended
