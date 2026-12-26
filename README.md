@@ -28,7 +28,7 @@ Tim 3D Studio is a native [DeepSeek Harness](https://github.com/deepseek-ai/deep
 | **241** tests | typecheck, unit/integration suite and production build in CI (v0.4.0) |
 | **0** runtime network calls | DSH tools, the Studio and all geometry kernels run locally |
 
-**Quick links:** [Wish it](docs/WISHES.md) · [Practice retrospective](docs/RETROSPECTIVE.md) · [Asteria 60 NURBS study](docs/examples/asteria-60/README.md) · [Install](#quick-start) · [Try it](#try-it) · [Why it is different](#why-it-is-different) · [Pick your geometry](#pick-your-geometry) · [NURBS](#nurbs-the-main-extension) · [Compare with Sculta](#tim-3d-studio-and-sculta) · [Agent tools and MCP](#for-agents-and-other-clients) · [Documentation](#documentation)
+**Quick links:** [Wish it](docs/WISHES.md) · [Practice retrospective](docs/RETROSPECTIVE.md) · [Asteria 60 NURBS study](docs/examples/asteria-60/README.md) · [Surface quality](docs/SURFACE_QUALITY.md) · [Install](#quick-start) · [Try it](#try-it) · [Why it is different](#why-it-is-different) · [Pick your geometry](#pick-your-geometry) · [NURBS](#nurbs-the-main-extension) · [Compare with Sculta](#tim-3d-studio-and-sculta) · [Agent tools and MCP](#for-agents-and-other-clients) · [Documentation](#documentation)
 
 ## Wish it
 
@@ -231,7 +231,7 @@ NURBS (Non-Uniform Rational B-Splines) is the layer Tim 3D Studio adds beyond a 
 | --- | --- |
 | **Build** | point-grid interpolation, shared-basis section lofts, rotation-minimizing-frame sweeps, and exact revolutions about +Z (rational quadratic arcs, so circles are exact). |
 | **Edit** | indexed control points, positive rational weights, exact knot insertion in U or V, materials and visibility; several edits can be committed atomically. |
-| **Inspect** | degree, control-net size, knot multiplicities, rational-weight range, area, bounds, Gaussian K and mean H, continuity, seam closure, collapsed poles, degenerate samples and boundary status. |
+| **Inspect** | degree, control-net size, knot multiplicities, rational-weight range, area, bounds, Gaussian K and mean H, principal-curvature extrema, minimum sampled principal radius and its location, continuity, seam closure, collapsed poles, degenerate samples and boundary status. |
 | **Analyze** | exact G0/G1/G2 (position, tangent-plane and normal-curvature) seam relations across surfaces, using the evaluator rather than a tessellation. |
 | **Fit** | NURBS control points and optional non-anchor rational weights, or a SubD cage, toward multi-view orthographic silhouette targets; dry-run by default. |
 | **Bake** | open sheets are solidified; closed sheets are loaded directly; when thickness is omitted, a decreasing-thickness ladder is tried on self-intersection. The result is a watertight Sculta part while the source stays in the document, hidden by default. |
@@ -364,6 +364,7 @@ Run `node bin/tim3d.mjs help` for the full command list. State defaults to `~/.t
 | --- | --- |
 | Install and run the Studio | This README: [Quick start](#quick-start) and [Try it](#try-it) |
 | Build smooth freeform surfaces | [NURBS in Tim 3D Studio](docs/NURBS.md) |
+| Audit exterior surface quality the way automotive Class-A teams do | [Surface quality](docs/SURFACE_QUALITY.md) |
 | See a NURBS master with a derived cut body, hinged doors and a flat-12 | [Asteria 60](docs/examples/asteria-60/README.md) |
 | Finish a model with an external POV-Ray render | [Offline finish with POV-Ray](docs/POVRAY.md) |
 | Understand the runtime, diagrams, document model and transactions | [Architecture](docs/ARCHITECTURE.md) |

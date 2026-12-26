@@ -72,6 +72,7 @@ import {
   DDG_GUIDE,
   FINISH_GUIDE,
   NURBS_GUIDE,
+  SURFACE_QUALITY_GUIDE,
   SUBD_GUIDE,
   WISH_GUIDE,
   WORKFLOW_GUIDE,
@@ -903,6 +904,7 @@ export class StudioCore {
     if (topic === 'wish' || topic === 'wishcheck' || topic === 'wish-mode') return WISH_GUIDE;
     if (topic === 'assembly' || topic === 'instancing' || topic === 'scene') return ASSEMBLY_GUIDE;
     if (topic === 'finish' || topic === 'pov' || topic === 'povray' || topic === 'offline-render') return FINISH_GUIDE;
+    if (topic === 'surface-quality' || topic === 'surface' || topic === 'class-a' || topic === 'classa' || topic === 'reflection-lines') return SURFACE_QUALITY_GUIDE;
     if (topic === 'workflow' || topic === 'tools') return WORKFLOW_GUIDE;
     const engine = await this.ensureEngine();
     if (topic === 'sculta' || topic === 'solid' || topic === 'sculta-pipe') return engine.spec({ dialect: 'pipe' });
@@ -914,7 +916,7 @@ export class StudioCore {
         throw new Tim3dError(`Unknown Sculta topic "${sub}"`);
       }
     }
-    throw new Tim3dError('Unknown reference topic (use workflow, wish, nurbs, subd, ddg, assembly, finish, sculta, or sculta:<topic>)');
+    throw new Tim3dError('Unknown reference topic (use workflow, wish, nurbs, subd, ddg, assembly, finish, surface-quality, sculta, or sculta:<topic>)');
   }
 
   async ensureRhino(): Promise<RhinoModule> {

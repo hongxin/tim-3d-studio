@@ -192,6 +192,8 @@ test('surface interpolation reproduces its data grid and reports flatness', () =
   const q = surfaceQuality(s);
   close(q.area, 9, 1e-5);
   close(q.gaussian.maxAbs, 1e-10, 1e-8);
+  close(q.principalCurvature.maxAbs, 0, 1e-8);
+  assert.equal(q.principalCurvature.minRadius, null);
   assert.equal(q.continuityU.min, 3);
   assert.equal(q.continuityV.min, 3);
 });
@@ -264,6 +266,9 @@ test('exact rational revolution produces a cylinder with K=0 and |H|=1/2', () =>
   const q = surfaceQuality(cylinder);
   close(q.gaussian.maxAbs, 0, 1e-8);
   close(q.meanCurvature.maxAbs, 0.5, 2e-4);
+  close(q.principalCurvature.maxAbs, 1, 2e-4);
+  assert.ok(q.principalCurvature.minRadius !== null);
+  close(q.principalCurvature.minRadius!, 1, 2e-4);
   assert.equal(q.continuityV.min, 0);
   // The seam is an exact circle: every boundary point is at radius 1.
   for (let i = 0; i <= 6; i++) {

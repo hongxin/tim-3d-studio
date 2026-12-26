@@ -28,6 +28,13 @@ const HEX_COLOR_PATTERN = /^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 const CONTROL_CHARS = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g;
 
 export type PovQuality = 'preview' | 'final';
+/**
+ * Automotive surface-inspection render modes. `zebra` turns the selected
+ * materials into mirrors and reflects broad light bands; `reflection-lines`
+ * uses narrow bright bands so reflection-line breaks are easier to see.
+ */
+export type PovInspectionMode = 'off' | 'zebra' | 'reflection-lines';
+export type PovInspectionAxis = 'x' | 'y' | 'z';
 export type PovVec3 = [number, number, number];
 
 export interface PovExtraLight {
@@ -63,6 +70,17 @@ export interface PovExportOptions {
   floorColor: string | null;
   floorReflection: number;
   floorRoughness: number;
+  /** Optional automotive surface inspection mode (default off). */
+  inspection: PovInspectionMode;
+  /**
+   * Material names to turn into mirrors in inspection mode. Empty means every
+   * opaque material. Transparent/glass materials always retain their finish.
+   */
+  inspectionMaterials: string[];
+  /** Number of reflected light bands (2..96). */
+  inspectionCount: number;
+  /** Stripe normal axis: x = vertical light sheets, y = horizontal, z = cross-car. */
+  inspectionAxis: PovInspectionAxis;
   /** Extra point lights in POV coordinates (metres, linear RGB). */
   extraLights: PovExtraLight[];
 }
@@ -140,6 +158,12 @@ export interface PovExportStats {
     floorReflection: number;
     floorRoughness: number;
   };
+  inspection: {
+    mode: PovInspectionMode;
+    materials: string[];
+    count: number;
+    axis: PovInspectionAxis;
+  };
   quality: PovQuality;
   options: {
     width: number;
@@ -176,6 +200,10 @@ export const DEFAULT_POV_OPTIONS: PovExportOptions = {
   floorColor: null,
   floorReflection: 1.0,
   floorRoughness: 0.025,
+  inspection: 'off',
+  inspectionMaterials: [],
+  inspectionCount: 16,
+  inspectionAxis: 'x',
   extraLights: [],
 };
 
@@ -195,6 +223,10 @@ const OPTION_KEYS = new Set<keyof PovExportOptions>([
   'floorColor',
   'floorReflection',
   'floorRoughness',
+  'inspection',
+  'inspectionMaterials',
+  'inspectionCount',
+  'inspectionAxis',
   'extraLights',
 ]);
 
@@ -283,6 +315,33 @@ function resolveExtraLights(value: PovExtraLight[] | undefined): PovExtraLight[]
   });
 }
 
+function resolveInspectionMode(value: PovInspectionMode | undefined): PovInspectionMode {
+  if (value === undefined) return DEFAULT_POV_OPTIONS.inspection;
+  if (value !== 'off' && value !== 'zebra' && value !== 'reflection-lines') {
+    throw new Error('POV option "inspection" must be "off", "zebra" or "reflection-lines"');
+  }
+  return value;
+}
+
+function resolveInspectionMaterials(value: string[] | undefined): string[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value)) throw new Error('POV option "inspectionMaterials" must be an array of material names');
+  return value.map((entry, index) => {
+    if (typeof entry !== 'string' || entry.trim().length === 0) {
+      throw new Error(`POV option "inspectionMaterials[${index}]" must be a non-empty string`);
+    }
+    return entry.trim();
+  });
+}
+
+function resolveInspectionAxis(value: PovInspectionAxis | undefined): PovInspectionAxis {
+  if (value === undefined) return DEFAULT_POV_OPTIONS.inspectionAxis;
+  if (value !== 'x' && value !== 'y' && value !== 'z') {
+    throw new Error('POV option "inspectionAxis" must be "x", "y" or "z"');
+  }
+  return value;
+}
+
 /**
  * Merge and validate POV options. Validation is intentionally stricter than
  * the research CLI around values that would make a camera or material nonsensical,
@@ -315,6 +374,16 @@ export function resolvePovOptions(input: Partial<PovExportOptions> = {}): PovExp
     floorColor: resolveFloorColor(input.floorColor),
     floorReflection: numberOption(input.floorReflection, 'floorReflection', DEFAULT_POV_OPTIONS.floorReflection, 'must be between 0 and 1', (v) => v >= 0 && v <= 1),
     floorRoughness: numberOption(input.floorRoughness, 'floorRoughness', DEFAULT_POV_OPTIONS.floorRoughness, 'must be greater than 0', (v) => v > 0),
+    inspection: resolveInspectionMode(input.inspection),
+    inspectionMaterials: resolveInspectionMaterials(input.inspectionMaterials),
+    inspectionCount: numberOption(
+      input.inspectionCount,
+      'inspectionCount',
+      DEFAULT_POV_OPTIONS.inspectionCount,
+      'must be an integer from 2 through 96',
+      (v) => Number.isInteger(v) && v >= 2 && v <= 96,
+    ),
+    inspectionAxis: resolveInspectionAxis(input.inspectionAxis),
     extraLights: resolveExtraLights(input.extraLights),
   };
 }
@@ -679,6 +748,35 @@ function buildPovMaterial(mat: PovMaterialStats, closed: boolean, options: PovEx
   const roughness = clamp01(mat.roughness);
   const transparent = mat.alpha < 0.999 || (mat.alphaMode === 'BLEND' && mat.alpha < 1);
   const glass = transparent && closed && options.glassIor > 0;
+  const inspectionTarget =
+    options.inspection !== 'off' &&
+    !transparent &&
+    (options.inspectionMaterials.length === 0 || options.inspectionMaterials.includes(mat.name));
+  if (inspectionTarget) {
+    // A neutral mirror finish isolates the surface's reflected-light lines from
+    // paint color, roughness, clearcoat and interior detail. The striped
+    // environment is emitted separately in inspectionEnvironment().
+    const texture = [
+      'texture {',
+      '    pigment { rgb <1, 1, 1> }',
+      '    finish {',
+      '      diffuse 0',
+      '      ambient 0',
+      '      specular 0',
+      '      roughness 0.001',
+      '      reflection { 1.0 }',
+      '      conserve_energy',
+      '    }',
+      '  }',
+    ].join('\n');
+    return {
+      texture,
+      modifiers: mat.doubleSided ? ['double_illuminate'] : [],
+      transparent: false,
+      glass: false,
+      closed,
+    };
+  }
   const color: PovVec3 = [clamp01(mat.color[0]), clamp01(mat.color[1]), clamp01(mat.color[2])];
   const emit: PovVec3 = [clamp01(mat.emissive[0]), clamp01(mat.emissive[1]), clamp01(mat.emissive[2])];
 
@@ -1089,6 +1187,40 @@ function floorAndBackground(
   return lines.join('\n');
 }
 
+/**
+ * Add a large emissive, camera-invisible striped sphere for inspection mode.
+ * It is reflected by the mirror-targeted geometry, giving zebra bands or
+ * narrow reflection-line highlights without filling the camera background.
+ */
+function inspectionEnvironment(options: PovExportOptions, camera: PovCamera): string {
+  if (options.inspection === 'off') return '';
+  const lines: string[] = [];
+  const count = options.inspectionCount;
+  const bands = options.inspection === 'zebra'
+    ? ['      [0.000 rgb <0, 0, 0>]', '      [0.499 rgb <0, 0, 0>]', '      [0.501 rgb <1, 1, 1>]', '      [1.000 rgb <1, 1, 1>]']
+    : ['      [0.000 rgb <0, 0, 0>]', '      [0.988 rgb <0, 0, 0>]', '      [0.992 rgb <1, 1, 1>]', '      [1.000 rgb <1, 1, 1>]'];
+  const radius = Math.max(camera.distance * 1.8, camera.radius * 30, 2);
+  const axis = options.inspectionAxis;
+  lines.push('// ---- surface inspection environment ----');
+  lines.push(`// ${options.inspection}: ${count} reflected light bands along ${axis}; mirror materials: ${options.inspectionMaterials.length ? options.inspectionMaterials.join(', ') : 'all opaque'}`);
+  lines.push(`#declare SurfCraftInspection = function { 0.5 + 0.5 * sin(${fmt(Math.PI)} * ${count} * ${axis} / ${fmt(radius)}) }`);
+  lines.push('sphere {');
+  lines.push(`  ${vec(camera.center)}, ${fmt(radius)}`);
+  lines.push('  texture {');
+  lines.push('    pigment {');
+  lines.push('      function { SurfCraftInspection(x, y, z) }');
+  lines.push('      color_map {');
+  lines.push(...bands);
+  lines.push('      }');
+  lines.push('    }');
+  lines.push('    finish { ambient 0 diffuse 0 specular 0 emission 1 }');
+  lines.push('  }');
+  lines.push('  no_image no_shadow no_radiosity');
+  lines.push('}');
+  lines.push('');
+  return lines.join('\n');
+}
+
 function areaLight(position: PovVec3, color: readonly number[], radius: number, samples = 4): string {
   const side = Math.max(radius * 0.55, 1e-4);
   return [
@@ -1321,6 +1453,12 @@ export function buildPovScene(
       floorReflection: options.floorReflection,
       floorRoughness: options.floorRoughness,
     },
+    inspection: {
+      mode: options.inspection,
+      materials: [...options.inspectionMaterials],
+      count: options.inspectionCount,
+      axis: options.inspectionAxis,
+    },
     quality: options.quality,
     options: {
       width: options.width,
@@ -1349,6 +1487,7 @@ export function buildPovScene(
   });
   outputParts.push('// ---- studio rig ----');
   outputParts.push(floorAndBackground(options, backgroundLinear, floorColorLinear, floorY));
+  if (options.inspection !== 'off') outputParts.push(inspectionEnvironment(options, camera));
   outputParts.push(lighting(camera.center, camera.radius, options.rigScale));
   if (options.extraLights.length > 0) outputParts.push(extraLightsBlock(options.extraLights));
   outputParts.push(cameraBlock(camera));

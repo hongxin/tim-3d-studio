@@ -378,6 +378,13 @@ test('validates options clearly and resolves bridge defaults', () => {
     [{ background: '' }, /background/],
     [{ background: 'not-a-color' }, /background/],
     [{ floorColor: 'not-a-color' }, /floorColor/],
+    [{ inspection: 'checker' as any }, /inspection/],
+    [{ inspectionMaterials: 'body_paint' as any }, /inspectionMaterials/],
+    [{ inspectionMaterials: [''] }, /inspectionMaterials\[0\]/],
+    [{ inspectionCount: 1 }, /inspectionCount/],
+    [{ inspectionCount: 97 }, /inspectionCount/],
+    [{ inspectionCount: 1.5 }, /inspectionCount/],
+    [{ inspectionAxis: 'diagonal' as any }, /inspectionAxis/],
     [{ extraLights: [{ x: 0, y: 0, z: 0, r: 1, g: 1 }] as any }, /extraLights\[0\]\.b/],
     [{ extraLights: 'bad' as any }, /extraLights/],
     [{ extraLights: [{ x: 0, y: 0, z: 0, r: 1, g: 1, b: 1, extra: 2 }] as any }, /unknown field/],
@@ -390,4 +397,74 @@ test('validates options clearly and resolves bridge defaults', () => {
     () => buildPovScene(triangleGlb(), { width: 4 }),
     /POV option "width"/,
   );
+});
+
+test('inspection mode adds reflected light stripes and mirrors only selected materials', () => {
+  const opaque = writeGlb([{
+    name: 'body',
+    primitives: [{
+      positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]),
+      normals: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]),
+      indices: new Uint32Array([0, 1, 2]),
+      material: triangleMaterial({ name: 'body_paint' }),
+    }],
+  }]);
+  const withGlass = writeGlb([
+    {
+      name: 'body',
+      primitives: [{
+        positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]),
+        normals: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]),
+        indices: new Uint32Array([0, 1, 2]),
+        material: triangleMaterial({ name: 'body_paint' }),
+      }],
+    },
+    {
+      name: 'window',
+      primitives: [{
+        positions: new Float32Array([0, 0, 0, 0, 0, 1, 0, 1, 0]),
+        normals: new Float32Array([1, 0, 0, 1, 0, 0, 1, 0, 0]),
+        indices: new Uint32Array([0, 1, 2]),
+        material: triangleMaterial({ name: 'window_glass', color: [0.2, 0.3, 0.4, 0.25], alphaMode: 'BLEND' }),
+      }],
+    },
+  ]);
+
+  const baseline = decode(buildPovScene(opaque, { floor: false, background: '#000000' }).bytes);
+  assert.equal(baseline.includes('SurfCraftInspection'), false);
+
+  const zebra = buildPovScene(opaque, {
+    floor: false,
+    background: '#000000',
+    inspection: 'zebra',
+    inspectionMaterials: ['body_paint'],
+    inspectionCount: 12,
+  });
+  const zebraText = decode(zebra.bytes);
+  assert.match(zebraText, /#declare SurfCraftInspection = function \{ 0\.5 \+ 0\.5 \* sin\(3\.141593 \* 12 \* x \/ /);
+  assert.match(zebraText, /\/\/ ---- surface inspection environment ----/);
+  assert.match(zebraText, /no_image no_shadow no_radiosity/);
+  assert.match(zebraText, /\[0\.499 rgb <0, 0, 0>\]/);
+  assert.equal((zebraText.match(/pigment \{ rgb <1, 1, 1> \}/g) ?? []).length, 1);
+  assert.equal(zebra.stats.inspection.mode, 'zebra');
+  assert.deepEqual(zebra.stats.inspection.materials, ['body_paint']);
+  assert.equal(zebra.stats.inspection.count, 12);
+  assert.equal(zebra.stats.inspection.axis, 'x');
+
+  const lines = decode(buildPovScene(opaque, {
+    floor: false,
+    background: '#000000',
+    inspection: 'reflection-lines',
+    inspectionMaterials: ['body_paint'],
+  }).bytes);
+  assert.match(lines, /\[0\.988 rgb <0, 0, 0>\]/);
+  assert.match(lines, /\[0\.992 rgb <1, 1, 1>\]/);
+
+  const allOpaque = decode(buildPovScene(withGlass, {
+    floor: false,
+    background: '#000000',
+    inspection: 'zebra',
+  }).bytes);
+  assert.equal((allOpaque.match(/reflection \{ 1\.0 \}/g) ?? []).length, 1);
+  assert.match(allOpaque, /rgbt </);
 });

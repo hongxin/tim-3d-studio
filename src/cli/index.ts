@@ -77,6 +77,10 @@ const VALUE_FLAGS = new Set([
   'floor-roughness',
   'rig-scale',
   'glass-ior',
+  'inspection',
+  'inspection-material',
+  'inspection-count',
+  'inspection-axis',
   'extra-light',
 ]);
 const BOOLEAN_FLAGS = new Set([
@@ -343,6 +347,29 @@ function povOptions(args: CliArguments): PovOptions | undefined {
   if (background !== undefined) options.background = background;
   const floorColor = optionString(args.options, 'floor-color');
   if (floorColor !== undefined) options.floorColor = floorColor;
+  const inspection = optionString(args.options, 'inspection');
+  if (inspection !== undefined) {
+    if (inspection !== 'off' && inspection !== 'zebra' && inspection !== 'reflection-lines') {
+      throw new Error('--inspection must be "off", "zebra" or "reflection-lines"');
+    }
+    options.inspection = inspection;
+  }
+  const inspectionMaterial = optionString(args.options, 'inspection-material');
+  if (inspectionMaterial !== undefined) {
+    options.inspectionMaterials = inspectionMaterial.split(',').map((name) => name.trim()).filter(Boolean);
+  }
+  const inspectionCount = numericOption(args, 'inspection-count');
+  if (inspectionCount !== undefined) {
+    if (!Number.isInteger(inspectionCount)) throw new Error('--inspection-count must be an integer');
+    options.inspectionCount = inspectionCount;
+  }
+  const inspectionAxis = optionString(args.options, 'inspection-axis');
+  if (inspectionAxis !== undefined) {
+    if (inspectionAxis !== 'x' && inspectionAxis !== 'y' && inspectionAxis !== 'z') {
+      throw new Error('--inspection-axis must be "x", "y" or "z"');
+    }
+    options.inspectionAxis = inspectionAxis;
+  }
   const extra = args.lists['extra-light'] ?? [];
   if (extra.length > 0) options.extraLights = extra.map(parseExtraLight);
   if (args.options['no-floor'] === true) options.floor = false;
@@ -828,6 +855,10 @@ POV-Ray scene options (with --format pov):
   --background <#RRGGBB[,#RRGGBB]> --rig-scale <factor> --glass-ior <n>
   --extra-light x,y,z,r,g,b    repeatable; POV metres and linear RGB
   --tessellation u,v,max       for GLB/POV exports; default 8,8,160
+  --inspection off|zebra|reflection-lines   surface-inspection renders
+  --inspection-material <names>  comma-separated material targets; default all opaque
+  --inspection-count <n>        reflected light bands, 2..96 (default 16)
+  --inspection-axis x|y|z       stripe normal axis (default x)
 
 Examples:
   tim3d demo vessel

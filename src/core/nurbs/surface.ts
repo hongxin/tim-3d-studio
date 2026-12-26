@@ -662,6 +662,12 @@ export function surfaceQuality(surface: NurbsSurface): SurfaceQuality {
   let hSum = 0;
   let hAbs = 0;
   let hCount = 0;
+  let principalMin = Infinity;
+  let principalMax = -Infinity;
+  let principalAbs = 0;
+  let principalCount = 0;
+  let minRadius: number | null = null;
+  let minRadiusPoint: Vec3 | null = null;
   const evaluator = createSurfaceEvaluator(surface, false);
   let degenerate = 0;
   let min: Vec3 = [Infinity, Infinity, Infinity];
@@ -687,6 +693,24 @@ export function surfaceQuality(surface: NurbsSurface): SurfaceQuality {
         hSum += e.mean;
         hAbs = Math.max(hAbs, Math.abs(e.mean));
         hCount++;
+      }
+      if (e.gaussian !== null && e.mean !== null) {
+        const disc = Math.max(0, e.mean * e.mean - e.gaussian);
+        const root = Math.sqrt(disc);
+        const k1 = e.mean + root;
+        const k2 = e.mean - root;
+        principalMin = Math.min(principalMin, k1, k2);
+        principalMax = Math.max(principalMax, k1, k2);
+        const maxAbs = Math.max(Math.abs(k1), Math.abs(k2));
+        principalAbs = Math.max(principalAbs, maxAbs);
+        if (maxAbs > 1e-12) {
+          const radius = 1 / maxAbs;
+          if (minRadius === null || radius < minRadius) {
+            minRadius = radius;
+            minRadiusPoint = [e.point[0], e.point[1], e.point[2]];
+          }
+        }
+        principalCount++;
       }
     }
   }
@@ -716,6 +740,14 @@ export function surfaceQuality(surface: NurbsSurface): SurfaceQuality {
       mean: hCount ? hSum / hCount : 0,
       maxAbs: hAbs,
       samples: hCount,
+    },
+    principalCurvature: {
+      min: principalCount ? principalMin : 0,
+      max: principalCount ? principalMax : 0,
+      maxAbs: principalAbs,
+      minRadius,
+      minRadiusPoint,
+      samples: principalCount,
     },
     degenerateSamples: degenerate,
     closedU,

@@ -75,11 +75,35 @@ shown above.
 | `rigScale` | 1.0 | Scales the three studio area lights. Walls can occlude the rim light; try 1.2–2.0 for interiors. |
 | `glassIor` | 1.5 | Refraction index for transparent **closed** meshes. |
 | `extraLights` | none | Repeatable POV point lights. Coordinates are POV metres and linear RGB, not document units or sRGB. |
+| `inspection` | `off` | Mirror finish study: `off`, `zebra` (broad reflected bands) or `reflection-lines` (narrow reflected lines). Selected opaque materials become mirrors; transparent glass keeps its glass finish. |
+| `inspectionMaterials` | all opaque | Material names to convert to mirrors in inspection mode. Empty means every opaque material. |
+| `inspectionCount` | 16 | Reflected band count, 2..96. |
+| `inspectionAxis` | `x` | Stripe normal axis, `x`, `y` or `z`. Rotate the stripe axis to expose different curvature directions. |
 | `tessellation` | 8,8,160 | Per-export NURBS samples `(uPerSpan, vPerSpan, maxSamples)`; GLB/POV exports only. `16,16,512` is a useful final setting. |
 
 Per-export tessellation builds a transient snapshot; it does not replace the
 interactive Studio snapshot or the service default. SubD detail is controlled
 by its document display level and solids are unaffected.
+
+## Surface-inspection studies
+
+`inspection="reflection-lines"` (or `zebra`) turns the selected opaque
+materials into mirrors and adds a camera-invisible emissive sphere carrying
+parallel light bands. This is an automotive-style reflection study, not a
+texture that is saved into the model.
+
+```bash
+tim3d export car --format pov --out car-body-lines.pov \
+  --inspection reflection-lines --inspection-material tim3d_baked_asteria_body_shell \
+  --inspection-axis x --inspection-count 12 --no-floor --background "#050505"
+```
+
+Use a dark background, `floor=false`, one target material and two stripe axes
+(`x` vs `y`/`z`) to avoid mistaking a lighting direction for a surface defect.
+Keep camera, tessellation, stripe count and stripe axis identical when
+comparing before/after states. The render is derived from the tessellated GLB,
+so it does not replace exact NURBS continuity, curvature-radius and seam
+checks in `tim3d_nurbs(action="analyze"|"inspect")`.
 
 ## Render
 

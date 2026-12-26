@@ -17,6 +17,18 @@ export interface SurfaceQuality {
   size: Vec3;
   gaussian: { min: number; max: number; mean: number; maxAbs: number; samples: number };
   meanCurvature: { min: number; max: number; mean: number; maxAbs: number; samples: number };
+  /**
+   * Principal curvature diagnostics, including the VDA-style minimum radius
+   * criterion. Radii are null when a sampled surface is planar (zero curvature).
+   */
+  principalCurvature: {
+    min: number;
+    max: number;
+    maxAbs: number;
+    minRadius: number | null;
+    minRadiusPoint: Vec3 | null;
+    samples: number;
+  };
   degenerateSamples: number;
   closedU: boolean;
   closedV: boolean;

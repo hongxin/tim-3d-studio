@@ -55,6 +55,7 @@ Several operations in one call are one transaction and one undo step. A failed o
 - degree and control-net size, knot multiplicities, rational-weight range and whether the surface is rational;
 - area and bounding box;
 - Gaussian curvature K and mean curvature H ranges (1/model-unit; signs depend on the normal orientation);
+- principal curvature min/max, |k|max, and the tightest sampled principal radius with its model-space location (VDA-style minimum-radius review);
 - continuity at internal knots, sealed/collapsed boundary status and degenerate samples;
 - material and visibility.
 

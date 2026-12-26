@@ -6,23 +6,28 @@ NURBS-derived Sculta shell with a real cockpit opening and separately hinged
 doors. The cabin has been lowered 14 mm, and the rear bay now carries a
 flat-12 engine, a low gearbox and a driver's pedal box.*
 
-> **中文摘要：** Asteria 60 现在的完成版先把车轮/车架干涉修干净，再把 NURBS 车身母版转成可切割的 Sculta 车身壳，真正切出座舱开口和左右两片可开启车门；座舱整体下沉 14 mm，补上三踏板、水平对置 12 缸发动机、低位变速箱和门铰链。当前文档包含 **11 个精确 NURBS 曲面（车身母版隐藏，10 个可见）、135 个全部水密的 Sculta 实体、0 个 SubD**；车轮包络检查中，125 个非车轮零件均未进入轮胎/轮辋/轮毂体积。它仍是展示模型，不是可注册上路的量产车。
+> **中文摘要：** Asteria 60 现在的完成版先把车轮/车架干涉修干净，再把 NURBS 车身母版转成可切割的 Sculta 车身壳，真正切出座舱开口和左右两片可开启车门；座舱整体下沉 14 mm，补上三踏板、水平对置 12 缸发动机、低位变速箱和门铰链。随后对前后轮拱肩部做了受约束局部光顺，车身最小主曲率半径由 **0.394 mm** 提升到 **0.973 mm**。当前文档包含 **11 个精确 NURBS 曲面（车身母版隐藏，10 个可见）、135 个全部水密的 Sculta 实体、0 个 SubD**；车轮包络检查中，125 个非车轮零件均未进入轮胎/轮辋/轮毂体积。它仍是展示模型，不是可注册上路的量产车。
 
 ![Asteria 60, warm dark studio hero](asteria60-hero-dark.png)
 
 ![Asteria 60, driver's door open in the light studio](asteria60-doors-open.png)
+
+*Note: the full-car finish renders on this page were captured during the
+structural pass. The later local shoulder fairing is documented in the
+Surface-quality pass below and is what the current exports contain.*
 
 ## At a glance
 
 | | |
 | --- | --- |
 | Scale / axes | 1:8 design study; mm, Z-up, front +X |
-| Body | 43×15 exact NURBS master (hidden); visible cut shell **530 × 232.15 × 91.22 mm** |
+| Body | 43×15 exact NURBS master (hidden); visible cut shell **530 × 229.81 × 89.82 mm** |
 | Wheelbase / tires | **325 mm** wheelbase; tires **Ø 86 mm** |
 | Overall, doors closed | **553 × 237.57 × 142.37 mm** including mirrors and aero |
 | NURBS | **11 exact surfaces** — body master, canopy, roof, A-/C-pillars, headliner, three stripes; 10 visible in GLB |
 | Supporting solids | **135** watertight Sculta parts; all `WT=ok NM=0` |
 | Subdivision surfaces | none |
+| Surface quality | minimum sampled principal radius **0.973 mm** (was 0.394 mm); body-mesh slivers **329** (was 536); minimum triangle angle **2.7°** (was 2.2°) |
 | Glass | transparent tinted canopy `#2A3A42`, opacity 0.18; separate opaque roof panel and stripe |
 | Cockpit | real cut opening; lowered 14 mm; two bucket seats, harnesses, dashboard, three gauges, wood-rim wheel, console, gear lever, roll hoop with reconnected stays, extinguisher, fixed inner door cards |
 | Doors | **two separate shell doors**, leather liner skins, seam tubes, chrome pulls, four chrome hinge barrels; hinged groups with front-edge pivots |
@@ -31,11 +36,42 @@ flat-12 engine, a low gearbox and a driver's pedal box.*
 | Finish | external POV-Ray 3.8; primary images 1600 × 1000, supporting views 1400 × 900 |
 | Exports | `.3dm` 1.99 MB — 11 exact NURBS including the body master + 135 solid meshes; `.glb` 4.08 MB — 10 visible NURBS + 135 solids |
 
-## What changed in this pass
+## Surface-quality pass
 
-The second pass had a complete exterior, clear glazing and a full cockpit
-tub, but it was still a body-overlay study. This pass corrects the chassis
-clearance and turns the cockpit and doors into real geometry:
+An automotive-style review (VDA-style minimum-curvature-radius check plus
+reflection-line inspection, documented in [Surface quality](../../SURFACE_QUALITY.md))
+found that the body master was internally C2 but carried a very tight local
+curvature radius at the front wheel-arch shoulder: **0.394 mm**. This is the
+geometry behind the pinched reflection loops in the mirror-body diagnostic.
+
+The shoulder band around both arches was refaired in 22 control rows × 8
+columns (176 of 645 control points), with boundary rows/columns fixed. The
+exact NURBS scan then reports:
+
+- minimum principal radius **0.394 → 0.973 mm** (+147%);
+- Gaussian K range **[−0.06246, 0.04545] → [−0.02466, 0.02342]**;
+- mean H range **[−1.26673, 0.40070] → [−0.51584, 0.26801]**;
+- shape deviation **0.469 mm RMS** over a 501×201 parameter grid;
+- derived body mesh: **536 → 329 slivers**, minimum angle **2.2° → 2.7°**
+  (15,520 vertices / 30,528 triangles; one open manifold component).
+
+The master was then re-baked at 0.05 mm and re-cut into the same shell, two
+doors and liners; the final live document is 11 NURBS + 135 watertight solids,
+0 SubD. The wheel-arch boundary and all body-mounted hardware were kept.
+
+![Front wheel-arch shoulder before and after](asteria60-surface-quality-before-after.png)
+
+![Full car before and after refairing](asteria60-surface-quality-full-car-before-after.png)
+
+Body-master reflection studies, same camera and 12 stripe bands:
+[before](asteria60-surface-quality-before-body.png) ·
+[after](asteria60-surface-quality-after-body.png).
+
+## Structural pass: clearance, real openings and engine
+
+The structural pass started from a complete exterior, clear glazing and a full
+cockpit tub, but one where the cockpit and doors were still overlays. It corrected the chassis
+clearance and turned the cockpit and doors into real geometry:
 
 1. **Wheel clearance.** The floor's wheel apertures were cut only through the
    lower half of the 4 mm floor, leaving a 2 mm skin across each tire. The
@@ -115,17 +151,16 @@ This is a deliberate hybrid workflow:
 - edits to the master are not automatically propagated to the finished shell —
   they must be re-baked and re-cut.
 
-The 0.05 mm thickness is a numerical compromise. Larger offsets on the
-wheel-arch sheet still self-intersect after the shoulder repair; at 1:8 this is
-a 0.4 mm full-scale skin, thin enough for the cut edges to read as sheet metal
-but far thinner than a production body. The exterior surface is unchanged in
-intent; the control nets are shown below.
+The 0.05 mm thickness is a numerical compromise. At 1:8 this is a 0.4 mm
+full-scale skin, thin enough for the cut edges to read as sheet metal but far
+thinner than a production body. The refairing keeps the same cut-shell
+workflow; the master remains hidden and the control nets are shown below.
 
 ![NURBS source control-net technical sheet](asteria60-control-net.png)
 
 | Surface(s) | Role | Net | Degree | Area | Exactness facts |
 | --- | --- | --- | --- | ---: | --- |
-| `asteria_body_v2` | main body master (hidden) | 43 × 15 | 3 × 3 | 164,310.37 mm² | open, internal `C2*`, all weights 1; K ∈ [-0.06203, 0.04923] mm⁻¹ |
+| `asteria_body_v2` | main body master (hidden) | 43 × 15 | 3 × 3 | 163,172.60 mm² | open, internal `C2*`, all weights 1; sampled K ∈ [-0.02413, 0.02572] mm⁻¹; minimum sampled radius 0.987 mm (0.973 mm on the denser 501×201 scan) |
 | `asteria_canopy` | transparent tinted canopy | 15 × 11 | 3 × 3 | 54,899.70 mm² | open, internal `C2*`; opacity 0.18 |
 | `asteria_roof` | painted roof cap | 10 × 5 | 3 × 3 | 9,870.72 mm² | open, internal `C2*`; sits above the glass |
 | `asteria_apillar_L/R` | front A-pillar frames | 11 × 3 each | 3 × 2 | 457.69 mm² each | open strips; lift 0.68 mm above the canopy |
@@ -135,7 +170,7 @@ intent; the control nets are shown below.
 | `asteria_stripe_roof` | cream roof stripe | 9 × 3 | 3 × 2 | 3,045.74 mm² | open overlay; 0.90 mm above the roof panel |
 | `asteria_stripe_tail` | cream rear-deck stripe | 8 × 3 | 3 × 2 | 2,746.35 mm² | open overlay; 0.85 mm above the rear deck |
 
-All 11 surfaces are polynomial (weights 1.0), with total area **250,083.84 mm²**.
+All 11 surfaces are polynomial (weights 1.0), with total area **248,946.06 mm²**.
 The hidden master is included in `asteria60.3dm` (exported from a copy with the
 master made visible) alongside the cut body shell; the GLB omits hidden surfaces
 and therefore contains the cut shell rather than the duplicate master.
@@ -232,18 +267,19 @@ POV-Ray image; **Both** = visible result plus geometry checks.
 
 | Check | Result |
 | --- | --- |
-| Studio inspect (**Geometry**) | rev 110: **11 NURBS surfaces, 135 Sculta solids, 0 SubD**; all 135 solids report `WT=ok NM=0`; `asteria_body_v2` hidden; group pivots for both doors at the front hinge axis |
-| Wheel-envelope sample scan (**Geometry**) | 125 non-wheel parts scanned against four tire rings, rim cylinders and hub cylinders: **0 sampled envelope hits** |
-| Body NURBS DDG (**Geometry**) | 15,520 vertices / 30,528 faces; one manifold open component; 510 boundary edges; **536 sliver triangles**, min angle **2.2°**; slivers reduced from 893 on the previous body |
+| Studio inspect (**Geometry**) | rev 114: **11 NURBS surfaces, 135 Sculta solids, 0 SubD**; all 135 solids report `WT=ok NM=0`; `asteria_body_v2` hidden; group pivots for both doors at the front hinge axis |
+| Wheel-envelope sample scan (**Geometry**) | structural-pass scan: 125 non-wheel parts against four tire rings, rim cylinders and hub cylinders: **0 sampled envelope hits**; the later shoulder fairing narrowed the fender band while keeping the wheel-arch boundary and lateral tire clearance |
+| Body NURBS DDG (**Geometry**) | 15,520 vertices / 30,528 faces; one manifold open component; 510 boundary edges; **329 sliver triangles**, min angle **2.7°** (was 536 / 2.2° after the first shoulder fix; 893 before) |
+| Surface-quality scan (**Geometry**) | exact 501×201 NURBS scan: minimum principal radius **0.973 mm** at the front wheel-arch shoulder (was 0.394 mm); K/H ranges narrowed; shape RMS shift 0.469 mm; 176 of 645 control points fair |
 | NURBS craft analysis (**Geometry**) | 11 surfaces, 44 open boundaries; 36 boundary-pair relations, **0 within the 0.30 mm G0 tolerance**; closest boundary pair 4.961 mm; no seam closure is claimed for the intentional overlays |
 | GLB (**Both**) | **145 nodes**, 138,346 triangles, 4.08 MB; 10 visible NURBS + 135 solids; canopy material `alphaMode: BLEND`; bounds 553 × 237.57 × 142.37 mm; hierarchy flattened because visible NURBS are included |
 | 3DM (**Both**) | 1.99 MB; **11 exact NURBS including the hidden body master + 135 mesh solids** |
-| POV-Ray 3.8 (**Render**) | final-quality images from external POV-Ray; primary 1600 × 1000, supporting 1400 × 900; settings in the next section |
+| POV-Ray 3.8 (**Render**) | structural-pass final-quality images from external POV-Ray; primary 1600 × 1000, supporting 1400 × 900; settings in the next section |
 | Wheel/chassis behavior | Floor aperture skin removed; brake discs and calipers moved clear of the rim; suspension stub intrusions removed; body-arch self-intersection removed |
 
 The body master remains one open NURBS sheet. Its derived mesh still has some
-wheel-arch slivers at the tight transition, but the previous 893-face
-concentration is reduced and the mesh is no longer connected to a failing
+wheel-arch slivers at the tight transition, but the concentration is reduced
+from 893 faces to **329**, and the mesh is no longer connected to a failing
 solid bake. The door openings, cockpit opening, lowered tub, engine, gearbox,
 pedals and liners are separate editable Sculta geometry and do not change the
 master's control net.
@@ -285,9 +321,14 @@ and adds the engine, gearbox and pedals the earlier review called out. It
 also fixes the wheel/chassis interference the user reported and removes the
 wheel-arch fold that blocked a solid body bake.
 
+The later surface-quality pass lowers body-mesh slivers to 329 and raises the
+minimum shoulder radius from 0.394 mm to 0.973 mm; it leaves this package score
+unchanged because the non-production boundaries listed above still apply.
+
 ## Renders
 
-All final images are external POV-Ray 3.8 renders made with
+The package-render set below was produced during the structural pass by
+external POV-Ray 3.8 renders made with
 `research/povray-bridge/scripts/render-t3s.sh` from the `.glb` exported out of a
 session state. The script emits the final `.pov` files and `.glb` sidecars in
 `.qa/asteria60-v3/final/out/`; only the finished PNGs are committed here.
@@ -317,5 +358,9 @@ closed in the live document.
 - [asteria60-chassis-front.png](asteria60-chassis-front.png) — low front view after wheel-clearance fixes
 - [asteria60-underside.png](asteria60-underside.png) — underside with full-depth floor apertures
 - [asteria60-control-net.png](asteria60-control-net.png) — regenerated NURBS control-net sheet
+- [asteria60-surface-quality-before-after.png](asteria60-surface-quality-before-after.png) — wheel-arch shoulder reflection lines before/after refairing
+- [asteria60-surface-quality-full-car-before-after.png](asteria60-surface-quality-full-car-before-after.png) — full-car preview before/after (same dark studio and package parts)
+- [asteria60-surface-quality-before-body.png](asteria60-surface-quality-before-body.png) / [after](asteria60-surface-quality-after-body.png) — body-master-only reflection-line studies
+- [Surface-quality method and current-body measurements](../../SURFACE_QUALITY.md) — industry methods, tool mapping and case study
 - [asteria60.3dm](asteria60.3dm) — 11 exact NURBS (including the body master) + 135 mesh solids
 - [asteria60.glb](asteria60.glb) — 10 visible NURBS + 135 solids; canopy alpha-blended

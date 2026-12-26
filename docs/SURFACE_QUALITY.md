@@ -1,0 +1,197 @@
+# 曲面质量：汽车工业评估方法与本系统的落地
+
+> 本文回答两件事：汽车工业如何评价外覆盖件的"曲面质量"；Tim 3D Studio 如何把这些方法变成可执行的检查，并在 Asteria 60 上完成一次有前后对照的实验。  
+> 结论先行：视觉上"发皱"的曲面未必是 G2 不连续。Asteria 60 的 NURBS 母版是 C2 的，但前轮拱上肩出现过 **0.394 mm 的最小主曲率半径**，这是 Zebra/反射线在该处挤成小回环的直接原因。受约束的局部肩部光顺把这个半径提高到 **0.973 mm**，同时保持边界、造型意图和水密重建。
+
+## 1. 工业界到底在看什么
+
+汽车外覆盖件（尤其 Class-A 曲面）的验收通常不靠单一"光滑"指标，而是四层证据叠加：
+
+### 1.1 连续性：G0 / G1 / G2
+
+Autodesk Alias 的 Class-A 建模基线把曲面连续分为位置（G0）、切平面（G1）和曲率（G2）。Alias 提供 Surface Continuity 与 Model Check 工具，并用 highlight / curvature 显示来辅助判断，而不是只看 G2 数值。  
+参考：[Understanding Class A Modeling](https://help.autodesk.com/view/ALIAS/2024/CHS/?guid=GUID-64611955-D2CC-44F2-98F0-D4F1FE931D8B)
+
+### 1.2 视觉展平：isophote、highlight line、reflection line、zebra
+
+Autodesk VRED 的 Surface Analysis 把视觉展平工具分成四类：
+
+- **isophote（等照度线）**：平行光从两侧照射时，表面等亮度线；是漫反射性质的视图无关检查。
+- **highlight line（高光线）**：沿法线延长与光源线求交；用于观察特征线在曲面上的流动。
+- **reflection line（反射线）**：反射环境中的线光源；与视点有关，接近摄影棚灯带在车漆上的效果。
+- **zebra（斑马纹）**：反射条纹环境；经典快速判断法。
+
+VRED 同时提供 curvature shader，以及对 NURBS 曲率信息的查看；注意"视觉线"是评估手段，不能代替精确的 G0/G1/G2 数据检查。  
+参考：[VRED Surface Analysis dialog](https://help.autodesk.com/cloudhelp/2025/ENU/VRED-Basics/files/VRED-Editors-and-Modules/Rendering/VRED_Rendering_The_Surface_Analysis_Dialog_Box.html)、[Onshape Zebra Stripes](https://nsd.onshape.com/help/Content/View/zebra_stripes.htm)
+
+### 1.3 几何质量：最小曲率半径、曲率变化与 VDA 4955
+
+VDA 4955（GCMA 数据质量指南，1993）把曲面/曲线质量检查系统化。以 Siemens NX 中的 VDA 4955 检查为例，检查项包括：
+
+- 曲线/曲面的最高阶次、最小曲率半径；
+- 曲率分析和 surface waviness（曲面波动）；
+- 位置、相切、曲率连续性；
+- 平面曲线的波动、曲面块大小与数量；
+- 几何重复、自交、未使用/过小/微小元素、退化角点等。
+
+参考：[Siemens NX VDA 4955 检查](https://docs.sw.siemens.com/documentation/external/PL20191127135844554/zh-TW/nx_help_sc/nx/1926/nx_help_sc/zh-TW/nx_analysis/vda_checker.html)
+
+这说明"G2 连续"只是入场券；**局部曲率半径过紧、曲率高频波动或控制网中故意的过冲**，都会在镜面漆下表现为局部高光断裂或密集回环。
+
+### 1.4 下游网格
+
+曲面最终要进入渲染、交换和加工网格。IMR 的汽车曲面高质量网格工作指出，曲面质量检查应在交互式网格上可靠地表示几何细节；因此即便 NURBS 是精确的，也要看三角化后的 sliver、边界包围和三角形质量。  
+参考：[Generating high quality meshes for interactive examination of surface quality on car bodies](http://imr.sandia.gov/papers/imr11/sussner.pdf)
+
+高光线（highlight line）的自动追踪与直接修改也是汽车曲面质量研究中的经典主题；这类方法强调从精确曲面/法线出发生成可读的连续高光，而不是只靠经验目视。  
+参考：[Highlight-line tracing (ETH thesis)](https://www.research-collection.ethz.ch/bitstream/handle/20.500.11850/144981/eth-23868-02.pdf)、[Direct highlight line modification on NURBS surfaces (CAGD)](https://www.sciencedirect.com/science/article/abs/pii/S0167839696000489)
+
+## 2. 在 Tim 3D Studio 中的对应关系
+
+| 工业界检查 | 本系统现有/新增能力 | 说明 |
+| --- | --- | --- |
+| G0/G1/G2 接缝 | `tim3d_nurbs(action="analyze")`（已有） | 基于精确 NURBS 边界求交的 G0、G1、G2 方向曲率差；不是网格估计 |
+| 最小曲率半径、主曲率 | `tim3d_nurbs(action="inspect")` / `surfaceQuality`（本次新增） | 在精确 NURBS 上采样 K/H、主曲率 min/max、最大主曲率绝对值与最小主曲率半径及其空间位置 |
+| 曲率云图 / 曲率梳 | Studio curvature shading（已有），NURBS inspect 数值（已有/增强） | 用于定位曲面波动的数值来源；尚未导出完整曲率梳/云图报告 |
+| 反射线 / zebra | POV-Ray `inspection="reflection-lines" / "zebra"`（本次新增） | 材质级镜面化 + 相机不可见条纹环境；支持材质过滤、条纹数与轴向 |
+| isophote / highlight line | 尚未实现 | 不在本次交付内，文档中明确标注；当前不把它们当成已有能力 |
+| 曲面波动 / 曲率极值 | 数值曲率检查 + 本案例的局部光顺实验 | 尚未做成 VDA 式的自动"waviness"统计与阈值判定 |
+| 块数量/块大小、自交、重复、微小元素 | 尚未完整覆盖 | 当前能查控制网、次数、跨数、连续性、退化采样和网格 sliver |
+| 下游网格质量 | `tim3d_ddg(action="inspect")`（已有） | 拓扑、边界、非流形、sliver、三角形质量、拉普拉斯残差等 |
+
+### 2.1 本次新增的系统能力
+
+**1. POV-Ray 曲面检查渲染模式**
+
+`tim3d_studio(action="export", format="pov", ...)` 与 CLI 新增：
+
+- `inspection: "off" | "zebra" | "reflection-lines"`；
+- `inspectionMaterials: string[]`：只把指定不透明材质变成镜面，默认全部不透明；
+- `inspectionCount`（2–96）：条纹数；
+- `inspectionAxis: "x" | "y" | "z"`：条纹法向轴，切换检查方向。
+
+场景中添加一个**相机不可见**、可被反射的发光球体，函数图案为
+`sin(π·count·axis/radius)`，因此生成的是**平行光带**，避免了球面经线图案在极点的奇异性。透明玻璃保持原折射/透明材质，便于观察车身。相关代码：[povray.ts](../src/core/export/povray.ts)、[POV-Ray 文档](POVRAY.md)。
+
+```bash
+tim3d export <session> --format pov --out body-lines.pov \
+  --inspection reflection-lines \
+  --inspection-material tim3d_baked_asteria_body_shell \
+  --inspection-axis x --inspection-count 12 \
+  --no-floor --background "#050505"
+```
+
+使用时建议：黑背景、关闭 floor、只选目标材质、至少切换两个条纹轴，并保持相机/条纹数/轴向/三角化参数一致进行前后比较。
+
+**2. 最小主曲率半径进入精确 NURBS 检查**
+
+`SurfaceQuality` 新增 `principalCurvature`：
+
+```ts
+principalCurvature: {
+  min: number; max: number; maxAbs: number;
+  minRadius: number | null;
+  minRadiusPoint: Vec3 | null;
+  samples: number;
+}
+```
+
+`tim3d_nurbs(action="inspect")` 的文本报告现在包含主曲率范围、最大主曲率绝对值、最小半径及其模型坐标。这是 VDA 4955 的"最小曲率半径"在精确 NURBS 层面的落地；注意采样值（当前按每跨 5 份采样），不是对所有连续点的解析全局极小值证明；实验中对候选曲面另外做了 501×201 的高密度精确扫描。
+
+**3. 新的 agent 参考主题**
+
+`tim3d_studio(action="reference", topic="surface-quality")` 会返回完整工作流：精确结构检查 → 反射线研究 → 曲率公平性 → 下游网格 → 场景集成。主题别名包括 `class-a`、`reflection-lines`。参见 [Asteria 60 案例](examples/asteria-60/README.md)。
+
+## 3. Asteria 60 实验
+
+### 3.1 基线诊断
+
+对象：`asteria_body_v2`，43×15 控制网，双三次 NURBS；可见车身由 0.05 mm 薄的派生 Sculta 壳切开座舱和两扇车门。
+
+- 精确 K 范围：[-0.06246, 0.04545] 1/mm²；
+- 精确 H 范围：[-1.26673, 0.40070] 1/mm；
+- 最小主曲率半径：**0.3943 mm**，位置 [176.62, ±110.65, 87.48]，即前轮拱上肩；
+- 曲面面积：164,310.37 mm²；
+- 可见车身壳包围盒：530 × 232.15 × 91.22 mm；
+- 当时 11 个 NURBS、135 个 Sculta 实体；所有实体水密；
+- 旧 NURBS 显示网格曾报告 536 个 sliver、最小角 2.2°。
+
+把车身母版单独变成镜面并做反射线检查后（图 1 左），前轮拱肩部的反射线出现密集折返。数值检查和视觉检查指向同一位置。需要注意：这个 NURBS 曲面在跨内是 C2 的，问题并不是"接缝没到 G2"，而是**局部曲率半径过紧/曲率变化过密**。
+
+![Asteria 60 前轮拱上肩 before/after 反射线](examples/asteria-60/asteria60-surface-quality-before-after.png)
+
+图 1：同一相机、同一 POV 反射线设置下的前轮拱肩部对比。左：原始母版（最小半径 0.394 mm）；右：局部肩部光顺后（0.973 mm）。
+
+全车同光照、同相机的前后快速预览（POV 预览质量）：
+
+![Asteria 60 full-car before/after shoulder fairing](examples/asteria-60/asteria60-surface-quality-full-car-before-after.png)
+
+图 2：左侧为结构版车身，右侧为肩部光顺后的当前车身。注意反射线诊断用镜面车身母版，而本图使用实际车漆材质。
+
+### 3.2 受约束局部光顺
+
+诊断显示，前后轮拱肩部的控制网在相邻 U 行间存在"最宽点列"来回切换的高频成分。此前为修复 S 形折叠曾只光顺了 6 行，造成"已光顺行/未光顺行"交替；这次改为一个受约束的两步光顺：
+
+- 只处理轮拱附近 U 行 5–15 与 28–38；
+- 只在肩部列 1–4 与 10–13 做 U/V 方向 Laplacian；
+- 先 U 方向 0.15、再 V 方向 0.2，各 1 次；边界行/列保持不动；
+- 645 个控制点中调整 176 个（前/后各 88 个）。
+
+结果：
+
+| 指标 | 光顺前 | 光顺后 | 变化 |
+| --- | ---: | ---: | ---: |
+| 最小主曲率半径（精确 NURBS 501×201 扫描） | 0.394 mm | 0.973 mm | **+147%** |
+| minRadius 位置 | [176.62, ±110.65, 87.48] | [178.52, ±109.70, 86.68] | 仍在肩部，但曲率已分散 |
+| Gaussian K 范围 | [-0.06246, 0.04545] | [-0.02466, 0.02342] | 范围收窄 |
+| Mean H 范围 | [-1.26673, 0.40070] | [-0.51584, 0.26801] | 范围收窄 |
+| 表面面积 | 164,310.37 mm² | 163,172.6 mm² | −0.69% |
+| 车身壳包围盒 | 530 × 232.15 × 91.22 mm | 530 × 229.81 × 89.82 mm | 宽 −2.35、高 −1.40 mm |
+| 表面形状偏差（501×201 参数网格 RMS） | — | 0.469 mm | 模型尺度 1:8 约 3.8 mm |
+| NURBS 显示网格 sliver / 最小角 | 536 / 2.2° | 329 / 2.7° | `tim3d_ddg` 派生网格 |
+| 抽样 K 邻域粗糙度 | 基准 | −45.0% | 501×201 参数网格加权 |
+| 抽样 H 邻域粗糙度 | 基准 | −42.5% | 501×201 参数网格加权 |
+
+（表面积和 K/H 为 NURBS 精确检查/精确采样读数；粗糙度为参数网格上相邻采样 K/H 的加权 RMS 差分，仅用于候选比较，不是 VDA 正式统计量。）
+
+形状偏差的最大点约为 3.06 mm，位于肩部控制网变化最集中的位置；这是把半径从 0.394 mm 提高到 0.973 mm 的局部代价。是否需要接受这一取舍应由造型目标决定；本次保留了车轮拱边界，只调整了肩部带。
+
+之后重新烘焙：
+
+- `asteria_body_v2` → Sculta 实体 `asteria_body_shell`，厚度 0.05 mm，水密，62,076 三角面，体积 8,155.89 mm³；
+- 用与之前相同的两个盒子切出车门、座舱开口，生成 `asteria_body_open`、两扇门和门内饰板，删除临时壳；
+- 文档仍为 11 个 NURBS + 135 个 Sculta 实体；实体水密、非流形计数为 0（由 Sculta 命令返回）；
+- 车门组、铰链、门缝和把手组关系已恢复。
+
+对应质量检查界面入口与视觉证据：
+
+- 反射线对比：[surface-quality-before-after.png](examples/asteria-60/asteria60-surface-quality-before-after.png)
+- 整车身母版反射线：[before](examples/asteria-60/asteria60-surface-quality-before-body.png) / [after](examples/asteria-60/asteria60-surface-quality-after-body.png)
+
+### 3.3 如何复现这类实验
+
+1. 对目标 NURBS 做 `tim3d_nurbs(action="analyze")`，记录几何/接缝事实；对材质、厚度和边界计数做基线。
+2. 导出 POV 场景，设置 `inspection="reflection-lines"`，指定目标材质、黑背景、关闭地面；渲染同一相机的前后状态。
+3. 在 `tim3d_nurbs(action="inspect")` 中找最小曲率半径的位置；结合控制网行/列，找出过冲或交替的肩部控制点。
+4. 只光顺有问题的参数区域，固定边界；同时记录形状偏差。
+5. 再烘焙、切割、导出，重新跑水密/网格检查，再渲染同视角反射线。
+6. 如果问题不是局部半径而是整体造型意图，应重新设计截面/特征线，而不是不断加大全局平滑。
+
+## 4. 限制与尚未覆盖的工业检查
+
+- 当前的反射线/zebra 是**基于 GLB 三角化的 POV 定向反射**，不是精确 NURBS 的 isophote/highlight line；改变相机或条纹方向会改变图案。
+- 最小主曲率半径是采样值；正式 VDA 检查需要对极小点做局部加密/优化，才能给出严格的最坏点证明。
+- 尚未自动化 VDA 4955 的曲面块大小/数量、修剪曲线、自交、重复/微小元素和退化角点检查；这些需要后续补齐。
+- 尚未做曲率云图/曲率梳导出、视角无关高光线、以及制造相关检查（拔模方向、回弹等）。
+- Asteria 60 的玻璃舱、车顶、A/C 柱和内饰仍是独立的叠加曲面；它们的间隙是设计上的面板间隙，不能按连续曲面 G2 标准直接比较。若要面向量产 Class-A，需要进一步进行车身与玻璃/车顶的分块重构。
+- 本次光顺把肩部收窄了一些（车身宽 −2.35 mm），这是局部曲率改善的代价；最终造型取舍应由设计意图决定。
+
+## 5. 参考
+
+- Autodesk, *Understanding Class A Modeling*：<https://help.autodesk.com/view/ALIAS/2024/CHS/?guid=GUID-64611955-D2CC-44F2-98F0-D4F1FE931D8B>
+- Autodesk, *VRED Surface Analysis*：<https://help.autodesk.com/cloudhelp/2025/ENU/VRED-Basics/files/VRED-Editors-and-Modules/Rendering/VRED_Rendering_The_Surface_Analysis_Dialog_Box.html>
+- Siemens, *NX VDA 4955 checker*：<https://docs.sw.siemens.com/documentation/external/PL20191127135844554/zh-TW/nx_help_sc/nx/1926/nx_help_sc/zh-TW/nx_analysis/vda_checker.html>
+- Onshape, *Zebra stripes*：<https://nsd.onshape.com/help/Content/View/zebra_stripes.htm>
+- *Generating high quality meshes for interactive examination of surface quality on car bodies*：<http://imr.sandia.gov/papers/imr11/sussner.pdf>
+- *Direct highlight line modification on NURBS surfaces*：<https://www.sciencedirect.com/science/article/abs/pii/S0167839696000489>
+- ETH research collection, highlight-line tracing for surface-quality inspection：<https://www.research-collection.ethz.ch/bitstream/handle/20.500.11850/144981/eth-23868-02.pdf>
