@@ -34,6 +34,7 @@ test('assembly: native groups and shared-mesh instances survive snapshot, check 
     assert.match(surfaceGuide, /VDA 4955/);
     assert.match(surfaceGuide, /reflection-lines/);
     assert.match(surfaceGuide, /principal-curvature/);
+    assert.match(surfaceGuide, /Plan-view and top-cap checks/);
 
     await ctx.service.addSolidBlock('assembly', { code: GROUPED, strict: true, label: 'grouped roof' });
     const snapshot = await ctx.service.getSnapshot('assembly');

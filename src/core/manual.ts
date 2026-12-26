@@ -653,7 +653,27 @@ review, not a manufacturing certificate.
 5. Re-bake and re-cut the exported shell. Re-check watertightness/manifoldness
    and mesh quality; render the same inspection view again.
 6. Report before/after numbers with their measurement method and residual
-   limits.`;
+   limits.
+
+## Plan-view and top-cap checks (lesson from the Asteria 60 hood/rear deck)
+
+Do not judge fairness from a single 3/4 hero view. A top/plan reflection-line
+view plus one low-elevation view exposes alternating ridges and local
+longitudinal humps that a hero view hides. Minimum radius and G2 checks can
+pass while the control net still has a repeated W profile across V (several
+highs and lows between the shoulder columns).
+
+For a top cap:
+
+- inspect the V profile and U centerline explicitly in several cross-sections;
+- keep the shoulder/wheel-arch columns fixed and fair only the cap interior;
+- remove V ridges first, then decide whether U humps are design features or
+  unintended; a low-pass on U has a real shape cost, so report it;
+- if stripes, trim, glass or other overlays sit above the cap, re-fit them as
+  normal offsets after changing the cap, and re-measure their clearance. The
+  base surface is not the whole exterior;
+- a repeated z-extrema count across sections is a useful design comparison
+  but not a formal VDA waviness threshold.`;
 
 /** Native Sculta scene structure for repeated and grouped parts. */
 export const ASSEMBLY_GUIDE = `# Tim 3D assembly guide
