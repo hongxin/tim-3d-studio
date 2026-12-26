@@ -238,7 +238,7 @@ NURBS（Non-Uniform Rational B-Splines）是 Tim 3D Studio 在实体/网格内�
 | --- | --- |
 | **构造** | 点网格插值、共享基截面放样、旋转最小化标架扫掠，以及绕 +Z 的精确旋转曲面（有理二次圆弧，因此圆是精确的）。 |
 | **编辑** | 按索引编辑控制点、正有理权重、在 U 或 V 方向精确插入节点、材质与可见性；多个操作可以一次原子提交。 |
-| **检查** | 阶数、控制网规模、节点重数、有理权重范围、面积、包围盒、高斯曲率 K 与平均曲率 H、连续性、接缝闭合、塌缩极点、退化采样与边界状态。 |
+| **检查** | 阶数、控制网规模、节点重数、有理权重范围、面积、包围盒、高斯曲率 K 与平均曲率 H、世界 Z 横向冠高读数、连续性、接缝闭合、塌缩极点、退化采样与边界状态。 |
 | **分析** | 使用精确求值（而非离散网格）计算跨曲面接缝的精确 G0/G1/G2（位置、切平面、法曲率）关系。 |
 | **拟合** | 把 NURBS 控制点与可选的非锚点有理权重（或 SubD 控制笼）拉向多视角正交轮廓目标；默认只试算。 |
 | **烘焙** | 开放片体加厚，闭合片体直接加载；省略厚度时，如果加厚自交会自动尝试更小的厚度阶梯；结果是水密 Sculta 部件，而源曲面仍留在文档中，默认隐藏。 |
@@ -298,7 +298,7 @@ Sculta 依据其 GPL-3.0-or-later 许可证使用。Sculta 的版权仍归其作
 | `tim3d_solid` | 执行一段事务式 Sculta-Pipe 程序：水密实体、CSG、倒角、壳体、管道、齿轮、螺纹与材质。`strict` 模式会回滚非水密结果。 |
 | `tim3d_nurbs` | 创建精确有理 NURBS 曲面（`grid`、`loft`、`sweep`、`revolve`），检查、编辑控制点/权重/节点/材质、对整个曲面应用仿射变换、删除、烘焙为 Sculta 实体，或执行只读的解析工艺分析。 |
 | `tim3d_subd` | 创建、检查、编辑或删除语义化 Catmull–Clark/Loop 控制笼：控制点、整体仿射变换、显示级别、锐边、半锐边、角点、控制笼细分、环线插入与极限探测；闭合控制笼可直接烘焙，开放控制笼按厚度烘焙为 Sculta 实体。 |
-| `tim3d_studio` | 检查实时场景（含装配分组/实例与分组原点）、修改分组归属、命名与 pivot（`setSolidGroup` / `renameGroup` / `setGroupPivot`）、实例归属（`moveInstances`）与分组子树变换（`translateGroup` / `rotateGroup` / `scaleGroup`）、加载语法参考（含 `wish`、`assembly` 与 `finish`）、渲染（含带内嵌视图计划的 2×2 前/右/后/左四向环绕复核图）、导出（含用于外部收尾的可渲染 POV-Ray `.pov` 场景）、执行带收尾与文件证据、视图计划验证及当前模型重渲染对比的只读 WishCheck 验收、撤销/重做或重置。 |
+| `tim3d_studio` | 检查实时场景（含装配分组/实例与分组原点）、修改文档标题（`setTitle`）、修改分组归属、命名与 pivot（`setSolidGroup` / `renameGroup` / `setGroupPivot`）、实例归属（`moveInstances`）与分组子树变换（`translateGroup` / `rotateGroup` / `scaleGroup`）、加载语法参考（含 `wish`、`assembly` 与 `finish`）、渲染（含带内嵌视图计划的 2×2 前/右/后/左四向环绕复核图）、导出（含用于外部收尾的可渲染 POV-Ray `.pov` 场景）、执行带收尾与文件证据、视图计划验证及当前模型重渲染对比的只读 WishCheck 验收、撤销/重做或重置。 |
 | `tim3d_ddg` | 对 Sculta 部件、焊接后的 NURBS 网格与派生的 SubD 网格执行只读的网格与离散微分几何（DDG）诊断：拓扑、质量、曲率、Laplace 残差、接缝、边界到曲面关系，以及可选的包含采样。 |
 | `tim3d_fit` | 把实时 NURBS 曲面或 SubD 控制笼拟合到正交轮廓目标；默认只试算，`apply=true` 才提交。 |
 
@@ -354,6 +354,7 @@ node bin/tim3d.mjs check cli-vessel --category vessel --out ./wishcheck.json
 node bin/tim3d.mjs eval docs/wish-eval/wishes.v2.1.json --manifests ./wishcheck-manifests
 node bin/tim3d.mjs bake cli-vessel tidal_vessel
 node bin/tim3d.mjs group cli-vessel lid --group case/cover
+node bin/tim3d.mjs title cli-vessel "Tidal Vessel — concept study"
 node bin/tim3d.mjs rename-group cli-vessel case/cover case/lid
 node bin/tim3d.mjs group-pivot cli-vessel case/lid --pivot center
 node bin/tim3d.mjs translate-group cli-vessel case/lid --by 0,0,10

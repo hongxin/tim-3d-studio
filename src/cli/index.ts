@@ -787,6 +787,14 @@ async function setVisibilityCommand(args: CliArguments, service: StudioService, 
   console.log(`${visible ? 'Shown' : 'Hidden'} NURBS surface "${surface.name}" in session "${sessionId}"`);
 }
 
+async function titleCommand(args: CliArguments, service: StudioService): Promise<void> {
+  const sessionId = sessionFrom(args);
+  const title = positionalAfterSession(args, 0);
+  if (!title) throw new Error('A document title is required (positional after the session)');
+  const state = service.setTitle(sessionId, title, 'human');
+  console.log(`Document title set to "${state.doc.title}" in session "${sessionId}"`);
+}
+
 async function demoCommand(args: CliArguments, service: StudioService): Promise<void> {
   const demo = args.positionals[0] as DemoId | undefined;
   if (!demo || !DEMOS.includes(demo)) {
@@ -834,6 +842,7 @@ Usage:
                 [--json] [--out <wishcheck.json>]
   tim3d hide <session> <surface>
   tim3d show <session> <surface>
+  tim3d title <session> <title>
   tim3d inspect <session> [--json]
   tim3d sessions [--json]
   tim3d version
@@ -955,6 +964,8 @@ export async function main(argv: string[]): Promise<void> {
       await setVisibilityCommand(args, service, false);
     } else if (command === 'show') {
       await setVisibilityCommand(args, service, true);
+    } else if (command === 'title') {
+      await titleCommand(args, service);
     } else if (command === 'render') {
       const sessionId = sessionFrom(args);
       if (povOptions(args)) throw new Error('POV-Ray scene options require export --format pov, not render');

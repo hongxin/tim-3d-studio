@@ -2,6 +2,22 @@
 
 All notable changes to Tim 3D Studio are documented here.
 
+## [Unreleased]
+
+- Add `SurfaceQuality.transverseCrown`: exact-sampled world-Z comparison of the
+  V-midpoint against both side maxima, with the worst point and U reported by
+  `tim3d_nurbs(action="inspect")`. This is a design-intent diagnostic for
+  horizontal panels, complementary to G2/curvature/minimum-radius checks.
+- Document the Asteria 60 crown-intent pass: the generator's canopy-shelf
+  centreline had been reused for the exposed hood and rear deck while the
+  wheel-arch fender crown rose independently. The body's global center drop
+  went from 9.790 mm to 5.538 mm; exposed hood/tail maxima are 2.60/4.30 mm.
+- Expose `tim3d_studio(action="setTitle")` and `tim3d title` for the document
+  title; the Asteria 60 study document is renamed to "Asteria 60 — 1:8 Endurance
+  GT Study". Add a tool-path test for the title action.
+- Add regression coverage for the signed transverse-crown read-out and update
+  the surface-quality guide with the root-cause/checker-gap lesson.
+
 ## [0.4.0] - 2026-12-25
 
 Offline finish handoff, Wish reliability, assembly editing and field retrospective.

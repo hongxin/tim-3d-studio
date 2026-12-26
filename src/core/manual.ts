@@ -199,7 +199,12 @@ READING RESULTS
   on the surface normal. closedU/V show geometric seam closure. continuity
   is spline continuity at internal knots (C^p-m).
 - Use action="inspect" to get the exact quality report before/after edits;
-  Gaussian K, mean H and principal-curvature/minimum-radius facts are included.
+  Gaussian K, mean H, principal-curvature/minimum-radius and a world-Z
+  transverse-crown read-out are included. The crown read-out compares the V
+  midpoint with the highest samples on both sides at each sampled U; positive
+  center drop means the middle sits below both sides. It assumes a horizontal
+  panel with U along the panel's length and V across its width; it is a
+  design-intent diagnostic, not a fairness test.
 
 BAKE (tim3d_nurbs action="bake")
 - name, thickness (model units), solidName optional, hideSource default true.
@@ -579,7 +584,8 @@ downstream mesh quality.
 1. **Exact NURBS structure** — \`tim3d_nurbs(action="analyze")\` for degree,
    control-net spans, rational weights, open/closed boundaries and G0/G1/G2
    seam relations. Use \`tim3d_nurbs(action="inspect")\` for exact K/H ranges,
-   principal-curvature min/max and the tightest sampled principal radius.
+   principal-curvature min/max, the tightest sampled principal radius and the
+   world-Z transverse-crown read-out.
    \`tim3d_nurbs(action="inspect")\` reports the radius and its model-space
    location; a low radius is a concrete place to inspect, not a substitute for
    the design intent.
@@ -633,8 +639,8 @@ downstream mesh quality.
 Implemented today: degree/net and span facts; exact K/H and principal
 curvature; minimum sampled radius with location; open/closed/collapsed
 topology; G0/G1/G2 seam relations; degenerate samples; tessellation slivers,
-triangle quality and manifold checks; optional POV reflection-line/zebra
-studies.
+triangle quality and manifold checks; a world-Z transverse-crown diagnostic;
+optional POV reflection-line/zebra studies.
 
 Not yet a complete VDA 4955 audit: patch-size/count acceptance, trim-curve and
 self-intersection checks, duplicate/tiny-element audits, draft/manufacturing
@@ -654,6 +660,36 @@ review, not a manufacturing certificate.
    and mesh quality; render the same inspection view again.
 6. Report before/after numbers with their measurement method and residual
    limits.
+
+## Design intent and the transverse-crown read-out
+
+Fairness and continuity checks can all pass on a surface that is smooth but
+wrong for its role. \`tim3d_nurbs(action="inspect")\` therefore also reports a
+world-Z **transverse crown** read-out: at each sampled U row it compares the
+V midpoint with the highest samples on either side. Positive center drop means
+the V midpoint is lower than both sides, i.e. a trough across the width.
+
+Use it as a design-intent question, not an automatic reject:
+
+- For an exterior hood, roof or rear deck, a large positive center drop is a
+  review trigger. Inspect a plan view and a low-elevation front/rear view
+  before changing curvature; the trough may be an intended engine-bay or
+  cockpit shelf exposed to the exterior by mistake.
+- Keep semantically different longitudinal profiles separate. A low
+  centerline under a bubble canopy (cockpit/engine cover) is not a hood or
+  tail-deck crown. The Asteria 60 generator used the same \`center_k\` table
+  (documented as the low shelf under the canopy) for the whole body, while
+  \`crown_k\` rose at the wheel arches. The result was a ~9.7 mm center trough
+  at front and rear axles; G2 seams, K/H ranges and minimum radius all passed.
+- Fix the section intent before fairing local curvature. Fairing the trough
+  only makes the wrong section smoother.
+- After changing a cap, re-fit stripes/trim/glass as normal offsets and
+  re-measure their clearance; the overlay is part of the exterior.
+
+The read-out is world-Z and assumes a roughly horizontal panel with U along
+its length and V across its width. For rotated parts, state the expected
+direction or use explicit section plots. It is not a VDA 4955 acceptance
+criterion.
 
 ## Plan-view and top-cap checks (lesson from the Asteria 60 hood/rear deck)
 

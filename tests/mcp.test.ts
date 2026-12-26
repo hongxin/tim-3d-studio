@@ -215,6 +215,14 @@ test('MCP stdio bridge serves the shared tim3d tools and speaks standard MCP', {
     assert.equal(created.result.isError, false);
     assert.match(created.result.content[0].text, /Created NURBS surface "mcp_probe"/);
 
+    const titled = await client.request('tools/call', {
+      name: 'tim3d_studio',
+      arguments: { action: 'setTitle', title: 'Asteria MCP Probe' },
+    });
+    assert.equal(titled.error, undefined);
+    assert.equal(titled.result.isError, false);
+    assert.match(titled.result.content[0].text, /Document title set to "Asteria MCP Probe"/);
+
     const craft = await client.request('tools/call', {
       name: 'tim3d_nurbs',
       arguments: { action: 'analyze', seamTolerance: 1, samples: 9 },

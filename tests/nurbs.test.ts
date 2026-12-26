@@ -194,8 +194,28 @@ test('surface interpolation reproduces its data grid and reports flatness', () =
   close(q.gaussian.maxAbs, 1e-10, 1e-8);
   close(q.principalCurvature.maxAbs, 0, 1e-8);
   assert.equal(q.principalCurvature.minRadius, null);
+  close(q.transverseCrown.maxCenterDrop, 0, 1e-9);
+  assert.ok(q.transverseCrown.samples > 0);
   assert.equal(q.continuityU.min, 3);
   assert.equal(q.continuityV.min, 3);
+});
+
+test('transverse crown diagnostic separates a V trough from a center crown', () => {
+  const make = (centerZ: number) => {
+    const grid: Vec3[][] = [];
+    for (let i = 0; i < 5; i++) {
+      const row: Vec3[] = [];
+      for (let j = 0; j < 5; j++) row.push([i, j - 2, j === 2 ? centerZ : 0]);
+      grid.push(row);
+    }
+    return interpolateSurface(grid, 3, 3);
+  };
+  const trough = surfaceQuality(make(-1));
+  assert.ok(trough.transverseCrown.maxCenterDrop > 0.2);
+  assert.ok(trough.transverseCrown.maxCenterDropAt !== null);
+  assert.ok(trough.transverseCrown.samples > 0);
+  const crown = surfaceQuality(make(1));
+  assert.ok(crown.transverseCrown.maxCenterDrop < -0.1);
 });
 
 test('rational surface derivatives and curvature agree with finite differences', () => {

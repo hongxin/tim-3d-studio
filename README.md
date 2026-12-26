@@ -231,7 +231,7 @@ NURBS (Non-Uniform Rational B-Splines) is the layer Tim 3D Studio adds beyond a 
 | --- | --- |
 | **Build** | point-grid interpolation, shared-basis section lofts, rotation-minimizing-frame sweeps, and exact revolutions about +Z (rational quadratic arcs, so circles are exact). |
 | **Edit** | indexed control points, positive rational weights, exact knot insertion in U or V, materials and visibility; several edits can be committed atomically. |
-| **Inspect** | degree, control-net size, knot multiplicities, rational-weight range, area, bounds, Gaussian K and mean H, principal-curvature extrema, minimum sampled principal radius and its location, continuity, seam closure, collapsed poles, degenerate samples and boundary status. |
+| **Inspect** | degree, control-net size, knot multiplicities, rational-weight range, area, bounds, Gaussian K and mean H, principal-curvature extrema, minimum sampled principal radius and its location, a world-Z transverse-crown read-out, continuity, seam closure, collapsed poles, degenerate samples and boundary status. |
 | **Analyze** | exact G0/G1/G2 (position, tangent-plane and normal-curvature) seam relations across surfaces, using the evaluator rather than a tessellation. |
 | **Fit** | NURBS control points and optional non-anchor rational weights, or a SubD cage, toward multi-view orthographic silhouette targets; dry-run by default. |
 | **Bake** | open sheets are solidified; closed sheets are loaded directly; when thickness is omitted, a decreasing-thickness ladder is tried on self-intersection. The result is a watertight Sculta part while the source stays in the document, hidden by default. |
@@ -289,7 +289,7 @@ The six tools are the agent's hands on the same document:
 | `tim3d_solid` | Run one transactional Sculta-Pipe program: watertight solids, CSG, bevels, shells, pipes, gears, threads and materials. `strict` mode rolls back non-watertight results. |
 | `tim3d_nurbs` | Create exact rational NURBS surfaces (`grid`, `loft`, `sweep`, `revolve`), inspect, edit points/weights/knots/materials, apply whole-surface affine transforms, delete, bake to a Sculta solid, or run the read-only analytic craft analysis. |
 | `tim3d_subd` | Create, inspect, edit or delete semantic Catmull–Clark/Loop cages: cage points, whole-cage affine transforms, display level, creases, semi-sharp tags, corners, cage refinement, ring loops and limit probes; bake closed cages directly or open cages with a solidify thickness into Sculta solids. |
-| `tim3d_studio` | Inspect the live scene (including assembly groups/instances and group origins), edit group membership, naming and pivots (`setSolidGroup` / `renameGroup` / `setGroupPivot`), instance membership (`moveInstances`) and group-subtree transforms (`translateGroup` / `rotateGroup` / `scaleGroup`), load syntax references (including `wish`, `assembly` and `finish`), render (including a 2×2 front/right/back/left turnaround review sheet with an embedded view plan), export (including render-ready POV-Ray `.pov` scenes for external finishing), run read-only WishCheck acceptance with finish/file evidence, view-plan verification and current-model re-render comparison, undo/redo, or reset. |
+| `tim3d_studio` | Inspect the live scene (including assembly groups/instances and group origins), rename the document (`setTitle`), edit group membership, naming and pivots (`setSolidGroup` / `renameGroup` / `setGroupPivot`), instance membership (`moveInstances`) and group-subtree transforms (`translateGroup` / `rotateGroup` / `scaleGroup`), load syntax references (including `wish`, `assembly` and `finish`), render (including a 2×2 front/right/back/left turnaround review sheet with an embedded view plan), export (including render-ready POV-Ray `.pov` scenes for external finishing), run read-only WishCheck acceptance with finish/file evidence, view-plan verification and current-model re-render comparison, undo/redo, or reset. |
 | `tim3d_ddg` | Read-only mesh and discrete differential-geometry (DDG) diagnostics over Sculta parts, welded NURBS tessellations and derived SubD meshes: topology, quality, curvature, Laplacian residuals, seams, boundary-to-surface relations and optional containment sampling. |
 | `tim3d_fit` | Fit a live NURBS surface or SubD cage to orthographic silhouette targets. Dry-run unless `apply=true`. |
 
@@ -343,6 +343,7 @@ node bin/tim3d.mjs check cli-vessel --category vessel --out ./wishcheck.json
 node bin/tim3d.mjs eval docs/wish-eval/wishes.v2.1.json --manifests ./wishcheck-manifests
 node bin/tim3d.mjs bake cli-vessel tidal_vessel
 node bin/tim3d.mjs group cli-vessel lid --group case/cover
+node bin/tim3d.mjs title cli-vessel "Tidal Vessel — concept study"
 node bin/tim3d.mjs rename-group cli-vessel case/cover case/lid
 node bin/tim3d.mjs group-pivot cli-vessel case/lid --pivot center
 node bin/tim3d.mjs translate-group cli-vessel case/lid --by 0,0,10

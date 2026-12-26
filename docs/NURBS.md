@@ -56,6 +56,7 @@ Several operations in one call are one transaction and one undo step. A failed o
 - area and bounding box;
 - Gaussian curvature K and mean curvature H ranges (1/model-unit; signs depend on the normal orientation);
 - principal curvature min/max, |k|max, and the tightest sampled principal radius with its model-space location (VDA-style minimum-radius review);
+- a world-Z transverse-crown read-out: at each sampled U row it compares the V midpoint with the highest samples on either side and reports the maximum signed center drop, its point and U parameter. Positive means the centerline sits below both sides (a widthwise trough). It assumes a roughly horizontal panel with U along its length and V across its width; it is a design-intent diagnostic, not a formal VDA acceptance threshold;
 - continuity at internal knots, sealed/collapsed boundary status and degenerate samples;
 - material and visibility.
 

@@ -29,6 +29,19 @@ export interface SurfaceQuality {
     minRadiusPoint: Vec3 | null;
     samples: number;
   };
+  /**
+   * Informational world-Z section diagnostic for horizontal panels. At each
+   * sampled U row the V midpoint is compared with the highest samples on
+   * either side of it. Positive `maxCenterDrop` means the middle of the
+   * surface is lower than both sides, i.e. a transverse trough. It is a
+   * design-intent read-out, not a fairness or continuity error.
+   */
+  transverseCrown: {
+    maxCenterDrop: number;
+    maxCenterDropAt: Vec3 | null;
+    maxCenterDropU: number | null;
+    samples: number;
+  };
   degenerateSamples: number;
   closedU: boolean;
   closedV: boolean;

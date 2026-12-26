@@ -652,6 +652,7 @@ export function surfaceQuality(surface: NurbsSurface): SurfaceQuality {
     surface.controlPoints[0]!.length,
     perSpan,
   );
+  const vMid = (surfaceDomainV(surface)[0] + surfaceDomainV(surface)[1]) / 2;
   let kMin = Infinity;
   let kMax = -Infinity;
   let kSum = 0;
@@ -672,9 +673,17 @@ export function surfaceQuality(surface: NurbsSurface): SurfaceQuality {
   let degenerate = 0;
   let min: Vec3 = [Infinity, Infinity, Infinity];
   let max: Vec3 = [-Infinity, -Infinity, -Infinity];
+  let maxCenterDrop = -Infinity;
+  let maxCenterDropAt: Vec3 | null = null;
+  let maxCenterDropU: number | null = null;
+  let crownSamples = 0;
   for (const u of us) {
+    let leftMaxZ = -Infinity;
+    let rightMaxZ = -Infinity;
     for (const v of vs) {
       const e = evaluator.eval(u, v);
+      if (v < vMid) leftMaxZ = Math.max(leftMaxZ, e.point[2]);
+      else if (v > vMid) rightMaxZ = Math.max(rightMaxZ, e.point[2]);
       for (let k = 0; k < 3; k++) {
         min[k] = Math.min(min[k]!, e.point[k]!);
         max[k] = Math.max(max[k]!, e.point[k]!);
@@ -713,6 +722,16 @@ export function surfaceQuality(surface: NurbsSurface): SurfaceQuality {
         principalCount++;
       }
     }
+    if (Number.isFinite(leftMaxZ) && Number.isFinite(rightMaxZ)) {
+      const center = evaluator.eval(u, vMid);
+      const drop = Math.min(leftMaxZ, rightMaxZ) - center.point[2];
+      crownSamples++;
+      if (drop > maxCenterDrop) {
+        maxCenterDrop = drop;
+        maxCenterDropAt = [center.point[0], center.point[1], center.point[2]];
+        maxCenterDropU = u;
+      }
+    }
   }
   const size: Vec3 = [max[0] - min[0], max[1] - min[1], max[2] - min[2]];
   const closedU = surfaceClosed(surface, 'u');
@@ -748,6 +767,12 @@ export function surfaceQuality(surface: NurbsSurface): SurfaceQuality {
       minRadius,
       minRadiusPoint,
       samples: principalCount,
+    },
+    transverseCrown: {
+      maxCenterDrop: crownSamples > 0 ? maxCenterDrop : 0,
+      maxCenterDropAt,
+      maxCenterDropU,
+      samples: crownSamples,
     },
     degenerateSamples: degenerate,
     closedU,

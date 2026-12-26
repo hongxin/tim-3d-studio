@@ -6,28 +6,28 @@ NURBS-derived Sculta shell with a real cockpit opening and separately hinged
 doors. The cabin has been lowered 14 mm, and the rear bay now carries a
 flat-12 engine, a low gearbox and a driver's pedal box.*
 
-> **中文摘要：** Asteria 60 现在的完成版先把车轮/车架干涉修干净，再把 NURBS 车身母版转成可切割的 Sculta 车身壳，真正切出座舱开口和左右两片可开启车门；座舱整体下沉 14 mm，补上三踏板、水平对置 12 缸发动机、低位变速箱和门铰链。随后对前后轮拱肩部做了受约束局部光顺，车身最小主曲率半径由 **0.394 mm** 提升到 **0.973 mm**；第二轮又把引擎盖/后盖顶面的反复横脊改为单谷光顺，并重建贴花的法向偏置。当前文档包含 **11 个精确 NURBS 曲面（车身母版隐藏，10 个可见）、135 个全部水密的 Sculta 实体、0 个 SubD**；车轮包络检查中，125 个非车轮零件均未进入轮胎/轮辋/轮毂体积。它仍是展示模型，不是可注册上路的量产车。
+> **中文摘要：** Asteria 60 现在的完成版先把车轮/车架干涉修干净，再把 NURBS 车身母版转成可切割的 Sculta 车身壳，真正切出座舱开口和左右两片可开启车门；座舱整体下沉 14 mm，补上三踏板、水平对置 12 缸发动机、低位变速箱和门铰链。随后对前后轮拱肩部做了受约束局部光顺，车身最小主曲率半径由 **0.394 mm** 提升到 **0.973 mm**；第二轮把引擎盖/后盖顶面的反复横脊改为单谷光顺并重建贴花；第三轮追到横向凹陷的根因——生成脚本把“座舱气泡下低顶板”的中心线用于整条车身，而轮拱处翼子板高线又独立抬高——新增 world-Z 横向冠高检查，并把外露前后盖中心抬到翼子板峰下约 **2.6 / 4.3 mm**（全局最大值 5.5 mm 位于有意保留的座舱罩下低顶板）。当前文档包含 **11 个精确 NURBS 曲面（车身母版隐藏，10 个可见）、135 个全部水密的 Sculta 实体、0 个 SubD**；当前 Studio 文档标题为 **Asteria 60 — 1:8 Endurance GT Study**。车轮包络检查中，125 个非车轮零件均未进入轮胎/轮辋/轮毂体积。它仍是展示模型，不是可注册上路的量产车。
 
 ![Asteria 60, warm dark studio hero](asteria60-hero-dark.png)
 
 ![Asteria 60, driver's door open in the light studio](asteria60-doors-open.png)
 
 *Note: the full-car finish renders on this page were captured during the
-structural pass. The later shoulder and top-cap fairings are documented in
-the Surface-quality pass below and are what the current exports contain.*
+structural pass. The later shoulder, top-cap and crown-intent surface passes
+are documented below and are what the current exports contain.*
 
 ## At a glance
 
 | | |
 | --- | --- |
 | Scale / axes | 1:8 design study; mm, Z-up, front +X |
-| Body | 43×15 exact NURBS master (hidden); visible cut shell **530 × 229.81 × 89.9 mm** |
+| Body | 43×15 exact NURBS master (hidden); visible cut shell **530 × 229.81 × 90.33 mm** |
 | Wheelbase / tires | **325 mm** wheelbase; tires **Ø 86 mm** |
 | Overall, doors closed | **553 × 237.57 × 142.37 mm** including mirrors and aero |
 | NURBS | **11 exact surfaces** — body master, canopy, roof, A-/C-pillars, headliner, three stripes; 10 visible in GLB |
 | Supporting solids | **135** watertight Sculta parts; all `WT=ok NM=0` |
 | Subdivision surfaces | none |
-| Surface quality | minimum sampled principal radius **0.973 mm** (was 0.394 mm); body-mesh slivers **329** (was 536); minimum triangle angle **2.7°** (was 2.2°); 13 sampled hood/rear-deck sections with local z extrema **0** (was 22) |
+| Surface quality | minimum sampled principal radius **0.973 mm** (was 0.394 mm); body-mesh slivers **329** (was 536); minimum triangle angle **2.7°** (was 2.2°); 13 sampled hood/rear-deck sections with local z extrema **0** (was 22); world-Z transverse center drop **9.79 → 5.54 mm global** (exposed hood **2.60 mm**, exposed tail **4.30 mm**) |
 | Glass | transparent tinted canopy `#2A3A42`, opacity 0.18; separate opaque roof panel and stripe |
 | Cockpit | real cut opening; lowered 14 mm; two bucket seats, harnesses, dashboard, three gauges, wood-rim wheel, console, gear lever, roll hoop with reconnected stays, extinguisher, fixed inner door cards |
 | Doors | **two separate shell doors**, leather liner skins, seam tubes, chrome pulls, four chrome hinge barrels; hinged groups with front-edge pivots |
@@ -99,10 +99,11 @@ the wheel-arch shoulder.
 The hood and tail stripe overlays were authored against the previous top
 shape; their normal clearance was not constant (**0.46–1.02 mm** in the
 measured samples). Both were rebuilt as **0.85 mm normal offsets** of the
-refaired body. The overlays are still sparse-row interpolations, so the
-measured centerline clearance remains **0.55–1.36 mm**; denser stripe rows
-would be the next refinement. No solid names, groups, hinges, interior parts
-or wheels changed.
+refaired body. After that pass the measured centerline clearance was
+**0.55–1.36 mm**; after the crown-intent pass below it is **0.70–0.94 mm**
+(hood) and **0.58–1.03 mm** (tail). The overlays are still sparse-row
+interpolations (13×3 and 8×3); denser stripe rows would be the next
+refinement. No solid names, groups, hinges, interior parts or wheels changed.
 
 ![Top-cap refair, hood and tail, normal paint](asteria60-top-refair-before-after.png)
 
@@ -110,11 +111,74 @@ or wheels changed.
 
 ![Top-cap cross-sections and centerline before/after](asteria60-top-refair-sections.png)
 
-This is a local class-A fairing, not a full body-resolution redesign: the
+This was a local class-A fairing, not a full body-resolution redesign: the
 fenders remain the higher shoulder feature, the roof/glasshouse overlays are
-still separate, and the hood/rear-deck center remains lower than the fender
-crests. The evidence and method are collected in
-[Surface quality](../../SURFACE_QUALITY.md).
+still separate, and the hood/rear-deck center was still allowed to sit below
+the fender crests. The third pass revisits that last assumption.
+
+### Crown-intent correction: centerline vs fender crown
+
+The two earlier passes made the top measurably smoother, but they left a
+wide widthwise valley. A later review of the hood and rear deck called it
+too deep for an industrial exterior. The cause was in the source section,
+not in the local curvature:
+
+- The body generator (`.qa/asteria60/tools/generate_body.py`) built every
+  section from two independent longitudinal height tables: `center_k`
+  (documented "the low body shelf under the bubble canopy") and `crown_k`
+  (the fender crown). At the front wheel arch `x≈152` the key values are 92
+  and 100 mm; at the rear arch `x≈−173`, 95 and 100 mm. The interior top
+  columns interpolate between those two heights; the fitted body's measured
+  center drop is 9.8 mm at the front and 9.2 mm at the rear.
+- At most other x the crown-to-center difference is only 1–2 mm; the two
+  deep spots sit exactly over the wheel arches. The low-shelf semantics were
+  correct under the canopy, but they had been applied to exposed hood/tail
+  sections as well.
+- The second pass optimized local ridges and U-direction humps and
+  explicitly allowed the center to be lowered/flattened. Neither G2 nor the
+  sampled local-extrema count contains a sign test for "should the center be
+  below both flanks?", so the clean single valley passed.
+
+The exact NURBS inspection now includes a world-Z `transverseCrown` read-out
+(`maxCenterDrop`, position, U); it compares the V midpoint with the highest
+samples on either side at each sampled U. The pre-fix body reads **9.79 mm**
+at `x≈152.13`; this read-out would have flagged the defect directly. The
+generator root cause and the full reasoning are in
+[Surface quality](../../SURFACE_QUALITY.md), section 3.5.
+
+The correction keeps the fender/shoulder columns (`j4`, `j10`), wheel-arch
+boundaries and side silhouette fixed. It raises only the exposed interior top
+(`j5…j9`, 215 of 645 control points) toward a shallow target: center 2.0 mm
+below the local fender crest, with a smooth 2–4 mm transition. The region
+under the glass canopy is deliberately left alone because the base
+body-to-canopy gap is only about 0.22 mm there. The body was re-baked at 0.05
+mm, cut and grouped again, and the two stripes were regenerated as 0.85 mm
+normal offsets.
+
+| Metric | Before this pass | After this pass |
+| --- | ---: | ---: |
+| `transverseCrown` global max | 9.790 mm at x≈152.13 | **5.538 mm at x≈−150.1 (under canopy)** |
+| Exposed hood center drop | 9.83 mm | **2.60 mm at x≈150** |
+| Exposed tail center drop | 9.20 mm | **4.30 mm at x≈−161.1 (just behind canopy rim)** |
+| Body NURBS area | 162,773.08 mm² | **163,549.56 mm²** |
+| Total NURBS area | 248,495.42 mm² | **249,439.16 mm²** |
+| Body shell bbox | 530 × 229.81 × 89.9 mm | **530 × 229.81 × 90.33 mm** |
+| Shape deviation vs before (501×201) | — | **RMS 1.57 mm / max 7.65 mm** |
+| Minimum principal radius | 0.973 mm dense scan | **unchanged** |
+| Body mesh slivers / min angle | 329 / 2.7° | **329 / 2.7°** |
+| Stripe center gap | 0.55–1.36 mm | **0.70–0.94 mm hood / 0.58–1.03 mm tail** |
+
+The exposed center drop is now a shallow single valley rather than the
+obvious 9.8 mm trough, and the side silhouette, wheel arches and fender
+shoulders are unchanged. This is a compromise, not a complete production
+resolution: the global maximum remains 5.5 mm on the intentional low shelf
+under the canopy, and the tail still has a 4.3 mm residual at the canopy
+edge. Removing those would require moving the canopy rear edge / glasshouse
+or lowering the local fender crown, not further fairing of the body top.
+
+![Crown-intent correction, front/rear/top before and after](asteria60-crown-pass-before-after.png)
+
+![Crown-intent correction sections and center-drop profile](asteria60-crown-sections.png)
 
 ## Structural pass: clearance, real openings and engine
 
@@ -371,10 +435,12 @@ and adds the engine, gearbox and pedals the earlier review called out. It
 also fixes the wheel/chassis interference the user reported and removes the
 wheel-arch fold that blocked a solid body bake.
 
-Two later surface-quality passes remove the shoulder and top-cap curvature
-defects (minimum shoulder radius 0.394 → 0.973 mm; sampled top-section local
-extrema 22 → 0) and lower body-mesh slivers to 329. The package score is
-unchanged because the non-production boundaries listed above still apply.
+Three later surface-quality passes remove the shoulder, top-cap and
+crown-intent defects (minimum shoulder radius 0.394 → 0.973 mm; sampled
+top-section local extrema 22 → 0; global transverse center drop 9.79 →
+5.54 mm; exposed hood/tail 2.60/4.30 mm) and leave body-mesh slivers at 329.
+The package score is unchanged because the non-production boundaries listed
+above still apply.
 
 ## Renders
 
@@ -383,8 +449,8 @@ external POV-Ray 3.8 renders made with
 `research/povray-bridge/scripts/render-t3s.sh` from the `.glb` exported out of a
 session state. The script emits the final `.pov` files and `.glb` sidecars in
 `.qa/asteria60-v3/final/out/`; only the finished PNGs are committed here. They
-predate the shoulder and top-cap fairings; the current-body evidence is the
-surface-quality set above and the current GLB/3DM exports.
+predate the shoulder, top-cap and crown-intent passes; the current-body
+evidence is the surface-quality set above and the current GLB/3DM exports.
 
 | Image | State / pose | Camera | Studio | Tessellation |
 | --- | --- | --- | --- | --- |
@@ -417,6 +483,8 @@ closed in the live document.
 - [asteria60-top-refair-before-after.png](asteria60-top-refair-before-after.png) — hood and rear-deck before/after (normal paint)
 - [asteria60-top-refair-reflection-before-after.png](asteria60-top-refair-reflection-before-after.png) — hood/rear-deck reflection-line comparison
 - [asteria60-top-refair-sections.png](asteria60-top-refair-sections.png) — transverse sections and centerline before/after
+- [asteria60-crown-pass-before-after.png](asteria60-crown-pass-before-after.png) — crown-intent pass: front, rear and top views before/after
+- [asteria60-crown-sections.png](asteria60-crown-sections.png) — crown-intent pass: transverse sections and center-drop profile
 - [Surface-quality method and current-body measurements](../../SURFACE_QUALITY.md) — industry methods, tool mapping and case study
 - [asteria60.3dm](asteria60.3dm) — 11 exact NURBS (including the body master) + 135 mesh solids
 - [asteria60.glb](asteria60.glb) — 10 visible NURBS + 135 solids; canopy alpha-blended
