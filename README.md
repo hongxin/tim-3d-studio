@@ -16,19 +16,19 @@
 
 <p align="center"><strong>Chat on the left. 3D Studio on the right. Same revision, same undo history.</strong></p>
 
-Tim 3D Studio is a native [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (DSH) plugin, not a separate desktop application. It adds a **3D Studio** tab beside **Chat** and six agent tools. A tool call from the chat agent and a drag in the browser Studio land on the same revision of the same document; every successful change is one undo step for both.
+Tim 3D Studio is a native [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (DSH) plugin, not a separate desktop application. It adds a **3D Studio** tab beside **Chat** and seven agent tools. A tool call from the chat agent and a drag in the browser Studio land on the same revision of the same document; every successful change is one undo step for both. The document can also carry versioned **design intents**: named features, exact probes and an approval-aware preflight gate that runs before a geometry candidate commits.
 
 | At a glance | What it means for you |
 | --- | --- |
 | **3** geometry kernels | exact NURBS surfaces, semantic subdivision cages, and Sculta watertight solids |
-| **6** agent tools | solid, NURBS, SubD, Studio, diagnostics and silhouette fitting |
+| **7** agent tools | solid, NURBS, design intents, SubD, Studio, diagnostics and silhouette fitting |
 | **9** export formats | GLB, exact Rhino `.3dm`, render-ready POV-Ray `.pov`, STEP, STL, OBJ, 3MF, SVG and PNG |
 | **1** shared document | one revision log and one undo history for you and your agent |
 | **0** export/import hops | the agent and your viewport edit the same live document |
-| **241** tests | typecheck, unit/integration suite and production build in CI (v0.4.0) |
+| **250** tests | typecheck, unit/integration suite and production build in CI (v0.4.0) |
 | **0** runtime network calls | DSH tools, the Studio and all geometry kernels run locally |
 
-**Quick links:** [Wish it](docs/WISHES.md) · [Practice retrospective](docs/RETROSPECTIVE.md) · [Asteria 60 NURBS study](docs/examples/asteria-60/README.md) · [Surface quality](docs/SURFACE_QUALITY.md) · [Install](#quick-start) · [Try it](#try-it) · [Why it is different](#why-it-is-different) · [Pick your geometry](#pick-your-geometry) · [NURBS](#nurbs-the-main-extension) · [Compare with Sculta](#tim-3d-studio-and-sculta) · [Agent tools and MCP](#for-agents-and-other-clients) · [Documentation](#documentation)
+**Quick links:** [Wish it](docs/WISHES.md) · [Practice retrospective](docs/RETROSPECTIVE.md) · [Design intent layer](docs/INTENTS.md) · [Asteria 60 NURBS study](docs/examples/asteria-60/README.md) · [Surface quality](docs/SURFACE_QUALITY.md) · [Install](#quick-start) · [Try it](#try-it) · [Why it is different](#why-it-is-different) · [Pick your geometry](#pick-your-geometry) · [NURBS](#nurbs-the-main-extension) · [Compare with Sculta](#tim-3d-studio-and-sculta) · [Agent tools and MCP](#for-agents-and-other-clients) · [Documentation](#documentation)
 
 ## Wish it
 
@@ -166,7 +166,7 @@ For an isolated agent run that must not receive docs or benchmark material, `npm
 
 ### Open it
 
-Refresh the DSH page. A **3D Studio** tab appears beside **Chat**; your profile now has the six host tools and the optional `tim-3d-modeling` skill. Headless DSH sessions still get the six tools; only the browser Studio tab needs the Web server.
+Refresh the DSH page. A **3D Studio** tab appears beside **Chat**; your profile now has the seven host tools and the optional `tim-3d-modeling` skill. Headless DSH sessions still get the seven tools; only the browser Studio tab needs the Web server.
 
 Documents are stored as JSON in `~/.tim-3d-studio/sessions`; exports go to `~/.tim-3d-studio/exports`. Override the defaults with `TIM3D_STATE_DIR` and `TIM3D_EXPORT_DIR`.
 
@@ -208,7 +208,7 @@ DSH Chat (agent)                  Browser 3D Studio (you)
               one document  ·  one undo history
 ```
 
-The important architectural choice is that there is **one `StudioService`**. The six tools, the Studio, the CLI and the MCP bridge are all clients of it. Whatever a client changes becomes one revision, one undo step, and one live update for the other clients.
+The important architectural choice is that there is **one `StudioService`**. The seven tools, the Studio, the CLI and the MCP bridge are all clients of it. Whatever a client changes becomes one revision, one undo step, and one live update for the other clients.
 
 ## Pick your geometry
 
@@ -253,7 +253,7 @@ Tim 3D Studio is built on [Sculta](https://github.com/wrong-nebula/sculta) and i
 | NURBS | Polyhedral kernel; no native rational NURBS surface layer | Exact rational NURBS surfaces: control nets, weights, knots, curvature, analytic seam analysis, fitting |
 | Subdivision | Crease-aware Catmull–Clark `subsurf` in the solid kernel | Semantic Catmull–Clark/Loop cages with display levels, creases, semi-sharp tags, corners, limit probes and ring loops |
 | Human interaction | Renders and scripts; no shared live viewport with the agent | Draggable NURBS control points, inspector, curvature shading, isocurves and shared history |
-| Agent surfaces | CLI, npm/WASM, MCP | DSH host plugin (six tools + embedded skill) and the same stdio MCP bridge |
+| Agent surfaces | CLI, npm/WASM, MCP | DSH host plugin (seven tools + embedded skill) and the same stdio MCP bridge |
 | License | GPL-3.0-or-later | GPL-3.0-or-later (combined work; see [Provenance and licensing](docs/PROVENANCE.md)) |
 
 **Choose Sculta** for a small, script-first headless engine when an agent needs solid modeling through a CLI, WASM or MCP without a browser.
@@ -282,24 +282,25 @@ The toolbar gives you undo/redo, **view all** (the `Home` key also frames every 
 
 ## For agents and other clients
 
-The six tools are the agent's hands on the same document:
+The seven tools are the agent's hands on the same document:
 
 | Tool | Purpose |
 | --- | --- |
 | `tim3d_solid` | Run one transactional Sculta-Pipe program: watertight solids, CSG, bevels, shells, pipes, gears, threads and materials. `strict` mode rolls back non-watertight results. |
 | `tim3d_nurbs` | Create exact rational NURBS surfaces (`grid`, `loft`, `sweep`, `revolve`), inspect, edit points/weights/knots/materials, apply whole-surface affine transforms, delete, bake to a Sculta solid, or run the read-only analytic craft analysis. |
+| `tim3d_intent` | Record named surface features and versioned design intents; inspect the ledger and current exact evaluation; add, revise or retire intents with an approval note. Geometry candidates whose target surfaces changed are preflighted: a violating candidate is rejected before the live document or history changes. |
 | `tim3d_subd` | Create, inspect, edit or delete semantic Catmull–Clark/Loop cages: cage points, whole-cage affine transforms, display level, creases, semi-sharp tags, corners, cage refinement, ring loops and limit probes; bake closed cages directly or open cages with a solidify thickness into Sculta solids. |
 | `tim3d_studio` | Inspect the live scene (including assembly groups/instances and group origins), rename the document (`setTitle`), edit group membership, naming and pivots (`setSolidGroup` / `renameGroup` / `setGroupPivot`), instance membership (`moveInstances`) and group-subtree transforms (`translateGroup` / `rotateGroup` / `scaleGroup`), load syntax references (including `wish`, `assembly` and `finish`), render (including a 2×2 front/right/back/left turnaround review sheet with an embedded view plan), export (including render-ready POV-Ray `.pov` scenes for external finishing), run read-only WishCheck acceptance with finish/file evidence, view-plan verification and current-model re-render comparison, undo/redo, or reset. |
 | `tim3d_ddg` | Read-only mesh and discrete differential-geometry (DDG) diagnostics over Sculta parts, welded NURBS tessellations and derived SubD meshes: topology, quality, curvature, Laplacian residuals, seams, boundary-to-surface relations and optional containment sampling. |
 | `tim3d_fit` | Fit a live NURBS surface or SubD cage to orthographic silhouette targets. Dry-run unless `apply=true`. |
 
-The host also registers the `tim-3d-modeling` skill when its skills service is available, so the agent can load the full workflow, syntax references and rules on demand. A good agent loop is: `tim3d_studio(action="inspect")` → choose a wish category contract when relevant → create or edit with the appropriate kernel → read the returned geometry facts → run `tim3d_studio(action="check")` for a Wish delivery → render or export only when the result is valid. `tim3d_studio(action="reference", topic="wish" | "nurbs" | "subd" | "ddg" | "assembly" | "finish" | "sculta")` loads the built-in syntax reference on demand. For a high-quality final still, export the POV scene with per-export `tessellation`, render it externally, and record the finish with WishCheck; the Studio preview is not the finish stage.
+The host also registers the `tim-3d-modeling` skill when its skills service is available, so the agent can load the full workflow, syntax references and rules on demand. A good agent loop is: `tim3d_studio(action="inspect")` and, when the document has them, `tim3d_intent(action="inspect")` → choose a wish category contract when relevant → create or edit with the appropriate kernel → read the returned geometry facts → run `tim3d_studio(action="check")` for a Wish delivery → render or export only when the result is valid. `tim3d_studio(action="reference", topic="intents" | "wish" | "nurbs" | "subd" | "ddg" | "assembly" | "finish" | "sculta")` loads the built-in syntax reference on demand. Geometry edits are preflighted against active intents; a rejected candidate changes neither live geometry nor history. To accept a design trade, explicitly revise or retire the affected intent with an approval note first; geometry edits cannot bypass an approved boundary. The Studio Inspector's **Design** tab shows the contract and approval history read-only. For a high-quality final still, export the POV scene with per-export `tessellation`, render it externally, and record the finish with WishCheck; the Studio preview is not the finish stage.
 
 The repository also carries an optional project-level review skill, **`taste-3d`**, under `.agents/skills/taste-3d/`. It is a separate critic role for existing models: technical gates, a 10-item visual rubric, multi-view and target-scale evidence, batch comparison and bounded polish loops. It works with the new POV scene handoff. It is part of the source checkout, not embedded in the installed plugin.
 
 ### Use the same tools over MCP
 
-The same six tools are also a stdio MCP (Model Context Protocol) server (newline-delimited JSON-RPC 2.0) over the same `StudioService` and document. It speaks `initialize`, `notifications/initialized`, `tools/list` and `tools/call`; diagnostics go to stderr and protocol traffic goes to stdout.
+The same seven tools are also a stdio MCP (Model Context Protocol) server (newline-delimited JSON-RPC 2.0) over the same `StudioService` and document. It speaks `initialize`, `notifications/initialized`, `tools/list` and `tools/call`; diagnostics go to stderr and protocol traffic goes to stdout.
 
 The bridge imports the DSH tool-definition API. DSH supplies that API as a peer dependency when the plugin runs in a profile; outside DSH, install the matching `@deepseek-ai/dsh-tools` package and its required peer packages, or run the bridge from a source checkout (where the development dependency tree includes them).
 
@@ -370,6 +371,7 @@ Run `node bin/tim3d.mjs help` for the full command list. State defaults to `~/.t
 | Finish a model with an external POV-Ray render | [Offline finish with POV-Ray](docs/POVRAY.md) |
 | Understand the runtime, diagrams, document model and transactions | [Architecture](docs/ARCHITECTURE.md) |
 | Read the modeling-practice retrospective and design invariants | [From Wish to finish](docs/RETROSPECTIVE.md) |
+| Understand versioned design intents, preflight and the Asteria 60 replay | [Design intent layer](docs/INTENTS.md) |
 | Review a finished model as a separate critic | [taste-3d review skill](.agents/skills/taste-3d/SKILL.md) |
 | See the Wish-mode field report | [Wish it. Hold it.](docs/WISHES.md) |
 | Read the Wish reliability plan and WishCheck contract | [Wish reliability](docs/WISH_RELIABILITY.md) |
@@ -416,9 +418,10 @@ Issues and pull requests are welcome. Read [Contributing](CONTRIBUTING.md) for t
 - Assembly facts are reported separately from named base solids: instance node copies appear in assembly counts and bounds, not in the `minVisibleSolids` count. GLB preserves native Sculta group/shared-mesh hierarchy only while no NURBS/SubD source is visible; mixed exports flatten and warn. NURBS/SubD transforms are undoable source edits and are not Sculta scene nodes. Base-part membership, group pivots, group renaming across base and literal-instance nodes, literal `inst()` instance membership, translation of all member geometry in a group subtree, and rotation/scaling of base-part-only group subtrees are editable through the tool, CLI and Inspector; group translation rewrites instance `at=` expressions in place and appends one move block for base parts, while group rotation and scaling use the group's current origin and positive factors. Group pivot definitions stay fixed. Non-literal `group=` expressions, rotation/scaling of instance-bearing subtrees and freeform repetition/membership remain unavailable. 3DM export mirrors group paths as flat path-named Rhino groups with ancestor membership for solid meshes and also writes a matching nested Rhino layer tree; each object sits on its deepest group layer, and ungrouped or freeform objects stay on the Default layer.
 - DDG diagnostics run on derived triangle meshes and are tessellation-dependent. The NURBS craft analysis is the exact-curvature/seam path.
 - Silhouette fitting is a local optimizer around supplied targets. Silhouette edge sets, visibility signs and nearest-target assignments are held fixed for a run; it is not a renderer and does not recover arbitrary topology.
+- Design intents are a first slice: features are NURBS iso-lines, probes are sampled surface minimum radius and exact iso-line profiles, and both hard and soft intents currently block violating commits until explicitly revised or retired. Solid/clearance/SubD probes, per-edit waivers, parameterized recipes, candidate branches, UI editing of the ledger and solver-generated tradeoff frontiers remain future work; see [Design intent layer](docs/INTENTS.md). The gate checks active intents whose target surfaces changed, so title, material and unrelated-part edits are not blocked. Undo/redo and metadata edits are not re-gated.
 - The WebGL viewport uses a standard depth buffer and does not apply polygon offset. Coincident or nearly coincident surfaces — for example a separate decal shell on top of a body — can z-fight at small scales. Model color boundaries as part of the body or keep enough surface separation.
-- The six tools are local-host tools. On DSH 0.3.0, calls routed to a remote execution host are refused because the tools do not declare `host: 'independent'`; the Studio document and geometry kernels live on the local host.
-- The six tool bodies do not yet consume DSH 0.3.0's `exec.signal`. A cancelled call may still finish its current local geometry/service operation; inspect the revision before retrying. The Studio document remains transactional.
+- The seven tools are local-host tools. On DSH 0.3.0, calls routed to a remote execution host are refused because the tools do not declare `host: 'independent'`; the Studio document and geometry kernels live on the local host.
+- The seven tool bodies do not yet consume DSH 0.3.0's `exec.signal`. A cancelled call may still finish its current local geometry/service operation; inspect the revision before retrying. The Studio document remains transactional.
 - No model-specific fine-tuning is included. The plugin exposes ordinary DSH tools, a live Studio view and an MCP bridge.
 
 ## Data and security

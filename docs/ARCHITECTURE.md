@@ -2,7 +2,7 @@
 
 Tim 3D Studio is one DeepSeek Harness (DSH) bundle with two halves:
 
-- a **host plugin** that registers six agent tools and `/tim3d/*` routes, and
+- a **host plugin** that registers seven agent tools and `/tim3d/*` routes, and
 - a **client module** that adds a `3D Studio` tab to the conversation view ring.
 
 Both halves call the same `StudioService`, which wraps the platform-neutral `StudioCore` and owns the persisted scene document. That shared service is why an agent edit and a human edit are the same operation, with the same revision and undo history.
@@ -36,15 +36,25 @@ The host plugin (`src/host/index.ts`) creates one service, registers the tools, 
 
 `src/core/document.ts` defines `SceneDocument`:
 
-- `version` (currently 2), `id`, `sessionId`, `title`, `unit`, `revision`, `createdAt`, `updatedAt`;
+- `version` (currently 3), `id`, `sessionId`, `title`, `unit`, `revision`, `createdAt`, `updatedAt`;
 - `surfaces`: ordered NURBS parts, each with a stable id, name, exact surface, material, visibility, generator and timestamps;
 - `subdivisions`: semantic face-vertex cages, each with id, name, scheme, cage, display level, tags, material, visibility, generator and timestamps;
+- `features`: named semantic features; the first slice is a NURBS iso-line bound to a stable surface id;
+- `intents`: versioned design requirements with an exact probe, a typed range and an optional explicit approval record;
 - `sculta`: persistent Sculta-Pipe blocks plus base64 assets for `insertAsset`/`load`;
 - `history`: revision entries with actor, action, label and timestamp.
 
-Version-1 documents migrate by adding an empty `subdivisions` array. The document stays semantic in all three layers: NURBS control nets, SubD cages and Sculta programs are the sources of truth; meshes, curvature arrays and limits are caches or derived views.
+Version-1 documents migrate by adding an empty `subdivisions` array; version-2 documents migrate by adding empty `features` and `intents` arrays. The document stays semantic in all three layers: NURBS control nets, SubD cages and Sculta programs are the sources of truth; meshes, curvature arrays and limits are caches or derived views. Design features and intents sit one level above those geometric sources and are preserved by the same revision/history path.
 
 Sculta state is stored as **programs, not only meshes**. Replaying the named blocks against a fresh Sculta engine reconstructs solids, scalar variables and asset references. Undo restores program state as well as geometry.
+
+## Design intent layer
+
+`src/core/intent/engine.ts` is the first design-intent slice. A `DesignFeature` names a surface iso-line by stable surface id and normalized parameters; a `DesignIntent` binds a typed requirement (`atMost`/`atLeast` on a metric) to an exact probe. Supported probes are `surface-min-radius` (the existing exact surface-quality sampler) and `feature-profile` (min/max/start/end/rise/local extrema/centerDrop on sampled exact NURBS iso-lines). The vocabulary lives in `src/shared/intent-types.ts`; the IDs survive surface renames and are not control-point indices.
+
+The mutation gate lives inside `StudioCore.commit()`. For every non-`design.*` mutation, active intents whose target surfaces actually changed are evaluated on the candidate before the candidate becomes live. A violation or probe error throws `design_intent_blocked`; the live document, history and revision stay untouched. The gate deliberately ignores title, material and unrelated-surface edits. Both hard and soft intents currently block in this first slice; hard is an invariant and soft is a preference that must be traded through an explicit contract revision. `tim3d_intent` can inspect, define features, add intents, revise or retire with a required note, and is exposed through DSH and the stdio MCP bridge. Intent revisions are `design.intent` commits: they may enter a stricter contract even when the current geometry does not satisfy it yet, and they record actor, time, note and the revised requirement.
+
+`StudioSnapshot.design` carries features, intents and their exact evaluation; the Inspector's read-only Design tab renders them. The same data feeds `tim3d_intent(action="inspect")`. Every commit path uses the same service, so agent and human geometry edits meet the same preflight. The Asteria 60 revision fixture (`tests/fixtures/asteria60-intent-replay.json`) replays the fourth-round radius/arch-lip trade. The full behaviour, limits and next steps are in [Design intent layer](INTENTS.md).
 
 ### Units and display space
 
@@ -58,12 +68,13 @@ Every mutation ends in one commit path:
 
 1. Clone the current document.
 2. Apply and validate the candidate change (surface validation, name uniqueness, material, Sculta replay, unit guards, etc.).
-3. Assign a new revision and a history entry with actor and label.
-4. Persist the JSON document atomically.
-5. Invalidate cached snapshots and runtime state.
-6. Broadcast a revision event to SSE subscribers.
+3. For a geometry candidate, evaluate active design intents whose target surfaces changed; reject the candidate before any live change if one is violated.
+4. Assign a new revision and a history entry with actor and label.
+5. Persist the JSON document atomically.
+6. Invalidate cached snapshots and runtime state.
+7. Broadcast a revision event to SSE subscribers.
 
-A failed commit leaves the live document untouched. Undo and redo record new revisions, so clients see monotonic revision numbers. Sculta calls are strict by default; a malformed or non-watertight result throws inside the Sculta transaction and never reaches the document.
+A failed commit leaves the live document untouched. Undo and redo record new revisions, so clients see monotonic revision numbers. Sculta calls are strict by default; a malformed or non-watertight result throws inside the Sculta transaction and never reaches the document. Design-ledger revisions skip the geometry preflight; undo/redo are explicit time travel and are not re-gated (the current ledger report and snapshot warnings still show the resulting state).
 
 Direct manipulation uses a transient sequence: a pointer drag previews the change locally with the same NURBS tessellator, emits transient updates, then either commits one history entry or restores the pre-drag base.
 

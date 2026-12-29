@@ -67,7 +67,7 @@ test('StudioService SubD create, snapshot mesh, edit/undo/redo, persistence and 
       faces: CUBE.faces,
       displayLevel: 1,
     });
-    assert.equal(ctx.service.getSession('s1').doc.version, 2);
+    assert.equal(ctx.service.getSession('s1').doc.version, 3);
     const snapshot = await ctx.service.getSnapshot('s1');
     assert.equal(snapshot.subdivisions.length, 1);
     const view = snapshot.subdivisions[0]!;
@@ -119,7 +119,7 @@ test('StudioService SubD create, snapshot mesh, edit/undo/redo, persistence and 
     const reload = new StudioService({ stateDir: ctx.stateDir, exportDir: ctx.exportDir });
     try {
       const persisted = reload.getSession('s1').doc;
-      assert.equal(persisted.version, 2);
+      assert.equal(persisted.version, 3);
       assert.equal(persisted.subdivisions.length, 1);
       assert.deepEqual(persisted.subdivisions[0]!.cage.vertices[0], [-2, -2, -2]);
       assert.equal(persisted.subdivisions[0]!.material.color, '#FF7A59');
@@ -200,13 +200,17 @@ test('version-1 documents migrate by adding an empty subdivisions collection', (
     const legacy = createDocument('migrate', 'Legacy document', 'mm');
     const old: Record<string, unknown> = { ...legacy, version: 1 };
     delete old.subdivisions;
+    delete old.features;
+    delete old.intents;
     const file = path.join(stateDir, `migrate-${stableHash('migrate')}.json`);
     fs.writeFileSync(file, JSON.stringify(old));
     const service = new StudioService({ stateDir, exportDir: path.join(dir, 'exports') });
     try {
       const session = service.getSession('migrate');
-      assert.equal(session.doc.version, 2);
+      assert.equal(session.doc.version, 3);
       assert.deepEqual(session.doc.subdivisions, []);
+      assert.deepEqual(session.doc.features, []);
+      assert.deepEqual(session.doc.intents, []);
       assert.equal(session.doc.surfaces.length, 0);
       assert.equal(session.doc.sculta.blocks.length, 0);
     } finally {
@@ -720,6 +724,9 @@ test('version-2 SubD parts without tag fields load with empty tags', () => {
     const reload = new StudioService({ stateDir, exportDir });
     try {
       const session = reload.getSession('s-v2');
+      assert.equal(session.doc.version, 3);
+      assert.deepEqual(session.doc.features, []);
+      assert.deepEqual(session.doc.intents, []);
       assert.equal(session.doc.subdivisions.length, 1);
       assert.deepEqual(session.doc.subdivisions[0]!.creaseEdges, []);
       assert.deepEqual(session.doc.subdivisions[0]!.semiSharpEdges, []);

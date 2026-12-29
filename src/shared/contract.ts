@@ -6,6 +6,7 @@
 import type { HistoryActor, HistoryEntry, Material, Unit } from './document-types.js';
 import type { NurbsSurface, SurfaceQuality } from './nurbs-types.js';
 import type { Vec3 } from './math-types.js';
+import type { DesignInspection } from './intent-types.js';
 
 export type { HistoryActor, HistoryEntry, Material, Unit } from './document-types.js';
 
@@ -170,6 +171,8 @@ export interface StudioSnapshot {
   meshes: MeshView[];
   assembly: AssemblyView | null;
   isoLines: Record<string, IsoLinesView>;
+  /** Persistent design features/intents plus their current exact evaluation. */
+  design: DesignInspection;
   history: HistoryEntry[];
   warnings: string[];
   canUndo: boolean;

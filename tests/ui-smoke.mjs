@@ -297,9 +297,12 @@ async function main() {
     assert.equal(await page.locator('.tim3d-object-row button button').count(), 0, 'object rows must not nest buttons');
     assert.deepEqual(
       await page.locator('.tim3d-insp-tab').evaluateAll((elements) => elements.map((element) => element.getAttribute('tabindex'))),
-      [null, null, null],
+      [null, null, null, null],
       'every inspector tab must be reachable by keyboard',
     );
+    await page.getByRole('tab', { name: /Design/i }).click();
+    assert.match(await page.locator('.tim3d-insp-content').innerText(), /No design intents yet/);
+    await page.getByRole('tab', { name: /Objects/i }).click();
     assert.equal(await page.locator('.tim3d-viewport').getAttribute('role'), 'region');
     assert.match(await page.locator('.tim3d-viewport').getAttribute('aria-label'), /viewport/i);
     assert.equal(await page.locator('.tim3d-sr-only').count(), 1);

@@ -179,7 +179,7 @@ test('MCP stdio bridge serves the shared tim3d tools and speaks standard MCP', {
     const list = await client.request('tools/list', {});
     assert.equal(list.error, undefined);
     const tools = list.result.tools as Array<{ name: string; description: string; inputSchema: JsonObject }>;
-    assert.deepEqual(tools.map((tool) => tool.name), ['tim3d_solid', 'tim3d_nurbs', 'tim3d_subd', 'tim3d_studio', 'tim3d_ddg', 'tim3d_fit']);
+    assert.deepEqual(tools.map((tool) => tool.name), ['tim3d_solid', 'tim3d_nurbs', 'tim3d_intent', 'tim3d_subd', 'tim3d_studio', 'tim3d_ddg', 'tim3d_fit']);
     for (const tool of tools) {
       assert.equal(tool.inputSchema.type, 'object');
       assert.equal(typeof tool.description, 'string');

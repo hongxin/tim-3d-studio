@@ -71,6 +71,7 @@ import {
   ASSEMBLY_GUIDE,
   DDG_GUIDE,
   FINISH_GUIDE,
+  INTENT_GUIDE,
   NURBS_GUIDE,
   SURFACE_QUALITY_GUIDE,
   SUBD_GUIDE,
@@ -88,6 +89,23 @@ import { clonePolygonMesh, type PolygonMesh, type SubdivisionScheme } from '../s
 import { subdivideTagged, validateSubdivisionTags, type CreaseEdge, type SemiSharpEdge, type SubdivisionTags } from '../subdivision/tagged.js';
 import { analyzeSubdTopology } from '../subdivision/topology-lint.js';
 import { insertRingLoop } from '../subdivision/ring-loop.js';
+import {
+  assertNoDesignFeaturesOnSurface,
+  assertNoDesignIntentsOnFeature,
+  buildDesignInspection,
+  evaluateDesignReport,
+  formatDesignGateError,
+  formatDesignInspection,
+  normalizeFeatureInput,
+  normalizeIntentInput,
+  normalizeIntentRevisionInput,
+  relevantIntentIds,
+  resolveFeatureRef,
+  type DesignFeatureInput,
+  type DesignIntentInput,
+  type DesignIntentRevisionInput,
+} from '../intent/engine.js';
+import type { DesignFeature, DesignInspection, DesignIntent } from '../../shared/intent-types.js';
 import { PolygonTopology } from '../subdivision/topology.js';
 import { refineToLimitTriangleMesh, refineToTaggedLimitTriangleMesh, refineToTriangleMesh } from '../subdivision/display.js';
 import { analyzeSeams } from '../ddg/seam.js';
@@ -899,6 +917,7 @@ export class StudioCore {
   async referenceText(topicRaw = 'workflow'): Promise<string> {
     const topic = String(topicRaw || 'workflow').trim().toLowerCase();
     if (topic === 'nurbs') return NURBS_GUIDE;
+    if (topic === 'intent' || topic === 'intents' || topic === 'design-intent' || topic === 'design') return INTENT_GUIDE;
     if (topic === 'ddg' || topic === 'mesh') return DDG_GUIDE;
     if (topic === 'subd' || topic === 'subdivision') return SUBD_GUIDE;
     if (topic === 'wish' || topic === 'wishcheck' || topic === 'wish-mode') return WISH_GUIDE;
@@ -916,7 +935,7 @@ export class StudioCore {
         throw new Tim3dError(`Unknown Sculta topic "${sub}"`);
       }
     }
-    throw new Tim3dError('Unknown reference topic (use workflow, wish, nurbs, subd, ddg, assembly, finish, surface-quality, sculta, or sculta:<topic>)');
+    throw new Tim3dError('Unknown reference topic (use workflow, intents, wish, nurbs, subd, ddg, assembly, finish, surface-quality, sculta, or sculta:<topic>)');
   }
 
   async ensureRhino(): Promise<RhinoModule> {
@@ -953,7 +972,7 @@ export class StudioCore {
           const raw: any = JSON.parse(rawText);
           if (
             !raw ||
-            (raw.version !== 1 && raw.version !== 2) ||
+            (raw.version !== 1 && raw.version !== 2 && raw.version !== 3) ||
             !Array.isArray(raw.surfaces) ||
             !raw.sculta ||
             !Array.isArray(raw.sculta.blocks) ||
@@ -972,7 +991,13 @@ export class StudioCore {
             if (!Array.isArray(subd.corners)) subd.corners = [];
             if (typeof subd.limitPreview !== 'boolean') subd.limitPreview = false;
           }
-          raw.version = 2;
+          // Version 3 adds named design features and versioned intents. Older
+          // documents predate the design layer; no semantic data is invented.
+          if (raw.features === undefined) raw.features = [];
+          if (!Array.isArray(raw.features)) throw new Error('features must be an array');
+          if (raw.intents === undefined) raw.intents = [];
+          if (!Array.isArray(raw.intents)) throw new Error('intents must be an array');
+          raw.version = 3;
           if (raw.sessionId !== sessionId) raw.sessionId = sessionId;
           if (!Array.isArray(raw.history)) raw.history = [];
           if (!raw.unit || !(raw.unit in { m: 1, cm: 1, mm: 1, um: 1, in: 1, ft: 1 })) raw.unit = 'mm';
@@ -1099,6 +1124,19 @@ export class StudioCore {
     nextDoc.title = nextDoc.title || previous.title || this.defaultTitle;
     nextDoc.revision = previous.revision + 1;
     nextDoc.updatedAt = nowIso();
+    // The design-intent gate runs before this candidate becomes the live
+    // document or gets a history row. Intent/feature ledger revisions are
+    // explicit design actions and must be able to enter a stricter contract
+    // even when the current geometry does not satisfy it yet.
+    if (!meta.action.startsWith('design.')) {
+      const relevant = relevantIntentIds(previous, nextDoc);
+      if (relevant.length > 0) {
+        const report = evaluateDesignReport(nextDoc, { intentIds: relevant });
+        if (report.evaluations.some((evaluation) => evaluation.evaluation !== 'pass')) {
+          throw new Tim3dError(formatDesignGateError(report), 'design_intent_blocked');
+        }
+      }
+    }
     pushHistory(nextDoc, meta);
     session.undo.push(cloneDocument(previous));
     if (session.undo.length > 50) session.undo.splice(0, session.undo.length - 50);
@@ -1403,6 +1441,13 @@ export class StudioCore {
       }
     } else {
       lines.push('Sculta solids: none');
+    }
+    if (session.doc.features.length > 0 || session.doc.intents.length > 0) {
+      const inspection = buildDesignInspection(session.doc);
+      const violations = inspection.report.failedHard + inspection.report.failedSoft;
+      lines.push(
+        `Design ledger: ${session.doc.features.length} feature(s), ${session.doc.intents.length} intent(s) (${inspection.report.active} active); ${violations} current violation(s), ${inspection.report.errors} probe error(s). Use tim3d_intent(action="inspect") for details.`,
+      );
     }
     return lines.join('\n');
   }
@@ -2791,10 +2836,149 @@ export class StudioCore {
     const session = this.getSession(sessionId);
     const part = findSurfaceByName(session.doc, name);
     if (!part) throw new Tim3dError(`No NURBS surface named "${name}"`);
+    assertNoDesignFeaturesOnSurface(session.doc, part.id);
     const candidate = cloneDocument(session.doc);
     candidate.surfaces = candidate.surfaces.filter((s) => s.id !== part.id);
     this.commit(session, candidate, { action: 'nurbs.delete', label: `Delete NURBS "${part.name}"`, actor });
     return { session, summary: `Deleted NURBS surface "${part.name}"` };
+  }
+
+  /**
+   * Register a named semantic feature. The feature is the stable target of
+   * probes; intents refer to its id, so a later control-net edit or surface
+   * rename does not silently retarget the design contract.
+   */
+  defineDesignFeature(
+    sessionId: string,
+    input: DesignFeatureInput,
+    actor: HistoryActor = 'agent',
+  ): { feature: DesignFeature; session: SessionState; summary: string } {
+    const session = this.getSession(sessionId);
+    const normalized = normalizeFeatureInput(session.doc, input);
+    const ts = nowIso();
+    const feature: DesignFeature = {
+      id: randomId('feat'),
+      ...normalized,
+      createdAt: ts,
+      updatedAt: ts,
+    };
+    const candidate = cloneDocument(session.doc);
+    candidate.features.push(feature);
+    this.commit(session, candidate, {
+      action: 'design.feature',
+      label: `Define design feature "${feature.name}"`,
+      actor,
+    });
+    return {
+      feature,
+      session,
+      summary: `Defined design feature "${feature.name}" (${feature.id}) on surface "${normalized.surfaceId}"`,
+    };
+  }
+
+  /** Add a persistent, machine-checkable design intent. */
+  addDesignIntent(
+    sessionId: string,
+    input: DesignIntentInput,
+    actor: HistoryActor = 'agent',
+  ): { intent: DesignIntent; session: SessionState; summary: string } {
+    const session = this.getSession(sessionId);
+    const normalized = normalizeIntentInput(session.doc, input);
+    const ts = nowIso();
+    const intent: DesignIntent = {
+      id: randomId('dint'),
+      ...normalized,
+      status: 'active',
+      createdAt: ts,
+      updatedAt: ts,
+    };
+    const candidate = cloneDocument(session.doc);
+    candidate.intents.push(intent);
+    this.commit(session, candidate, {
+      action: 'design.intent',
+      label: `Add design intent "${intent.title}"`,
+      actor,
+    });
+    return {
+      intent,
+      session,
+      summary: `Added design intent "${intent.title}" (${intent.id}, ${intent.kind})`,
+    };
+  }
+
+  /**
+   * Explicitly revise an intent. The note is required and recorded with the
+   * actor/time: this is the audited approval event that lets an accepted
+   * design trade replace a previously protected boundary.
+   */
+  reviseDesignIntent(
+    sessionId: string,
+    input: DesignIntentRevisionInput & { note: string },
+    actor: HistoryActor = 'agent',
+  ): { intent: DesignIntent; session: SessionState; summary: string } {
+    const session = this.getSession(sessionId);
+    const note = typeof input.note === 'string' ? input.note.trim() : '';
+    if (!note) throw new Tim3dError('revise requires a non-empty note recording the user approval');
+    if (note.length > 2400) throw new Tim3dError('approval note is too long (limit 2400 chars)');
+    const { intent, patch } = normalizeIntentRevisionInput(session.doc, input);
+    const candidate = cloneDocument(session.doc);
+    const target = candidate.intents.find((item) => item.id === intent.id)!;
+    Object.assign(target, patch);
+    target.updatedAt = nowIso();
+    target.approval = { actor, at: target.updatedAt, note };
+    const changes = Object.keys(patch).join(', ');
+    this.commit(session, candidate, {
+      action: 'design.intent',
+      label: `Revise design intent "${target.title}" (${changes}) — approved: ${note.slice(0, 180)}`,
+      actor,
+    });
+    return {
+      intent: target,
+      session,
+      summary: `Revised design intent "${target.title}" (${target.id}): ${changes}. Approval recorded from ${actor}.`,
+    };
+  }
+
+  /** Retire an intent without deleting its history; this is also an explicit note-bearing approval. */
+  retireDesignIntent(
+    sessionId: string,
+    id: string,
+    note: string,
+    actor: HistoryActor = 'agent',
+  ): { intent: DesignIntent; session: SessionState; summary: string } {
+    return this.reviseDesignIntent(sessionId, { id, status: 'retired', note }, actor);
+  }
+
+  /** Remove a feature only when no intent still uses it. */
+  removeDesignFeature(
+    sessionId: string,
+    featureRef: string,
+    actor: HistoryActor = 'agent',
+  ): { session: SessionState; summary: string } {
+    const session = this.getSession(sessionId);
+    const feature = resolveFeatureRef(session.doc, featureRef);
+    assertNoDesignIntentsOnFeature(session.doc, feature.id);
+    const candidate = cloneDocument(session.doc);
+    candidate.features = candidate.features.filter((item) => item.id !== feature.id);
+    this.commit(session, candidate, {
+      action: 'design.feature',
+      label: `Remove design feature "${feature.name}"`,
+      actor,
+    });
+    return { session, summary: `Removed design feature "${feature.name}" (${feature.id})` };
+  }
+
+  designInspection(sessionId: string): DesignInspection {
+    return buildDesignInspection(this.getSession(sessionId).doc);
+  }
+
+  designReport(sessionId: string, options: { intentIds?: Iterable<string> } = {}) {
+    return evaluateDesignReport(this.getSession(sessionId).doc, options);
+  }
+
+  designLedgerText(sessionId: string): string {
+    const session = this.getSession(sessionId);
+    return formatDesignInspection(session.doc, buildDesignInspection(session.doc));
   }
 
   private mutateSurface(
@@ -3018,6 +3202,7 @@ export class StudioCore {
     const session = this.getSession(sessionId);
     const part = findSurfaceById(session.doc, surfaceId);
     if (!part) throw new Tim3dError(`Unknown surface id "${surfaceId}"`);
+    assertNoDesignFeaturesOnSurface(session.doc, part.id);
     const candidate = cloneDocument(session.doc);
     candidate.surfaces = candidate.surfaces.filter((s) => s.id !== surfaceId);
     this.commit(session, candidate, { action: 'nurbs.delete', label: `Delete NURBS "${part.name}"`, actor });
@@ -3075,6 +3260,8 @@ export class StudioCore {
     const candidate = cloneDocument(session.doc);
     candidate.surfaces = [];
     candidate.subdivisions = [];
+    candidate.features = [];
+    candidate.intents = [];
     candidate.sculta = { blocks: [], assets: {} };
     this.commit(session, candidate, { action: 'reset', label: 'Reset scene', actor });
     return session;

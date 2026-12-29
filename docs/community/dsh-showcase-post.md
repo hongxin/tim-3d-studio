@@ -41,7 +41,7 @@ Paste the content below the horizontal rule into the GitHub Discussions body.
 
 核心是三句话：**同一份文档、同一条历史、同一套工具。**
 
-- 插件给 DSH 提供六个工具：`tim3d_solid`、`tim3d_nurbs`、`tim3d_subd`、`tim3d_studio`、`tim3d_ddg`、`tim3d_fit`。
+- 插件给 DSH 提供七个工具：`tim3d_solid`、`tim3d_nurbs`、`tim3d_intent`、`tim3d_subd`、`tim3d_studio`、`tim3d_ddg`、`tim3d_fit`。
 - 对话 Agent、浏览器「3D 造型台」、CLI 和 stdio MCP 桥都是同一个 `StudioService` 的客户端。
 - 每次成功修改是一个修订、一步撤销；失败的设计（比如不水密的 Sculta 结果）会被严格模式回滚，不会进入文档。
 
@@ -122,7 +122,7 @@ npm run build
 dsh plugin --profile web add "$PWD"
 ```
 
-也可以在 DSH 里 **Plugins → Add plugin** 选择本地目录。安装后刷新页面，「3D 造型台」会出现在「对话」旁。无头 DSH 会话同样能拿到六个工具；只有浏览器里的造型台需要 Web 服务。
+也可以在 DSH 里 **Plugins → Add plugin** 选择本地目录。安装后刷新页面，「3D 造型台」会出现在「对话」旁。无头 DSH 会话同样能拿到七个工具；只有浏览器里的造型台需要 Web 服务。
 
 ## 试试
 
@@ -174,9 +174,10 @@ Agent 的推荐循环是 `tim3d_studio(action="inspect")` → 用合适的内核
 
 ### English summary
 
-Tim 3D Studio is a native DeepSeek Harness plugin that adds a live **3D Studio** tab next to Chat and six agent tools. Both the chat agent and the browser Studio edit the same document, the same revision and the same undo history.
+Tim 3D Studio is a native DeepSeek Harness plugin that adds a live **3D Studio** tab next to Chat and seven agent tools, including a versioned design-intent ledger and preflight gate. Both the chat agent and the browser Studio edit the same document, the same revision and the same undo history.
 
 - Three geometry kernels: exact NURBS, semantic Catmull–Clark/Loop subdivision, and Sculta watertight solids.
+- Versioned design intents: named NURBS features, exact probes and a preflight gate that keeps approved boundaries from changing as geometry side effects; see the [Asteria 60 replay](https://github.com/hongxin/tim-3d-studio/blob/main/docs/INTENTS.md).
 - Nine exports: GLB, exact Rhino `.3dm`, render-ready POV-Ray `.pov`, STEP, STL, OBJ, 3MF, SVG, PNG.
 - Built-in studies, a shared inspector/history, an embedded skill, a stdio MCP bridge and a headless CLI.
 - Wish mode: one plain-language sentence to a validated object, render and GLB; see the [seven-object field report](https://github.com/hongxin/tim-3d-studio/blob/main/docs/WISHES.md).

@@ -57,8 +57,8 @@
       "id": "tools",
       "type": "security",
       "label": "tim3d_* tools",
-      "sublabel": "six agent tools",
-      "tag": "6 tools",
+      "sublabel": "seven agent tools",
+      "tag": "7 tools",
       "sources": [
         {
           "path": "src/host/tools.ts",

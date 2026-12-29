@@ -4,6 +4,24 @@ All notable changes to Tim 3D Studio are documented here.
 
 ## [Unreleased]
 
+- Add the first Design Intent Layer slice: document schema v3 carries named
+  surface features and versioned design intents with exact probes, typed
+  requirements and explicit approval records.
+- Add `tim3d_intent` (`inspect`, `defineFeature`, `removeFeature`, `add`,
+  `revise`, `retire`) over the shared service and stdio MCP bridge. Active
+  intents whose target surfaces change are evaluated before a geometry candidate
+  commits; a violation throws `design_intent_blocked` before live geometry,
+  history or the revision number changes. Explicit revisions/retirements
+  require a note and record actor/time approval.
+- Expose design intents in `StudioSnapshot.design`, `tim3d_studio(action="inspect")`,
+  the embedded `intents` reference topic, the `tim-3d-modeling` skill and a
+  read-only Design tab in the browser Inspector. Version-1 and version-2
+  documents migrate to v3 with empty design collections.
+- Add the Asteria 60 seven-intent revision replay fixture and regression
+  (`tests/asteria-intent-replay.test.ts`): A4 is blocked by the min-radius and
+  transverse center-drop intents; A5 is blocked by the two protected wheel-arch
+  lip intents until they are explicitly revised; retry passes all seven.
+  Document the first slice, trade semantics and limits in `docs/INTENTS.md`.
 - Add `SurfaceQuality.transverseCrown`: exact-sampled world-Z comparison of the
   V-midpoint against both side maxima, with the worst point and U reported by
   `tim3d_nurbs(action="inspect")`. This is a design-intent diagnostic for

@@ -32,10 +32,11 @@ const INSTRUCTIONS = [
   'Tim 3D Studio is an AI-native live modeling document with NURBS, SubD and Sculta solids.',
   'Use tim3d_solid for Sculta-Pipe watertight solids (mechanical parts, booleans, shells, threads, print/STEP).',
   'Use tim3d_nurbs for exact rational B-spline freeform surfaces (interpolated grids, lofted sections, swept profiles, revolved [r,z] profiles); edit ops include whole-surface transforms; action="analyze" is a read-only NURBS craft / analytic seam-continuity graph.',
+  'Use tim3d_intent to record and inspect named design features and versioned design intents. Active intents are preflighted before surface edits: a violating geometry candidate is rejected until the geometry satisfies the contract or the intent is explicitly revised/retired with a user-approval note.',
   'Use tim3d_subd for semantic Catmull-Clark/Loop subdivision surfaces with a face-vertex cage; edit ops include whole-cage transforms.',
   'Use tim3d_ddg for read-only topology/curvature/seam/contact diagnostics on derived meshes.',
   'Use tim3d_fit to fit a live NURBS surface or SubD cage to orthographic silhouette targets (dry-run by default; apply=true commits one undoable revision).',
-  'Use tim3d_studio to inspect, fetch syntax references (including wish, assembly and finish), edit native group membership and pivots (setSolidGroup/renameGroup/setGroupPivot), move inst() instance nodes between groups (moveInstances), render (including a back/left F/R/B/L turnaround and other review sheets with an embedded view plan), export (including render-ready POV-Ray .pov scenes for external finishing), run read-only WishCheck acceptance (including optional render/multi-view/export file evidence, structural review-sheet checks and embedded view-plan verification when its PNG can be read), undo/redo, or reset.',
+  'Use tim3d_studio to inspect, fetch syntax references (including intents, wish, assembly and finish), edit native group membership and pivots (setSolidGroup/renameGroup/setGroupPivot), move inst() instance nodes between groups (moveInstances), render (including a back/left F/R/B/L turnaround and other review sheets with an embedded view plan), export (including render-ready POV-Ray .pov scenes for external finishing), run read-only WishCheck acceptance (including optional render/multi-view/export file evidence, structural review-sheet checks and embedded view-plan verification when its PNG can be read), undo/redo, or reset.',
   'The POV-Ray scene export does not run POV-Ray; the Studio PNG remains an interaction preview. For final ray-traced evidence, use the .pov output with an external POV-Ray 3.8 process and record finishStage="external" in WishCheck.',
   'Use Sculta group(), inst(), array/pattern_linear/pattern_radial and deterministic rand scatter for assembly structure; load reference topic assembly for recipes and current limits.',
   'All tools share one document in this server process; every successful mutation is one undo step.',
@@ -162,7 +163,7 @@ function helpText(): string {
     '  --version, -v        show version',
     '',
     'Environment: TIM3D_MCP_SESSION, TIM3D_STATE_DIR, TIM3D_EXPORT_DIR, TIM3D_MCP_DEBUG=1.',
-    'Tools: tim3d_solid, tim3d_nurbs, tim3d_subd, tim3d_studio, tim3d_ddg, tim3d_fit (same semantics as the DSH host tools).',
+    'Tools: tim3d_solid, tim3d_nurbs, tim3d_intent, tim3d_subd, tim3d_studio, tim3d_ddg, tim3d_fit (same semantics as the DSH host tools).',
   ].join('\n');
 }
 

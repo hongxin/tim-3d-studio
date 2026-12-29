@@ -2,12 +2,13 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import type { HistoryEntry, Material, SolidPartView, StudioSnapshot, SubdivisionView, SurfaceView } from '../shared/contract.js';
+import type { DesignRequirement } from '../shared/intent-types.js';
 import type { Vec3 } from '../core/math.js';
 import { Icon } from './Icon.js';
 import { fmt, fmtCompact, fmtSci, type TFunction } from './format.js';
 import { CURVATURE_CSS_GRADIENT } from './curvature.js';
 
-export type InspectorTab = 'objects' | 'surface' | 'history';
+export type InspectorTab = 'objects' | 'surface' | 'design' | 'history';
 
 export interface InspectorCallbacks {
   onSelectPart(partId: string): void;
@@ -161,6 +162,141 @@ function HistoryPanel({ history, t }: { history: HistoryEntry[]; t: TFunction })
         );
       })}
     </ol>
+  );
+}
+
+const DESIGN_COUNT_METRICS = new Set(['localMaxima', 'localMinima']);
+
+function designNumber(value: number | null | undefined, digits = 3): string {
+  if (value === null || value === undefined) return '∞';
+  if (!Number.isFinite(value)) return '∞';
+  return fmt(value, digits);
+}
+
+function designRequirementText(requirement: DesignRequirement, unit: string): string {
+  const suffix = DESIGN_COUNT_METRICS.has(requirement.metric) ? '' : ` ${unit}`;
+  if (requirement.atLeast !== undefined && requirement.atMost !== undefined) {
+    return `${requirement.metric} ∈ [${designNumber(requirement.atLeast)}${suffix}, ${designNumber(requirement.atMost)}${suffix}]`;
+  }
+  if (requirement.atLeast !== undefined) return `${requirement.metric} ≥ ${designNumber(requirement.atLeast)}${suffix}`;
+  return `${requirement.metric} ≤ ${designNumber(requirement.atMost)}${suffix}`;
+}
+
+function DesignPanel({ snapshot, t }: { snapshot: StudioSnapshot; t: TFunction }) {
+  const design = snapshot.design;
+  if (design.features.length === 0 && design.intents.length === 0) {
+    return (
+      <div className="tim3d-panel-empty">
+        <span className="tim3d-panel-empty-icon"><Icon name="history" size={20} /></span>
+        <p className="tim3d-panel-empty-title">{t('design.emptyTitle')}</p>
+        <p className="tim3d-hint-line">{t('design.emptyBody')}</p>
+      </div>
+    );
+  }
+  const surfaceName = (id: string): string => snapshot.surfaces.find((surface) => surface.id === id)?.name ?? id;
+  const featureName = (id: string): string => design.features.find((feature) => feature.id === id)?.name ?? id;
+  const evaluations = new Map(design.report.evaluations.map((evaluation) => [evaluation.intentId, evaluation]));
+  return (
+    <div>
+      <section className="tim3d-insp-section">
+        <div className="tim3d-section-head">
+          <h3>{t('design.title')}</h3>
+          <span className="tim3d-section-note">{t('design.summary', { active: design.report.active, total: design.intents.length })}</span>
+        </div>
+        <p className="tim3d-hint-line">{t('design.hint')}</p>
+      </section>
+      {design.features.length > 0 ? (
+        <section className="tim3d-insp-section">
+          <h3>{t('design.features')} · {design.features.length}</h3>
+          <ul className="tim3d-design-list">
+            {design.features.map((feature) => (
+              <li key={feature.id} className="tim3d-design-item">
+                <div className="tim3d-design-title-row">
+                  <span className="tim3d-design-name">{feature.name}</span>
+                  <span className="tim3d-design-id">{feature.id}</span>
+                </div>
+                <div className="tim3d-design-meta">
+                  {t('design.featureLine', {
+                    axis: feature.axis.toUpperCase(),
+                    at: designNumber(feature.at, 4),
+                    from: designNumber(feature.from, 4),
+                    to: designNumber(feature.to, 4),
+                    surface: surfaceName(feature.surfaceId),
+                  })}
+                </div>
+                {feature.description ? <div className="tim3d-design-text">{feature.description}</div> : null}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      {design.intents.length > 0 ? (
+        <section className="tim3d-insp-section">
+          <h3>{t('design.intents')} · {design.intents.length}</h3>
+          <ul className="tim3d-design-list">
+            {design.intents.map((intent) => {
+              const evaluation = evaluations.get(intent.id);
+              const active = intent.status === 'active';
+              const result = evaluation?.evaluation ?? (active ? 'error' : null);
+              const tone = result === 'pass' ? 'success' : result ? 'danger' : undefined;
+              const resultText = !active
+                ? t('design.status.retired')
+                : result === 'pass'
+                  ? t('design.result.pass')
+                  : result === 'fail'
+                    ? t('design.result.fail')
+                    : t('design.result.error');
+              const target = evaluation?.featureName
+                ? t('design.targetFeature', { name: evaluation.featureName })
+                : evaluation?.surfaceName
+                  ? t('design.targetSurface', { name: evaluation.surfaceName })
+                  : intent.probe.kind === 'feature-profile'
+                    ? t('design.targetFeature', { name: featureName(intent.probe.featureId) })
+                    : t('design.targetSurface', { name: surfaceName(intent.probe.surfaceId) });
+              const noUnit = DESIGN_COUNT_METRICS.has(intent.requirement.metric);
+              return (
+                <li key={intent.id} className="tim3d-design-item" data-tone={tone ?? undefined}>
+                  <div className="tim3d-design-title-row">
+                    <span className="tim3d-design-name">{intent.title}</span>
+                    <span className="tim3d-design-badges">
+                      <span className="tim3d-badge">{t(`design.kind.${intent.kind}`)}</span>
+                      {resultText ? <span className="tim3d-badge" data-tone={tone}>{resultText}</span> : null}
+                    </span>
+                  </div>
+                  <div className="tim3d-design-meta">{target}</div>
+                  <dl className="tim3d-kv tim3d-design-kv">
+                    <dt>{t('design.required')}</dt>
+                    <dd className="tim3d-mono">{designRequirementText(intent.requirement, snapshot.unit)}</dd>
+                    {active && evaluation ? (
+                      <>
+                        <dt>{t('design.current')}</dt>
+                        <dd className="tim3d-mono">
+                          {evaluation.evaluation === 'error'
+                            ? evaluation.message ?? t('design.result.error')
+                            : `${designNumber(evaluation.value, noUnit ? 0 : 3)}${noUnit ? '' : ` ${snapshot.unit}`}`}
+                        </dd>
+                      </>
+                    ) : null}
+                  </dl>
+                  {intent.statement ? <div className="tim3d-design-text">{intent.statement}</div> : null}
+                  {intent.rationale ? (
+                    <div className="tim3d-design-rationale">
+                      <span>{t('design.rationale')}</span> {intent.rationale}
+                    </div>
+                  ) : null}
+                  {intent.approval ? (
+                    <div className="tim3d-design-approval">
+                      <span>{t('design.approval')}</span> {intent.approval.note}
+                    </div>
+                  ) : null}
+                  <div className="tim3d-design-id">{intent.id}</div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
+    </div>
   );
 }
 
@@ -1863,6 +1999,7 @@ export function Inspector({
       <div className="tim3d-insp-tabs" role="tablist" aria-label={t('a11y.tabs')}>
         <TabButton active={tab === 'objects'} label={t('inspector.tab.objects')} count={objectCount} onClick={() => onTabChange('objects')} />
         <TabButton active={tab === 'surface'} label={t('inspector.tab.surface')} onClick={() => onTabChange('surface')} />
+        <TabButton active={tab === 'design'} label={t('inspector.tab.design')} count={snapshot.design.report.active} onClick={() => onTabChange('design')} />
         <TabButton active={tab === 'history'} label={t('inspector.tab.history')} onClick={() => onTabChange('history')} />
       </div>
       <div className="tim3d-insp-content" role="tabpanel">
@@ -1915,6 +2052,7 @@ export function Inspector({
           )
         ) : null}
         {tab === 'history' ? <HistoryPanel history={snapshot.history} t={t} /> : null}
+        {tab === 'design' ? <DesignPanel snapshot={snapshot} t={t} /> : null}
       </div>
     </aside>
   );

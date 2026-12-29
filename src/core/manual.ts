@@ -77,7 +77,10 @@ do not require a second message.
   asked you to.
 
 Recommended loop
-1. Inspect before changing: \`tim3d_studio(action="inspect")\`.
+1. Inspect before changing: \`tim3d_studio(action="inspect")\`. If the
+   document has design intents, also call
+   \`tim3d_intent(action="inspect")\` and treat active intents as protected
+   design boundaries, not as suggestions to satisfy after the fact.
 2. Choose the kernel per intent:
    - Organic / double-curved surfaces, profiles, vessels, sails: tim3d_nurbs.
    - Arbitrary-topology or seamless subdivision forms when tim3d_subd is available: Catmull-Clark/Loop cages.
@@ -154,6 +157,102 @@ Rules of thumb
   apply=true to commit one undoable revision. Targets and camera right/up/scale/
   offset are in model units; silhouette edge/visibility/nearest assignments are
   locally fixed.
+- When the user approves a design boundary (\"keep the wheel arch\", \"hood
+  centerline rise at most 5 mm\", \"minimum radius at least 0.97 mm\"), record it
+  with \`tim3d_intent\` before further geometry work. A geometry change that
+  would violate an active intent is rejected before commit. If the user later
+  approves that trade, explicitly revise or retire the intent with a note, then
+  retry the geometry. Never try to route around the gate by deleting a surface,
+  hiding a feature or editing the saved JSON. Load
+  \`tim3d_studio(action="reference", topic="intents")\` for the exact feature,
+  probe and approval vocabulary.
+`;
+
+export const INTENT_GUIDE = `# Tim 3D design-intent guide
+
+The design-intent layer answers a different question from geometry validation:
+which user-approved boundary must this revision preserve, and who approved
+changing it? It prevents a past decision from being reversed silently by a
+later geometry edit.
+
+The core loop
+1. Define named semantic features first.
+2. Add active intents that reference those stable ids.
+3. Inspect: \`tim3d_intent(action="inspect")\` lists features, intents and the
+   current PASS / SOFT-VIOLATION / HARD-VIOLATION / ERROR report.
+4. Edit geometry normally. Every candidate is preflighted against active
+   intents whose target surface actually changes. A violation blocks the commit
+   before the live document or history changes.
+5. If the user approves the trade, call \`tim3d_intent(action="revise", id=...,
+   note=...)\` (or \`retire\`) first, then retry the geometry edit. The note is
+   required and stored with actor and time. There is no geometry-side bypass.
+
+Named feature
+\`tim3d_intent(action="defineFeature", name="front_arch_lip", surface="body",
+axis="u", at=0, from=0.72, to=0.82)\`
+- A feature is a surface iso-line. axis="u" means the line runs along U at fixed
+  V=at; axis="v" means it runs along V at fixed U=at.
+- at/from/to are normalized [0,1] parameters of the exact NURBS domain, not
+  control-point indices. from may be greater than to; that direction defines
+  start and end for profile metrics.
+- Features reference surfaces by stable id internally and survive surface
+  renames. Remove a feature only when no intent references it.
+
+Probes and requirements
+- \`{kind:"surface-min-radius", surface:"body"}\` with metric minRadius.
+- \`{kind:"feature-profile", feature:"hood_centerline", coordinate:"z",
+  samples:101}\` with metrics min, max, start, end, rise, localMaxima,
+  localMinima, centerDrop. rise = max − start. centerDrop is available only for
+  a V-line feature; it is the lower of the two half maxima minus the midpoint.
+- A requirement is {metric, atMost?, atLeast?}; at least one bound is required.
+  Bounds use the document unit except localMaxima/localMinima, which are counts.
+  Requirements are closed ranges (\`atLeast <= value <= atMost\`).
+
+Example: protect a hood centreline
+\`\`\`
+tim3d_intent(action="defineFeature", name="hood_centerline",
+  surface="asteria_body_v2", axis="u", at=0.5, from=0.648, to=0.884)
+tim3d_intent(action="add",
+  title="No full-width hood U arch",
+  kind="soft",
+  statement="The hood centreline rise from cowl to front-arch peak stays <= 5.2 mm.",
+  rationale="User rejected a full-width longitudinal arch.",
+  probe={kind:"feature-profile", feature:"hood_centerline", coordinate:"z", samples:101},
+  requirement={metric:"rise", atMost:5.2})
+\`\`\`
+
+Gate and explicit approval
+- An active intent is a gate. In this first slice both hard and soft intents
+  block a violating geometry candidate; kind remains a design-governance label.
+  A hard violation is intended as an invariant; a soft one is intended as a
+  preference that may be traded, but only through an explicit, audited revision.
+- When blocked, the error lists the violated intent(s), candidate value and
+  required range. The live document and history remain untouched.
+- To approve a trade, mutate the contract first:
+  \`tim3d_intent(action="revise", id="dint_...", requirement={metric:"rise",
+  atMost:9}, note="User accepted 8.5 mm rise in round 4")\`
+  then retry the geometry edit. Retiring an intent also requires a note.
+- Adding a new intent that the current geometry does not yet satisfy is allowed:
+  it records the target. Any later geometry edit on its target surface must
+  satisfy it or explicitly revise it.
+- Changing title/statement/kind/rationale with revise also requires a note;
+  probe identity cannot be changed in place. Retire/re-add to retarget a probe.
+
+First-slice limits
+- Features are surface iso-lines, not arbitrary regions; probes are NURBS
+  surface min-radius and exact sampled iso-line profiles. Solid/clearance,
+  SubD cages, control-net bands, texture and region clearance probes are future
+  work.
+- Surface min-radius uses the exact surface-quality sampler (5 samples per knot
+  span), not a proof of the global minimum; use a margin appropriate for the
+  design stage.
+- Both hard and soft intents currently require an explicit revision or
+  retirement before a violating commit. Inline per-edit waivers are not yet
+  implemented.
+- The gate only checks active intents whose target surfaces actually changed.
+  It does not block title, material or unrelated-part edits, and it is skipped
+  by explicit design-ledger revisions. Undo/redo remain the user's ways to
+  revisit earlier revisions.
 `;
 
 export const NURBS_GUIDE = `# Tim 3D exact NURBS guide

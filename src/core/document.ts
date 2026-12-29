@@ -11,6 +11,7 @@ import type { NurbsSurface } from './nurbs/surface.js';
 import type { PolygonMesh, SubdivisionScheme } from './subdivision/types.js';
 import type { CreaseEdge, SemiSharpEdge } from './subdivision/tagged.js';
 import type { HistoryActor, HistoryEntry, Material, Unit } from '../shared/document-types.js';
+import type { DesignFeature, DesignIntent } from '../shared/intent-types.js';
 
 export type { HistoryActor, HistoryEntry, Material, Unit } from '../shared/document-types.js';
 
@@ -88,7 +89,7 @@ export interface ScultaAsset {
 }
 
 export interface SceneDocument {
-  version: 2;
+  version: 3;
   id: string;
   sessionId: string;
   title: string;
@@ -102,6 +103,10 @@ export interface SceneDocument {
   };
   surfaces: SurfacePart[];
   subdivisions: SubdPart[];
+  /** Named semantic features (e.g. a wheel-arch lip iso-line) referenced by intents. */
+  features: DesignFeature[];
+  /** Versioned design requirements; never derived only from prose or a render. */
+  intents: DesignIntent[];
   history: HistoryEntry[];
 }
 
@@ -112,7 +117,7 @@ export function nowIso(): string {
 export function createDocument(sessionId: string, title = 'Untitled form', unit: Unit = 'mm'): SceneDocument {
   const now = nowIso();
   return {
-    version: 2,
+    version: 3,
     id: `doc_${now.replace(/[^0-9]/g, '').slice(0, 14)}_${Math.random().toString(36).slice(2, 8)}`,
     sessionId,
     title,
@@ -123,6 +128,8 @@ export function createDocument(sessionId: string, title = 'Untitled form', unit:
     sculta: { blocks: [], assets: {} },
     surfaces: [],
     subdivisions: [],
+    features: [],
+    intents: [],
     history: [],
   };
 }

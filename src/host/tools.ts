@@ -252,6 +252,7 @@ export function registerTim3dTools(ctx: any, service: StudioService): void {
       'Kinds: grid = interpolating B-spline surface through a 2D row grid of 3D points (degree 3 where the grid allows); loft = skinned sections; sweep = 2D profile along a 3D rail; revolve = [r,z] profile around +Z (exact rational circles). Use action="edit" with several ops for atomic point/weight/knot/material changes, including whole-surface affine transforms via op="transform" (translate/rotateDeg/scale about a pivot). Use action="bake" to convert a sheet into a watertight Sculta solid (keeps the NURBS source hidden by default). With thickness omitted, bake automatically retries smaller thicknesses when solidify self-intersects; explicit thickness can opt in with autoThickness=true.',
       'All coordinates use the document unit and Z-up. Call action="inspect" to get indices and quality before editing. For a detailed recipe call tim3d_studio(action="reference", topic="nurbs").',
       'Action analyze runs read-only Craft Graph diagnostics: exact parameter-domain/rational-weight facts, plus analytic boundary seam relations with symmetric G0 distances, oriented and tangent-plane G1 angles, and G2 directional normal-curvature mismatch when G0/G1 are within threshold. It uses exact NURBS evaluation, not a mesh; it does not modify geometry or history. Nearest boundary relations are reported even outside tolerance (wide untrimmed gaps remain visible).',
+      'Geometry edits are preflighted against active design intents; a violating candidate is rejected before commit. Inspect or explicitly revise the intent ledger with tim3d_intent before retrying an intentional trade.',
     ].join(' '),
     parameters: {
       action: { type: 'string', enum: ['create', 'edit', 'delete', 'inspect', 'bake', 'analyze'], required: true, description: 'Operation to perform.' },
@@ -375,6 +376,126 @@ export function registerTim3dTools(ctx: any, service: StudioService): void {
               args.autoThickness === true,
             );
             return truncate(`${result.summary}\n${sceneSummarySafe(service, sessionId)}`, 5500);
+          }
+          default:
+            return `ERROR: unsupported action "${String(args.action)}"`;
+        }
+      } catch (error) {
+        return errorText(error);
+      }
+    },
+  }));
+
+  ctx.tools.register(defineTool({
+    name: 'tim3d_intent',
+    description: [
+      'Maintain the versioned design-intent ledger for the live Tim 3D Studio document. A named feature binds a semantic surface iso-line to a stable id; an intent binds a typed requirement to an exact probe. This is the memory for what the user actually approved, not a comment or a render.',
+      'This first slice supports surface iso-line features (U-line at fixed V, or V-line at fixed U, normalized parameters) and two exact probes: surface-min-radius and feature-profile. Profile metrics: min, max, start, end, rise, localMaxima, localMinima, centerDrop. Requirements have atMost and/or atLeast.',
+      'Active intents are enforced before a geometry candidate can commit. If a geometry change would violate an active intent, the candidate is rejected before the live document or history changes — including when the boundary was approved in an earlier turn. To accept an intentional trade, first call action="revise" (or action="retire") with a non-empty note recording user approval; then retry the geometry edit. Such an approval is an explicit, auditable action; it can never be a silent side effect of controlling points. This first slice enforces both hard and soft intents as gates; kind remains semantic.',
+      'Actions: inspect = feature/intent ledger plus current evaluation; defineFeature = add a named surface iso-line; removeFeature = delete an unreferenced feature; add = create an active intent; revise = explicitly revise title/statement/kind/status/requirement/rationale with an approval note; retire = retire an active intent with an approval note. Use tim3d_studio(action="reference", topic="intents") for the short guide.',
+    ].join(' '),
+    parameters: {
+      action: { type: 'string', enum: ['inspect', 'defineFeature', 'removeFeature', 'add', 'revise', 'retire'], required: true, description: 'Operation to perform.' },
+      id: { type: 'string', description: 'For revise/retire: intent id. For removeFeature: feature id or name.' },
+      name: { type: 'string', description: 'For defineFeature: unique feature name (letters, digits, _ or -).' },
+      surface: { type: 'string', description: 'For defineFeature (or probe kind=surface-min-radius): surface name or id.' },
+      axis: { type: 'string', enum: ['u', 'v'], description: 'For defineFeature: axis the feature runs along. axis=u means a U-line at fixed V=at; axis=v means a V-line at fixed U=at.' },
+      at: { type: 'number', description: 'For defineFeature: normalized [0,1] fixed parameter on the other axis.' },
+      from: { type: 'number', description: 'For defineFeature: normalized [0,1] start along the feature axis.' },
+      to: { type: 'number', description: 'For defineFeature: normalized [0,1] end along the feature axis (may be less than from; direction defines start/end metrics).' },
+      description: { type: 'string', description: 'For defineFeature: optional human description.' },
+      title: { type: 'string', description: 'For add (required) or revise: intent title.' },
+      statement: { type: 'string', description: 'For add or revise: user-facing requirement statement.' },
+      kind: { type: 'string', enum: ['hard', 'soft'], description: 'For add or revise: hard invariant or soft preference. Both require explicit approval before a violating geometry edit can commit in this slice.' },
+      status: { type: 'string', enum: ['active', 'retired'], description: 'For revise: lifecycle status.' },
+      probe: {
+        type: 'object',
+        description: 'For add: {kind:"surface-min-radius", surface} or {kind:"feature-profile", feature, coordinate?, samples?}.',
+        additionalProperties: false,
+        properties: {
+          kind: { type: 'string', enum: ['surface-min-radius', 'feature-profile'], required: true },
+          surface: { type: 'string', description: 'Surface name/id for surface-min-radius.' },
+          feature: { type: 'string', description: 'Feature name/id for feature-profile.' },
+          coordinate: { type: 'string', enum: ['x', 'y', 'z'], description: 'Profile coordinate (default z).' },
+          samples: { type: 'integer', description: 'Profile samples 9–401 (default 101).' },
+        },
+      },
+      requirement: {
+        type: 'object',
+        description: 'For add or revise: {metric, atMost?, atLeast?}. At least one bound is required.',
+        additionalProperties: false,
+        properties: {
+          metric: { type: 'string', description: 'minRadius for surface-min-radius; min|max|start|end|rise|localMaxima|localMinima|centerDrop for feature-profile.' },
+          atMost: { type: 'number' },
+          atLeast: { type: 'number' },
+        },
+      },
+      rationale: { type: 'string', description: 'For add or revise: why this commitment exists.' },
+      note: { type: 'string', description: 'For revise/retire: required non-empty note recording the user approval for this contract change.' },
+    },
+    output: textOutput,
+    async execute(args: any, exec: ToolExecLike) {
+      const sessionId = sessionOf(exec);
+      try {
+        switch (args.action) {
+          case 'inspect':
+            return truncate(service.designLedgerText(sessionId), 8000);
+          case 'defineFeature': {
+            if (!args.name) return 'ERROR: name is required for defineFeature';
+            if (!args.surface) return 'ERROR: surface is required for defineFeature';
+            if (!args.axis) return 'ERROR: axis is required for defineFeature';
+            if (args.at === undefined || args.from === undefined || args.to === undefined) return 'ERROR: at, from and to are required for defineFeature';
+            const result = service.defineDesignFeature(sessionId, {
+              name: args.name,
+              surface: args.surface,
+              axis: args.axis,
+              at: args.at,
+              from: args.from,
+              to: args.to,
+              ...(args.description !== undefined ? { description: args.description } : {}),
+            }, 'agent');
+            return truncate(`${result.summary}\n${service.designLedgerText(sessionId)}`, 8000);
+          }
+          case 'removeFeature': {
+            if (!args.id) return 'ERROR: id is required for removeFeature';
+            const result = service.removeDesignFeature(sessionId, args.id, 'agent');
+            return result.summary;
+          }
+          case 'add': {
+            if (!args.title) return 'ERROR: title is required for add';
+            if (!args.kind) return 'ERROR: kind is required for add';
+            if (!args.probe) return 'ERROR: probe is required for add';
+            if (!args.requirement) return 'ERROR: requirement is required for add';
+            const result = service.addDesignIntent(sessionId, {
+              title: args.title,
+              kind: args.kind,
+              probe: args.probe,
+              requirement: args.requirement,
+              ...(args.statement !== undefined ? { statement: args.statement } : {}),
+              ...(args.rationale !== undefined ? { rationale: args.rationale } : {}),
+            }, 'agent');
+            return truncate(`${result.summary}\n\n${service.designLedgerText(sessionId)}`, 9000);
+          }
+          case 'revise': {
+            if (!args.id) return 'ERROR: id is required for revise';
+            if (!args.note) return 'ERROR: note is required for revise (record the user approval)';
+            const result = service.reviseDesignIntent(sessionId, {
+              id: args.id,
+              note: args.note,
+              ...(args.title !== undefined ? { title: args.title } : {}),
+              ...(args.statement !== undefined ? { statement: args.statement } : {}),
+              ...(args.kind !== undefined ? { kind: args.kind } : {}),
+              ...(args.status !== undefined ? { status: args.status } : {}),
+              ...(args.requirement !== undefined ? { requirement: args.requirement } : {}),
+              ...(args.rationale !== undefined ? { rationale: args.rationale } : {}),
+            }, 'agent');
+            return truncate(`${result.summary}\n\n${service.designLedgerText(sessionId)}`, 9000);
+          }
+          case 'retire': {
+            if (!args.id) return 'ERROR: id is required for retire';
+            if (!args.note) return 'ERROR: note is required for retire (record the user approval)';
+            const result = service.retireDesignIntent(sessionId, args.id, args.note, 'agent');
+            return truncate(`${result.summary}\n\n${service.designLedgerText(sessionId)}`, 9000);
           }
           default:
             return `ERROR: unsupported action "${String(args.action)}"`;
@@ -545,7 +666,7 @@ export function registerTim3dTools(ctx: any, service: StudioService): void {
     name: 'tim3d_studio',
     description: [
       'Inspect, edit the document title or assembly structure, reference, render, export, check, or time-travel the live Tim 3D Studio document.',
-      'Actions: inspect = semantic scene + geometry facts + assembly groups/instances + warnings; setTitle = rename the NURBS/Sculta document (one undoable revision); setSolidGroup = move one named Sculta base part to a native group path (group="" returns it to the scene root); renameGroup = rename a group path and all descendants for base parts and literal inst() instance nodes (non-literal inst() group expressions are rejected); setGroupPivot = set an existing group pivot to origin/center/base or a world point without changing membership; moveInstances = move all inst() instance nodes that currently sit directly in group "from" to group "to" by editing literal inst() group= arguments in place (all copies from rewritten calls move; non-literal group expressions are rejected); translateGroup = translate every base part and instance node in a group subtree by a vector, wrapping literal inst() at= expressions and appending one move block for base parts (group pivot definitions stay fixed; center/base-derived origins follow geometry; non-literal group expressions and unsupported at= forms cannot be edited); rotateGroup = rotate the base parts in a group subtree around the group\'s current origin using Sculta X-then-Y-then-Z degrees (instance-bearing subtrees are rejected; pivot definitions stay fixed); scaleGroup = scale the base parts in a group subtree around the group\'s current origin by positive uniform or per-axis factors (instance-bearing subtrees are rejected; pivot definitions stay fixed); reference = load tool syntax on demand (topics workflow, wish, nurbs, subd, ddg, assembly, finish, surface-quality, sculta, sculta:deform, sculta:curves, ...); check = WishCheck acceptance report (watertight/manifold solids, winding, component groups, visible open NURBS/SubD, units, optional size target, approximate Boolean, solid-only readiness, scene assembly facts, declared finish stage, optional render/multi-view/export deliverable-file evidence, structural plus embedded view-plan verification when a multi-view PNG can be read, and a fresh-render pixel match when a verified plan matches the current document), optionally write a JSON manifest; render = write a studio PNG (view=turnaround composes a front/right/back/left review sheet and stamps both sheet kinds with a view plan; optionally limitPreview for SubD; closed tagged cages use crease/corner rules, open tagged fall back); export = write GLB, 3DM, POV-Ray scene (.pov), STEP, STL, OBJ, 3MF, SVG, or PNG (POV-Ray is a render-ready scene export; the tool does not run POV-Ray); undo/redo; reset (clears geometry, itself undoable).' ,
+      'Actions: inspect = semantic scene + geometry facts + assembly groups/instances + design-intent status + warnings; setTitle = rename the NURBS/Sculta document (one undoable revision); setSolidGroup = move one named Sculta base part to a native group path (group="" returns it to the scene root); renameGroup = rename a group path and all descendants for base parts and literal inst() instance nodes (non-literal inst() group expressions are rejected); setGroupPivot = set an existing group pivot to origin/center/base or a world point without changing membership; moveInstances = move all inst() instance nodes that currently sit directly in group "from" to group "to" by editing literal inst() group= arguments in place (all copies from rewritten calls move; non-literal group expressions are rejected); translateGroup = translate every base part and instance node in a group subtree by a vector, wrapping literal inst() at= expressions and appending one move block for base parts (group pivot definitions stay fixed; center/base-derived origins follow geometry; non-literal group expressions and unsupported at= forms cannot be edited); rotateGroup = rotate the base parts in a group subtree around the group\'s current origin using Sculta X-then-Y-then-Z degrees (instance-bearing subtrees are rejected; pivot definitions stay fixed); scaleGroup = scale the base parts in a group subtree around the group\'s current origin by positive uniform or per-axis factors (instance-bearing subtrees are rejected; pivot definitions stay fixed); reference = load tool syntax on demand (topics workflow, intents, wish, nurbs, subd, ddg, assembly, finish, surface-quality, sculta, sculta:deform, sculta:curves, ...); check = WishCheck acceptance report (watertight/manifold solids, winding, component groups, visible open NURBS/SubD, units, optional size target, approximate Boolean, solid-only readiness, scene assembly facts, declared finish stage, optional render/multi-view/export deliverable-file evidence, structural plus embedded view-plan verification when a multi-view PNG can be read, and a fresh-render pixel match when a verified plan matches the current document), optionally write a JSON manifest; render = write a studio PNG (view=turnaround composes a front/right/back/left review sheet and stamps both sheet kinds with a view plan; optionally limitPreview for SubD; closed tagged cages use crease/corner rules, open tagged cages fall back); export = write GLB, 3DM, POV-Ray scene (.pov), STEP, STL, OBJ, 3MF, SVG, or PNG (POV-Ray is a render-ready scene export; the tool does not run POV-Ray); undo/redo; reset (clears geometry, itself undoable).' ,
       'GLB includes all visible NURBS and solids; 3DM contains exact NURBS surfaces plus solid meshes via OpenNURBS, native Sculta group paths as flat Rhino groups with ancestor membership, and a matching nested Rhino layer tree for those groups; POV .pov files are GLB-derived POV-Ray 3.8 scenes for an external ray tracer, not rendered images; STEP/STL/OBJ/3MF/SVG carry Sculta solids only and require NURBS surfaces to be hidden or baked. Relative paths resolve to the current working directory; omitted paths go to the configured exports folder.',
     ].join(' '),
     parameters: {
@@ -559,7 +680,7 @@ export function registerTim3dTools(ctx: any, service: StudioService): void {
       by: { type: 'string', description: 'For action=translateGroup: translation vector "x,y,z" in document units. All base parts and instance nodes in the group subtree move; group pivot definitions are not rewritten.' },
       rotateDeg: { type: 'string', description: 'For action=rotateGroup: Euler angles "x,y,z" in degrees, applied X then Y then Z around the group\'s current origin. Only base-part-only subtrees are supported.' },
       scale: { type: 'string', description: 'For action=scaleGroup: positive uniform factor "2" or vector "x,y,z" applied around the group\'s current origin. Only base-part-only subtrees are supported.' },
-      topic: { type: 'string', description: 'For reference: workflow | wish | nurbs | subd | ddg | assembly | finish | surface-quality | sculta | sculta:<topic>.' },
+      topic: { type: 'string', description: 'For reference: workflow | intents | wish | nurbs | subd | ddg | assembly | finish | surface-quality | sculta | sculta:<topic>.' },
       format: { type: 'string', enum: ['glb', '3dm', 'pov', 'png', 'step', 'stl', 'obj', '3mf', 'svg'], description: 'For export: output format. pov writes a render-ready POV-Ray 3.8 scene; it does not invoke POV-Ray.' },
       pov: {
         type: 'object',
@@ -656,6 +777,15 @@ export function registerTim3dTools(ctx: any, service: StudioService): void {
               for (const s of snapshot.solids.slice(0, 20)) {
                 lines.push(`- ${s.name}: WT=${s.watertight ? 'ok' : 'BAD'} NM=${s.nonManifoldEdges} B=${s.boundaryEdges}, V=${s.verts} F=${s.faces}, vol ${fmtNum(s.volume, 2)} unit³, bbox ${s.size.map((x) => fmtNum(x, 2)).join('×')}`);
               }
+            }
+            const design = service.designInspection(sessionId);
+            if (design.features.length > 0 || design.intents.length > 0) {
+              const failures = design.report.evaluations.filter((evaluation) => evaluation.evaluation !== 'pass');
+              lines.push(`Design intents (${design.features.length} feature(s), ${design.report.active} active of ${design.intents.length}; ${failures.length} current violation(s)):`);
+              for (const failure of failures.slice(0, 3)) {
+                lines.push(`- [${failure.intentId}] "${failure.title}" (${failure.kind}, ${failure.evaluation}): ${failure.message ?? `current ${failure.value === null ? '∞' : fmtNum(failure.value, 3)} ${snapshot.unit}`}`);
+              }
+              lines.push('Use tim3d_intent(action="inspect") for the full design ledger, requirements and approval history.');
             }
             if (snapshot.warnings.length) lines.push(`Warnings: ${snapshot.warnings.slice(0, 5).join(' | ')}`);
             if (snapshot.assembly && (snapshot.assembly.groups.length > 0 || snapshot.assembly.sharedMeshes.length > 0)) {

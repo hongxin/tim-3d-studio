@@ -52,6 +52,7 @@ import { refineToLimitTriangleMesh, refineToTaggedLimitTriangleMesh, refineToTri
 import { type SubdPart } from './document.js';
 import type { ScultaObservation } from 'sculta-3d';
 import { base64ToBytes, bytesToBase64 } from './encoding.js';
+import { buildDesignInspection } from './intent/engine.js';
 
 export const DEFAULT_TESSELLATION = { uPerSpan: 8, vPerSpan: 8, maxSamples: 160 } as const;
 
@@ -448,6 +449,13 @@ export function buildSnapshot(options: BuildSnapshotOptions): StudioSnapshot {
     for (const w of runtime.warnings) warnings.push(w);
   }
   if (options.lastError) warnings.push(options.lastError);
+  const design = buildDesignInspection(doc);
+  const designFailures = design.report.evaluations.filter((evaluation) => evaluation.evaluation !== 'pass').length;
+  if (design.report.active > 0 && designFailures > 0) {
+    warnings.push(
+      `Design intents: ${designFailures} active intent${designFailures === 1 ? '' : 's'} currently violated/error (${design.report.failedHard} hard, ${design.report.failedSoft} soft, ${design.report.errors} probe error). Use tim3d_intent to inspect or explicitly revise the ledger before the next geometry edit.`,
+    );
+  }
 
   return {
     sessionId: doc.sessionId,
@@ -463,6 +471,7 @@ export function buildSnapshot(options: BuildSnapshotOptions): StudioSnapshot {
     meshes,
     assembly,
     isoLines,
+    design,
     history: doc.history.slice(-60),
     warnings: warnings.map(redactLocalPaths),
     canUndo,

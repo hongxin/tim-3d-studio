@@ -249,6 +249,12 @@ columns; true local A-pillar ribs would require inserting V control rows.
 
 ![Fender-pass sections and longitudinal profiles](asteria60-fender-sections.png)
 
+The four-round decision history is now also an executable regression: the
+seven-intent contract and A4/A5 replay fixture are described in
+[Design intent layer](../../INTENTS.md). The fixture catches the A4 radius and
+transverse-drop failures before commit and requires explicit arch-lip intent
+approvals before A5 can be accepted.
+
 ## Structural pass: clearance, real openings and engine
 
 The structural pass started from a complete exterior, clear glazing and a full

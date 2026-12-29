@@ -16,19 +16,19 @@
 
 <p align="center"><strong>左侧对话，右侧 3D 造型台。同一个修订，同一条撤销历史。</strong></p>
 
-Tim 3D Studio 是原生 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（DSH）插件，而非独立的桌面应用。它在「对话」旁增加一个「3D 造型台」标签页，并提供六个 Agent 工具。对话 Agent 的一次工具调用，与浏览器造型台里的一次拖拽，落在同一份文档的同一个修订上；每次成功修改，对双方都是一步撤销。
+Tim 3D Studio 是原生 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（DSH）插件，而非独立的桌面应用。它在「对话」旁增加一个「3D 造型台」标签页，并提供七个 Agent 工具。对话 Agent 的一次工具调用，与浏览器造型台里的一次拖拽，落在同一份文档的同一个修订上；每次成功修改，对双方都是一步撤销。文档还可以携带版本化的**设计意图**：具名特征、精确探针和带批准记录的提交前预检门禁。
 
 | 一览 | 对你意味着什么 |
 | --- | --- |
 | **3** 种几何内核 | 精确 NURBS 曲面、语义细分控制笼与 Sculta 水密实体 |
-| **6** 个 Agent 工具 | 实体、NURBS、SubD、造型台、诊断与轮廓拟合 |
+| **7** 个 Agent 工具 | 实体、NURBS、设计意图、SubD、造型台、诊断与轮廓拟合 |
 | **9** 种导出格式 | GLB、精确 Rhino `.3dm`、可渲染的 POV-Ray `.pov` 场景、STEP、STL、OBJ、3MF、SVG 与 PNG |
 | **1** 份共享文档 | 你与 Agent 共用一条修订记录和一条撤销历史 |
 | **0** 次导出/导入往返 | Agent 与你的视口编辑同一份实时文档 |
-| **241** 个测试 | CI 执行类型检查、单元/集成测试与生产构建（v0.4.0） |
+| **250** 个测试 | CI 执行类型检查、单元/集成测试与生产构建（v0.4.0） |
 | **0** 次运行期网络请求 | DSH 工具、造型台与所有几何内核都在本地运行 |
 
-**快速链接：** [许愿模式](docs/WISHES.zh.md) · [实践复盘](docs/RETROSPECTIVE.zh-CN.md) · [快速开始](#quick-start) · [试一试](#try-it) · [为什么它不一样](#why-it-is-different) · [选择你的几何](#pick-your-geometry) · [NURBS](#nurbs-the-main-extension) · [对比 Sculta](#tim-3d-studio-and-sculta) · [Agent 工具与 MCP](#for-agents-and-other-clients) · [文档](#documentation)
+**快速链接：** [许愿模式](docs/WISHES.zh.md) · [实践复盘](docs/RETROSPECTIVE.zh-CN.md) · [设计意图层](docs/INTENTS.md) · [快速开始](#quick-start) · [试一试](#try-it) · [为什么它不一样](#why-it-is-different) · [选择你的几何](#pick-your-geometry) · [NURBS](#nurbs-the-main-extension) · [对比 Sculta](#tim-3d-studio-and-sculta) · [Agent 工具与 MCP](#for-agents-and-other-clients) · [文档](#documentation)
 
 ## 许愿模式
 
@@ -166,7 +166,7 @@ dsh plugin --profile web add "$PWD"
 
 ### 打开造型台
 
-刷新 DSH 页面。**「3D 造型台」**标签页会出现在**「对话」**旁；当前配置会拥有六个宿主工具和可选的 `tim-3d-modeling` 技能。无头 DSH 会话同样可以使用六个工具；只有浏览器里的造型台需要 Web 服务。
+刷新 DSH 页面。**「3D 造型台」**标签页会出现在**「对话」**旁；当前配置会拥有七个宿主工具和可选的 `tim-3d-modeling` 技能。无头 DSH 会话同样可以使用七个工具；只有浏览器里的造型台需要 Web 服务。
 
 文档以 JSON 保存在 `~/.tim-3d-studio/sessions`；导出默认位于 `~/.tim-3d-studio/exports`。可用 `TIM3D_STATE_DIR` 与 `TIM3D_EXPORT_DIR` 覆盖。
 
@@ -211,7 +211,7 @@ DSH 对话（Agent）                 浏览器 3D 造型台（你）
               同一份文档  ·  同一条撤销历史
 ```
 
-重要的架构选择是：只有一个 **`StudioService`**。六个工具、造型台、CLI 与 MCP 桥都是它的客户端。任何客户端做出的修改，都会变成一个修订、一步撤销，并向其他客户端发出一次实时更新。
+重要的架构选择是：只有一个 **`StudioService`**。七个工具、造型台、CLI 与 MCP 桥都是它的客户端。任何客户端做出的修改，都会变成一个修订、一步撤销，并向其他客户端发出一次实时更新。
 
 <a id="pick-your-geometry"></a>
 
@@ -260,7 +260,7 @@ Tim 3D Studio 建立在 [Sculta](https://github.com/wrong-nebula/sculta) 之上�
 | NURBS | 多面体内核；没有原生有理 NURBS 曲面层 | 精确有理 NURBS 曲面：控制网、权重、节点、曲率、解析接缝分析、拟合 |
 | 细分 | 实体内核中的 Catmull–Clark `subsurf`（支持锐边） | 语义化 Catmull–Clark/Loop 控制笼：显示级别、锐边、半锐边、角点、极限探测与环线插入 |
 | 人的交互 | 渲染与脚本；没有与 Agent 共享的实时视口 | 可拖动 NURBS 控制点、检查器、曲率着色、等参线，以及与 Agent 共享的历史 |
-| Agent 接入 | CLI、npm/WASM、MCP | DSH 宿主插件（六个工具 + 内嵌技能）与同一个 stdio MCP 桥 |
+| Agent 接入 | CLI、npm/WASM、MCP | DSH 宿主插件（七个工具 + 内嵌技能）与同一个 stdio MCP 桥 |
 | 许可证 | GPL-3.0-or-later | GPL-3.0-or-later（组合作品；见[来源与许可](docs/PROVENANCE.md)） |
 
 **选择 Sculta**：当你只需要一个小巧、脚本优先的无头引擎，让 Agent 通过 CLI、WASM 或 MCP 完成实体建模，而不需要浏览器时。
@@ -291,18 +291,19 @@ Sculta 依据其 GPL-3.0-or-later 许可证使用。Sculta 的版权仍归其作
 
 ## 供 Agent 与其他客户端使用
 
-六个工具是 Agent 操作同一份文档的双手：
+七个工具是 Agent 操作同一份文档的双手：
 
 | 工具 | 用途 |
 | --- | --- |
 | `tim3d_solid` | 执行一段事务式 Sculta-Pipe 程序：水密实体、CSG、倒角、壳体、管道、齿轮、螺纹与材质。`strict` 模式会回滚非水密结果。 |
 | `tim3d_nurbs` | 创建精确有理 NURBS 曲面（`grid`、`loft`、`sweep`、`revolve`），检查、编辑控制点/权重/节点/材质、对整个曲面应用仿射变换、删除、烘焙为 Sculta 实体，或执行只读的解析工艺分析。 |
+| `tim3d_intent` | 记录具名曲面特征与版本化设计意图；检查账本与当前精确评估；新增、显式修订或退役意图并记录批准说明。目标曲面发生变化的几何候选会先经过预检：违反意图的候选不会进入 live 文档或历史。 |
 | `tim3d_subd` | 创建、检查、编辑或删除语义化 Catmull–Clark/Loop 控制笼：控制点、整体仿射变换、显示级别、锐边、半锐边、角点、控制笼细分、环线插入与极限探测；闭合控制笼可直接烘焙，开放控制笼按厚度烘焙为 Sculta 实体。 |
 | `tim3d_studio` | 检查实时场景（含装配分组/实例与分组原点）、修改文档标题（`setTitle`）、修改分组归属、命名与 pivot（`setSolidGroup` / `renameGroup` / `setGroupPivot`）、实例归属（`moveInstances`）与分组子树变换（`translateGroup` / `rotateGroup` / `scaleGroup`）、加载语法参考（含 `wish`、`assembly` 与 `finish`）、渲染（含带内嵌视图计划的 2×2 前/右/后/左四向环绕复核图）、导出（含用于外部收尾的可渲染 POV-Ray `.pov` 场景）、执行带收尾与文件证据、视图计划验证及当前模型重渲染对比的只读 WishCheck 验收、撤销/重做或重置。 |
 | `tim3d_ddg` | 对 Sculta 部件、焊接后的 NURBS 网格与派生的 SubD 网格执行只读的网格与离散微分几何（DDG）诊断：拓扑、质量、曲率、Laplace 残差、接缝、边界到曲面关系，以及可选的包含采样。 |
 | `tim3d_fit` | 把实时 NURBS 曲面或 SubD 控制笼拟合到正交轮廓目标；默认只试算，`apply=true` 才提交。 |
 
-宿主还会在提供 skills 服务时注册 `tim-3d-modeling` 技能，让 Agent 按需加载完整流程、语法参考与规则。推荐的 Agent 循环是：`tim3d_studio(action="inspect")` → 必要时选择愿望类别契约 → 用合适的内核创建或修改 → 阅读返回的几何事实 → 对交付结果运行 `tim3d_studio(action="check")` → 确认有效后再渲染或导出。`tim3d_studio(action="reference", topic="wish" | "nurbs" | "subd" | "ddg" | "assembly" | "finish" | "sculta")` 可按需加载内置语法参考。需要高质量最终静帧时，按每次导出设置 `tessellation` 导出 POV 场景，在外部渲染，再用 WishCheck 记录收尾；Studio 预览不是最终收尾阶段。
+宿主还会在提供 skills 服务时注册 `tim-3d-modeling` 技能，让 Agent 按需加载完整流程、语法参考与规则。推荐的 Agent 循环是：`tim3d_studio(action="inspect")`，若文档有设计意图则加上 `tim3d_intent(action="inspect")` → 必要时选择愿望类别契约 → 用合适的内核创建或修改 → 阅读返回的几何事实 → 对交付结果运行 `tim3d_studio(action="check")` → 确认有效后再渲染或导出。`tim3d_studio(action="reference", topic="intents" | "wish" | "nurbs" | "subd" | "ddg" | "assembly" | "finish" | "sculta")` 可按需加载内置语法参考。几何修改会先经过生效意图的预检；被拒绝的候选不会改变 live 几何或历史。若要接受设计取舍，必须先用带批准说明的显式修订或退役改变合同；几何编辑不能绕过已批准的边界。检查器的**设计**标签页只读展示合同与批准历史。需要高质量最终静帧时，按每次导出设置 `tessellation` 导出 POV 场景，在外部渲染，再用 WishCheck 记录收尾；Studio 预览不是最终收尾阶段。
 
 仓库还提供可选的 project-level 评审技能 **`taste-3d`**（位于 `.agents/skills/taste-3d/`）。它是针对已有模型的独立评审角色：技术闸门、10 项视觉评分、多视角与目标尺度证据、批量比较和有边界的润色循环；它可以配合新的 POV 场景交接使用。该技能属于源码检出，未嵌入安装后的插件。
 
@@ -310,7 +311,7 @@ Sculta 依据其 GPL-3.0-or-later 许可证使用。Sculta 的版权仍归其作
 
 ### 通过 MCP 使用同一套工具
 
-同样六个工具也通过 stdio MCP（Model Context Protocol）服务（换行分隔的 JSON-RPC 2.0）暴露，复用同一个 `StudioService` 与文档。它支持 `initialize`、`notifications/initialized`、`tools/list` 与 `tools/call`；诊断写 stderr，协议写 stdout。
+同样七个工具也通过 stdio MCP（Model Context Protocol）服务（换行分隔的 JSON-RPC 2.0）暴露，复用同一个 `StudioService` 与文档。它支持 `initialize`、`notifications/initialized`、`tools/list` 与 `tools/call`；诊断写 stderr，协议写 stdout。
 
 该桥在运行时导入 DSH 的工具定义 API。插件运行在 DSH 配置中时，由宿主提供这个 peer 依赖；在 DSH 之外使用时，请安装匹配版本的 `@deepseek-ai/dsh-tools` 及其所需的 peer 包，或在源码检出中运行（开发依赖树会包含它们）。
 
@@ -381,6 +382,7 @@ node bin/tim3d.mjs sessions
 | 用外部 POV-Ray 完成最终渲染 | [POV-Ray 离线收尾](docs/POVRAY.md) |
 | 理解运行时、架构图、文档模型与事务 | [架构](docs/ARCHITECTURE.md) |
 | 看建模实践复盘与设计不变量 | [从许愿到收尾](docs/RETROSPECTIVE.zh-CN.md) |
+| 理解版本化设计意图、预检门禁与 Asteria 60 回放 | [设计意图层](docs/INTENTS.md) |
 | 以独立评审者角色检查模型 | [taste-3d 评审技能](.agents/skills/taste-3d/SKILL.md) |
 | 查看许愿模式实测 | [许愿。握住它。](docs/WISHES.zh.md) |
 | 阅读许愿可靠性计划与 WishCheck 契约 | [许愿可靠性](docs/WISH_RELIABILITY.zh.md) |
@@ -429,9 +431,10 @@ npm run studio    # 构建并启动开发用 QA 服务
 - 装配信息与命名基础实体分开统计：实例副本出现在装配计数和边界中，但不计入 `minVisibleSolids`。GLB 只在没有可见 NURBS/SubD 源时保留 Sculta 原生分组/共享网格层级；混合场景会平铺并警告。NURBS/SubD 变换是可撤销的源编辑，不是 Sculta 场景节点。基础实体归属、分组 pivot、覆盖基础实体与字面量实例节点的分组重命名、字面量 `inst()` 的实例归属、分组子树中全部成员几何的平移，以及仅含基础实体的分组子树旋转/缩放，均可通过工具、CLI 与检查器编辑；分组平移会原地重写实例的 `at=` 表达式，并为基础实体追加一个 move 块，分组旋转/缩放则围绕分组当前原点并接受正比例因子。分组 pivot 定义保持不动。非字面量 `group=` 表达式、含实例子树的旋转/缩放与自由曲面重复/归属仍不可用。3DM 导出会把分组路径写成扁平的 Rhino 分组、把实体网格加入其所有祖先分组，并额外写出对应的嵌套 Rhino 图层树；每个对象位于其最深分组图层，未分组或自由曲面对象留在 Default 图层。
 - DDG 诊断运行在派生三角形网格上，结果依赖离散精度。NURBS 工艺分析是精确曲率/接缝的路径。
 - 轮廓拟合是在给定目标附近的局部优化。在一次运行中，轮廓边集合、可见性符号与最近目标分配会被固定；它不是渲染器，也不恢复任意拓扑。
+- 设计意图层目前是第一切片：特征只支持 NURBS 等参线，探针只支持采样的表面最小半径和精确等参线剖面，hard 与 soft 意图目前都会阻止违反提交，直到显式修订或退役；固体/间隙/SubD 探针、按次 waiver、参数化配方、候选分支、账本 UI 编辑与求解器生成的取舍前沿仍是后续工作，详见[设计意图层](docs/INTENTS.md)。预检只检查目标曲面发生变化的生效意图，标题、材质与无关部件编辑不会被卡住；Undo/redo 和元数据编辑不会再经过门禁。
 - WebGL 视口使用标准深度缓冲，不应用 polygon offset。在 1:100 这类小尺度下，重合或几乎重合的表面——例如覆盖在主体上的一层独立贴花壳——可能产生 z-fighting。请把颜色边界建在主体上，或保留足够的表面间距。
-- 六个工具都是本地执行宿主工具。在 DSH 0.3.0 中，由于没有声明 `host: 'independent'`，路由到远程执行宿主的调用会被拒绝；造型台文档与几何内核都在本地宿主。
-- 六个工具的工具体尚未消费 DSH 0.3.0 的 `exec.signal`。被取消的调用仍可能完成当前的本地几何/服务操作；重试前请先检查修订。造型台文档仍然是事务式的。
+- 七个工具都是本地执行宿主工具。在 DSH 0.3.0 中，由于没有声明 `host: 'independent'`，路由到远程执行宿主的调用会被拒绝；造型台文档与几何内核都在本地宿主。
+- 七个工具的工具体尚未消费 DSH 0.3.0 的 `exec.signal`。被取消的调用仍可能完成当前的本地几何/服务操作；重试前请先检查修订。造型台文档仍然是事务式的。
 - 不包含针对具体模型的微调。插件提供普通的 DSH 工具、实时造型台与 MCP 桥。
 
 ## 数据与安全
