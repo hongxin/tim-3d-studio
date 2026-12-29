@@ -35,6 +35,13 @@ test('the read-only Design inspector tab renders features, intents, values and a
       requirement: { metric: 'max', atLeast: 5 },
       note: 'User approved a higher datum.',
     }, 'agent');
+    const retired = service.addDesignIntent('panel', {
+      title: 'Retired panel preference',
+      kind: 'soft',
+      probe: { kind: 'feature-profile', feature: 'panel_center', coordinate: 'z' },
+      requirement: { metric: 'min', atLeast: 1 },
+    }, 'agent').intent;
+    service.retireDesignIntent('panel', retired.id, 'User retired this preference.', 'agent');
     const snapshot = await service.getSnapshot('panel');
     const t = (key: string, params?: Record<string, string | number>): string => {
       let text = en[key] ?? key;
@@ -53,10 +60,16 @@ test('the read-only Design inspector tab renders features, intents, values and a
       } as any),
     );
     assert.match(html, /Design contract/);
+    assert.match(html, /1 active \/ 2 total/);
+    assert.match(html, /1 pass · 0 violation\(s\) · 0 probe error\(s\)/);
     assert.match(html, /panel_center/);
+    assert.match(html, /U-line at V=0\.5 · U 0\.2→0\.8/);
     assert.match(html, /Panel centerline stays near its datum/);
     assert.match(html, /max ≥ 5 mm/);
     assert.match(html, /User approved a higher datum\./);
+    assert.match(html, /DeepSeek · /);
+    assert.match(html, /Retired panel preference/);
+    assert.match(html, /Design<\/span><span class="tim3d-count">2<\/span>/);
     assert.match(html, /Soft/);
     assert.match(html, /Pass/);
   } finally {

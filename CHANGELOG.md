@@ -22,6 +22,15 @@ All notable changes to Tim 3D Studio are documented here.
   transverse center-drop intents; A5 is blocked by the two protected wheel-arch
   lip intents until they are explicitly revised; retry passes all seven.
   Document the first slice, trade semantics and limits in `docs/INTENTS.md`.
+- Bind the live Asteria 60 document to a six-feature/seven-intent A5 baseline
+  (current min-radius, arch-lip, U-rise and center-drop thresholds all pass) so
+  the Design tab reflects the actual project contract rather than an empty
+  ledger. The arch-lip rationales explicitly mark the lowered boundary as the
+  current baseline, not a retroactive user approval.
+- Correct Design-tab logic: the tab count now matches the full intent list
+  (active + retired), feature lines name the fixed and running axes, a
+  pass/violation/probe-error summary is shown, approval records include actor
+  and time, and the empty-state and action copy points to the agent workflow.
 - Add `SurfaceQuality.transverseCrown`: exact-sampled world-Z comparison of the
   V-midpoint against both side maxima, with the worst point and U reported by
   `tim3d_nurbs(action="inspect")`. This is a design-intent diagnostic for

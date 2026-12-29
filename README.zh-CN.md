@@ -303,7 +303,7 @@ Sculta 依据其 GPL-3.0-or-later 许可证使用。Sculta 的版权仍归其作
 | `tim3d_ddg` | 对 Sculta 部件、焊接后的 NURBS 网格与派生的 SubD 网格执行只读的网格与离散微分几何（DDG）诊断：拓扑、质量、曲率、Laplace 残差、接缝、边界到曲面关系，以及可选的包含采样。 |
 | `tim3d_fit` | 把实时 NURBS 曲面或 SubD 控制笼拟合到正交轮廓目标；默认只试算，`apply=true` 才提交。 |
 
-宿主还会在提供 skills 服务时注册 `tim-3d-modeling` 技能，让 Agent 按需加载完整流程、语法参考与规则。推荐的 Agent 循环是：`tim3d_studio(action="inspect")`，若文档有设计意图则加上 `tim3d_intent(action="inspect")` → 必要时选择愿望类别契约 → 用合适的内核创建或修改 → 阅读返回的几何事实 → 对交付结果运行 `tim3d_studio(action="check")` → 确认有效后再渲染或导出。`tim3d_studio(action="reference", topic="intents" | "wish" | "nurbs" | "subd" | "ddg" | "assembly" | "finish" | "sculta")` 可按需加载内置语法参考。几何修改会先经过生效意图的预检；被拒绝的候选不会改变 live 几何或历史。若要接受设计取舍，必须先用带批准说明的显式修订或退役改变合同；几何编辑不能绕过已批准的边界。检查器的**设计**标签页只读展示合同与批准历史。需要高质量最终静帧时，按每次导出设置 `tessellation` 导出 POV 场景，在外部渲染，再用 WishCheck 记录收尾；Studio 预览不是最终收尾阶段。
+宿主还会在提供 skills 服务时注册 `tim-3d-modeling` 技能，让 Agent 按需加载完整流程、语法参考与规则。推荐的 Agent 循环是：`tim3d_studio(action="inspect")`，若文档有设计意图则加上 `tim3d_intent(action="inspect")` → 必要时选择愿望类别契约 → 用合适的内核创建或修改 → 阅读返回的几何事实 → 对交付结果运行 `tim3d_studio(action="check")` → 确认有效后再渲染或导出。`tim3d_studio(action="reference", topic="intents" | "wish" | "nurbs" | "subd" | "ddg" | "assembly" | "finish" | "sculta")` 可按需加载内置语法参考。几何修改会先经过生效意图的预检；被拒绝的候选不会改变 live 几何或历史。若要接受设计取舍，必须先用带批准说明的显式修订或退役改变合同；几何编辑不能绕过生效中的意图。检查器的**设计**标签页只读展示合同与批准历史。需要高质量最终静帧时，按每次导出设置 `tessellation` 导出 POV 场景，在外部渲染，再用 WishCheck 记录收尾；Studio 预览不是最终收尾阶段。
 
 仓库还提供可选的 project-level 评审技能 **`taste-3d`**（位于 `.agents/skills/taste-3d/`）。它是针对已有模型的独立评审角色：技术闸门、10 项视觉评分、多视角与目标尺度证据、批量比较和有边界的润色循环；它可以配合新的 POV 场景交接使用。该技能属于源码检出，未嵌入安装后的插件。
 

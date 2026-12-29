@@ -182,12 +182,17 @@ function designRequirementText(requirement: DesignRequirement, unit: string): st
   return `${requirement.metric} ≤ ${designNumber(requirement.atMost)}${suffix}`;
 }
 
+function designTime(iso: string): string {
+  const parsed = Date.parse(iso);
+  return Number.isFinite(parsed) ? new Date(parsed).toLocaleString() : iso;
+}
+
 function DesignPanel({ snapshot, t }: { snapshot: StudioSnapshot; t: TFunction }) {
   const design = snapshot.design;
   if (design.features.length === 0 && design.intents.length === 0) {
     return (
       <div className="tim3d-panel-empty">
-        <span className="tim3d-panel-empty-icon"><Icon name="history" size={20} /></span>
+        <span className="tim3d-panel-empty-icon"><Icon name="intent" size={20} /></span>
         <p className="tim3d-panel-empty-title">{t('design.emptyTitle')}</p>
         <p className="tim3d-hint-line">{t('design.emptyBody')}</p>
       </div>
@@ -196,6 +201,8 @@ function DesignPanel({ snapshot, t }: { snapshot: StudioSnapshot; t: TFunction }
   const surfaceName = (id: string): string => snapshot.surfaces.find((surface) => surface.id === id)?.name ?? id;
   const featureName = (id: string): string => design.features.find((feature) => feature.id === id)?.name ?? id;
   const evaluations = new Map(design.report.evaluations.map((evaluation) => [evaluation.intentId, evaluation]));
+  const violations = design.report.evaluations.filter((evaluation) => evaluation.evaluation === 'fail').length;
+  const probeErrors = design.report.evaluations.filter((evaluation) => evaluation.evaluation === 'error').length;
   return (
     <div>
       <section className="tim3d-insp-section">
@@ -204,6 +211,13 @@ function DesignPanel({ snapshot, t }: { snapshot: StudioSnapshot; t: TFunction }
           <span className="tim3d-section-note">{t('design.summary', { active: design.report.active, total: design.intents.length })}</span>
         </div>
         <p className="tim3d-hint-line">{t('design.hint')}</p>
+        <p className="tim3d-design-report">
+          {t('design.reportSummary', {
+            passed: design.report.passed,
+            violations,
+            errors: probeErrors,
+          })}
+        </p>
       </section>
       {design.features.length > 0 ? (
         <section className="tim3d-insp-section">
@@ -218,6 +232,7 @@ function DesignPanel({ snapshot, t }: { snapshot: StudioSnapshot; t: TFunction }
                 <div className="tim3d-design-meta">
                   {t('design.featureLine', {
                     axis: feature.axis.toUpperCase(),
+                    fixed: feature.axis === 'u' ? 'V' : 'U',
                     at: designNumber(feature.at, 4),
                     from: designNumber(feature.from, 4),
                     to: designNumber(feature.to, 4),
@@ -286,7 +301,8 @@ function DesignPanel({ snapshot, t }: { snapshot: StudioSnapshot; t: TFunction }
                   ) : null}
                   {intent.approval ? (
                     <div className="tim3d-design-approval">
-                      <span>{t('design.approval')}</span> {intent.approval.note}
+                      <span>{t('design.approval')}</span>
+                      {t(`history.actor.${intent.approval.actor}`)} · {designTime(intent.approval.at)} — {intent.approval.note}
                     </div>
                   ) : null}
                   <div className="tim3d-design-id">{intent.id}</div>
@@ -1999,7 +2015,7 @@ export function Inspector({
       <div className="tim3d-insp-tabs" role="tablist" aria-label={t('a11y.tabs')}>
         <TabButton active={tab === 'objects'} label={t('inspector.tab.objects')} count={objectCount} onClick={() => onTabChange('objects')} />
         <TabButton active={tab === 'surface'} label={t('inspector.tab.surface')} onClick={() => onTabChange('surface')} />
-        <TabButton active={tab === 'design'} label={t('inspector.tab.design')} count={snapshot.design.report.active} onClick={() => onTabChange('design')} />
+        <TabButton active={tab === 'design'} label={t('inspector.tab.design')} count={snapshot.design.intents.length} onClick={() => onTabChange('design')} />
         <TabButton active={tab === 'history'} label={t('inspector.tab.history')} onClick={() => onTabChange('history')} />
       </div>
       <div className="tim3d-insp-content" role="tabpanel">

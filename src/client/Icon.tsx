@@ -17,6 +17,7 @@ export type IconName =
   | 'curvature'
   | 'surface'
   | 'solid'
+  | 'intent'
   | 'history'
   | 'edit'
   | 'trash'
@@ -47,6 +48,7 @@ const PATHS: Record<IconName, string[]> = {
   curvature: ['M3 17c3.3-9 14.7-9 18 0', 'M6.7 17c2.2-4.7 8.4-4.7 10.6 0', 'M10.2 17c1-1.8 2.6-1.8 3.6 0'],
   surface: ['M3 16c3.5-7.5 7-7.5 9-3.5s5.5 4 9-3.5', 'M3 19c3.5-7.5 7-7.5 9-3.5s5.5 4 9-3.5'],
   solid: ['m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z', 'M12 12l8-4.5', 'M12 12 4 7.5', 'M12 12v9'],
+  intent: ['M12 3l7 3v5c0 4.4-2.8 7.6-7 9-4.2-1.4-7-4.6-7-9V6l7-3Z', 'm9 12 2 2 4-4'],
   history: ['M3 12a9 9 0 1 0 3-6.7', 'M3 4v5h5', 'M12 7v5l3 2'],
   edit: ['M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3Z', 'M14 6l4 4'],
   trash: ['M5 7h14', 'M9 7V5h6v2', 'M7 7l1 12h8l1-12', 'M10 11v5', 'M14 11v5'],

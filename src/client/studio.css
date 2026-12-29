@@ -1721,6 +1721,14 @@
   list-style: none;
 }
 
+.tim3d-design-report {
+  margin: 8px 0 0;
+  color: var(--tim3d-text-faint);
+  font-family: var(--tim3d-mono);
+  font-size: 10px;
+  line-height: 1.45;
+}
+
 .tim3d-design-item {
   padding: 9px;
   border: 1px solid var(--tim3d-border-soft);

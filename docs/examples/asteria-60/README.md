@@ -255,6 +255,12 @@ seven-intent contract and A4/A5 replay fixture are described in
 transverse-drop failures before commit and requires explicit arch-lip intent
 approvals before A5 can be accepted.
 
+The live A5 document itself is bound to a seven-intent baseline as well; all
+seven currently pass. The two arch-lip intents record the current 86.5 / 89.5 mm
+boundaries after the fourth-pass ≈3 mm lip move. Their rationale states that this
+is a baseline rather than a retroactive claim of separate user approval for that
+trade.
+
 ## Structural pass: clearance, real openings and engine
 
 The structural pass started from a complete exterior, clear glazing and a full

@@ -171,9 +171,9 @@ Rules of thumb
 export const INTENT_GUIDE = `# Tim 3D design-intent guide
 
 The design-intent layer answers a different question from geometry validation:
-which user-approved boundary must this revision preserve, and who approved
-changing it? It prevents a past decision from being reversed silently by a
-later geometry edit.
+which recorded boundary must this revision preserve, and who approved changing
+it? It prevents a past decision from being reversed silently by a later
+geometry edit.
 
 The core loop
 1. Define named semantic features first.
@@ -228,6 +228,10 @@ Gate and explicit approval
   preference that may be traded, but only through an explicit, audited revision.
 - When blocked, the error lists the violated intent(s), candidate value and
   required range. The live document and history remain untouched.
+- Initial intent creation may record a baseline without an approval note;
+  revise/retire are the audited approval events. If the user has not confirmed
+  a baseline trade such as a lowered wheel-arch lip, say so in the rationale
+  and ask before treating it as a settled approval.
 - To approve a trade, mutate the contract first:
   \`tim3d_intent(action="revise", id="dint_...", requirement={metric:"rise",
   atMost:9}, note="User accepted 8.5 mm rise in round 4")\`
