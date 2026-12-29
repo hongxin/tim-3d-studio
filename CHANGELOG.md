@@ -30,7 +30,8 @@ All notable changes to Tim 3D Studio are documented here.
 - Correct Design-tab logic: the tab count now matches the full intent list
   (active + retired), feature lines name the fixed and running axes, a
   pass/violation/probe-error summary is shown, approval records include actor
-  and time, and the empty-state and action copy points to the agent workflow.
+  and time, the empty-state and action copy point to the agent workflow, and
+  the panel states that this slice probes NURBS surfaces only.
 - Add `SurfaceQuality.transverseCrown`: exact-sampled world-Z comparison of the
   V-midpoint against both side maxima, with the worst point and U reported by
   `tim3d_nurbs(action="inspect")`. This is a design-intent diagnostic for

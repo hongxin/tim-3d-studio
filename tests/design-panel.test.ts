@@ -62,6 +62,7 @@ test('the read-only Design inspector tab renders features, intents, values and a
     assert.match(html, /Design contract/);
     assert.match(html, /1 active \/ 2 total/);
     assert.match(html, /1 pass · 0 violation\(s\) · 0 probe error\(s\)/);
+    assert.match(html, /This slice evaluates NURBS surfaces only/);
     assert.match(html, /panel_center/);
     assert.match(html, /U-line at V=0\.5 · U 0\.2→0\.8/);
     assert.match(html, /Panel centerline stays near its datum/);

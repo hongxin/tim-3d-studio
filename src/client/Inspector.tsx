@@ -218,6 +218,7 @@ function DesignPanel({ snapshot, t }: { snapshot: StudioSnapshot; t: TFunction }
             errors: probeErrors,
           })}
         </p>
+        <p className="tim3d-design-scope">{t('design.scope')}</p>
       </section>
       {design.features.length > 0 ? (
         <section className="tim3d-insp-section">

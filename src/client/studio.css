@@ -1729,6 +1729,13 @@
   line-height: 1.45;
 }
 
+.tim3d-design-scope {
+  margin: 4px 0 0;
+  color: var(--tim3d-text-faint);
+  font-size: 10px;
+  line-height: 1.45;
+}
+
 .tim3d-design-item {
   padding: 9px;
   border: 1px solid var(--tim3d-border-soft);

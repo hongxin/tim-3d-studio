@@ -111,7 +111,7 @@ v1/v2 文档在加载时补空数组，不伪造语义；现有文件在下次�
 
 - 新增 `tim3d_intent` 工具：`inspect`、`defineFeature`、`removeFeature`、`add`、`revise`、`retire`。同一工具通过 DSH host 和 MCP 暴露；embedded `tim-3d-modeling` skill 增加 `intents` 指南。
 - `tim3d_studio(action="inspect")` 增加设计意图摘要；NURBS 编辑描述提示预检；`tim3d_studio(action="reference", topic="intents")` 返回完整词汇。
-- Studio 检查器新增只读 **Design** 标签页：标签计数显示当前文档中的意图总数（与列表中 active+retired 的数量一致），页头另示 active/total、通过/违反/探针错误统计；具名特征显式标注固定轴和运行轴（例如 `U-line at V=0.5 · U 0.648→0.884`）；批准记录包含 actor、时间与 note。修改合同目前通过 agent 工具完成；UI 编辑、候选分支和规则表未来再做。
+- Studio 检查器新增只读 **Design** 标签页：标签计数显示当前文档中的意图总数（与列表中 active+retired 的数量一致），页头另示 active/total、通过/违反/探针错误统计；具名特征显式标注固定轴和运行轴（例如 `U-line at V=0.5 · U 0.648→0.884`）；批准记录包含 actor、时间与 note；页面直接注明当前预检只覆盖 NURBS 曲面。修改合同目前通过 agent 工具完成；UI 编辑、候选分支和规则表未来再做。
 - 快照新增 `design` 字段，并在这个标签页显示；有当前违反时，Studio 的通用 warnings 也会提示。
 
 ## 5. 本切片没有做的事
