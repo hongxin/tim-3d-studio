@@ -196,7 +196,9 @@ axis="u", at=0, from=0.72, to=0.82)\`
   control-point indices. from may be greater than to; that direction defines
   start and end for profile metrics.
 - Features reference surfaces by stable id internally and survive surface
-  renames. Remove a feature only when no intent references it.
+  renames. Remove a feature only when no active intent references it. Retired
+  intents may keep historical references; reactivating one (or changing its
+  requirement) after its target surface/feature is gone is rejected.
 
 Probes and requirements
 - \`{kind:"surface-min-radius", surface:"body"}\` with metric minRadius.
@@ -228,6 +230,8 @@ Gate and explicit approval
   preference that may be traded, but only through an explicit, audited revision.
 - When blocked, the error lists the violated intent(s), candidate value and
   required range. The live document and history remain untouched.
+- A planar surface has infinite minimum radius; a zero-area/collapsed surface
+  has no defined minimum radius and is a probe error, never a passing value.
 - Initial intent creation may record a baseline without an approval note;
   revise/retire are the audited approval events. If the user has not confirmed
   a baseline trade such as a lowered wheel-arch lip, say so in the rationale

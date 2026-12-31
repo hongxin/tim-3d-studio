@@ -15,7 +15,7 @@ import {
   type SurfacePart,
 } from '../document.js';
 import { Tim3dError } from '../errors.js';
-import { surfaceDomainU, surfaceDomainV, surfacePoint, surfaceQuality } from '../nurbs/surface.js';
+import { createSurfaceEvaluator, surfaceDomainU, surfaceDomainV, surfaceQuality } from '../nurbs/surface.js';
 import type { NurbsSurface } from '../nurbs/surface.js';
 import type {
   DesignFeature,
@@ -113,7 +113,11 @@ export function assertNoDesignFeaturesOnSurface(doc: SceneDocument, surfaceId: s
   }
 }
 
-/** Reject a feature deletion that would leave an intent dangling. */
+/**
+ * Reject feature removal while active intents still target it. Retired intents
+ * may keep historical references to a removed feature; reactivation and
+ * requirement edits validate the target again in normalizeIntentRevisionInput.
+ */
 export function assertNoDesignIntentsOnFeature(doc: SceneDocument, featureId: string): void {
   const refs = designIntentReferences(doc, featureId).filter((intent) => intent.status === 'active');
   if (refs.length > 0) {
@@ -199,6 +203,32 @@ export function normalizeProbeInput(doc: SceneDocument, raw: unknown): Normalize
     };
   }
   throw new Tim3dError('probe kind must be "surface-min-radius" or "feature-profile"');
+}
+
+/** Resolve a stored intent probe back to live surfaces/features before it can be active. */
+export function assertDesignIntentProbeTargets(doc: SceneDocument, probe: DesignProbe): void {
+  if (probe.kind === 'surface-min-radius') {
+    if (!findSurfaceById(doc, probe.surfaceId)) {
+      throw new Tim3dError(
+        `Design intent target surface "${probe.surfaceId}" no longer exists. Retire the intent or create a new one on a surviving surface.`,
+        'design_reference_blocked',
+      );
+    }
+    return;
+  }
+  const feature = doc.features.find((item) => item.id === probe.featureId);
+  if (!feature) {
+    throw new Tim3dError(
+      `Design intent target feature "${probe.featureId}" no longer exists. Retire the intent or add a new one on a current feature.`,
+      'design_reference_blocked',
+    );
+  }
+  if (!findSurfaceById(doc, feature.surfaceId)) {
+    throw new Tim3dError(
+      `Design intent target feature "${feature.name}" points at missing surface "${feature.surfaceId}".`,
+      'design_reference_blocked',
+    );
+  }
 }
 
 export type DesignRequirementInput = {
@@ -293,6 +323,13 @@ export function normalizeIntentRevisionInput(
   const id = requiredString(raw.id, 'intent id');
   const intent = doc.intents.find((item) => item.id === id);
   if (!intent) throw new Tim3dError(`No design intent "${id}"`);
+  // A retired intent may reference a feature that has already been removed.
+  // Editing its history is allowed, but it may only become active (or acquire
+  // a new requirement) while its probe still resolves.
+  const targetStatus = raw.status ?? intent.status;
+  if (targetStatus === 'active' || raw.requirement !== undefined) {
+    assertDesignIntentProbeTargets(doc, intent.probe);
+  }
   const patch: Partial<Pick<DesignIntent, 'title' | 'statement' | 'kind' | 'status' | 'requirement' | 'rationale'>> = {};
   if (raw.title !== undefined) {
     const title = requiredString(raw.title, 'intent title');
@@ -397,6 +434,7 @@ function sampleFeatureProfile(surface: NurbsSurface, feature: DesignFeature, pro
   const [v0, v1] = surfaceDomainV(surface);
   const count = probe.samples;
   const values: number[] = [];
+  const evaluator = createSurfaceEvaluator(surface);
   const at = (t: number): number => {
     const along = feature.from + (feature.to - feature.from) * t;
     const rawU = feature.axis === 'u'
@@ -405,7 +443,7 @@ function sampleFeatureProfile(surface: NurbsSurface, feature: DesignFeature, pro
     const rawV = feature.axis === 'u'
       ? v0 + (v1 - v0) * feature.at
       : v0 + (v1 - v0) * along;
-    return profileCoordinate(surfacePoint(surface, rawU, rawV) as [number, number, number], probe.coordinate);
+    return profileCoordinate(evaluator.eval(rawU, rawV).point, probe.coordinate);
   };
   for (let i = 0; i < count; i++) values.push(at(i / (count - 1)));
   let centerValue: number | null = null;
@@ -460,6 +498,7 @@ function evaluateOne(
   doc: SceneDocument,
   intent: DesignIntent,
   qualityCache: Map<string, ReturnType<typeof surfaceQuality>>,
+  profileCache: Map<string, ProfileAnalysis>,
 ): IntentEvaluation {
   const base = {
     intentId: intent.id,
@@ -480,7 +519,20 @@ function evaluateOne(
         qualityCache.set(surfacePart.id, quality);
       }
       const minRadius = quality.principalCurvature.minRadius;
-      const numeric = minRadius === null ? Number.POSITIVE_INFINITY : minRadius;
+      let numeric: number;
+      if (minRadius === null) {
+        const extent = Math.max(quality.size[0]!, quality.size[1]!, quality.size[2]!);
+        const areaTolerance = Math.max(Number.MIN_VALUE, extent * extent * 1e-12);
+        if (quality.principalCurvature.samples === 0 || !(quality.area > areaTolerance)) {
+          throw new Tim3dError(
+            `Surface "${surfacePart.name}" collapsed or has no non-degenerate curvature samples; min radius is undefined.`,
+          );
+        }
+        // A nonzero-area planar surface has infinite minimum radius.
+        numeric = Number.POSITIVE_INFINITY;
+      } else {
+        numeric = minRadius;
+      }
       const satisfied = checkRequirement(numeric, intent.requirement);
       return {
         ...base,
@@ -496,7 +548,12 @@ function evaluateOne(
     if (!feature) throw new Tim3dError(`feature ${probe.featureId} no longer exists`);
     const surfacePart = findSurfaceById(doc, feature.surfaceId);
     if (!surfacePart) throw new Tim3dError(`feature "${feature.name}" targets missing surface ${feature.surfaceId}`);
-    const analysis = sampleFeatureProfile(surfacePart.surface, feature, probe);
+    const profileKey = `${feature.id}:${probe.coordinate}:${probe.samples}`;
+    let analysis = profileCache.get(profileKey);
+    if (!analysis) {
+      analysis = sampleFeatureProfile(surfacePart.surface, feature, probe);
+      profileCache.set(profileKey, analysis);
+    }
     const metrics = profileMetrics(analysis, feature.axis);
     const value = metrics[intent.requirement.metric as ProfileMetric];
     if (value === null || value === undefined) {
@@ -529,10 +586,11 @@ export function evaluateDesignReport(doc: SceneDocument, options: { intentIds?: 
   const selected = options.intentIds ? new Set(options.intentIds) : null;
   const evaluations: IntentEvaluation[] = [];
   const qualityCache = new Map<string, ReturnType<typeof surfaceQuality>>();
+  const profileCache = new Map<string, ProfileAnalysis>();
   for (const intent of doc.intents) {
     if (intent.status !== 'active') continue;
     if (selected && !selected.has(intent.id)) continue;
-    evaluations.push(evaluateOne(doc, intent, qualityCache));
+    evaluations.push(evaluateOne(doc, intent, qualityCache, profileCache));
   }
   let passed = 0;
   let failedHard = 0;

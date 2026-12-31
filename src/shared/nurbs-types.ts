@@ -19,7 +19,9 @@ export interface SurfaceQuality {
   meanCurvature: { min: number; max: number; mean: number; maxAbs: number; samples: number };
   /**
    * Principal curvature diagnostics, including the VDA-style minimum radius
-   * criterion. Radii are null when a sampled surface is planar (zero curvature).
+   * criterion. Radii are null when a sampled surface is planar (zero curvature)
+   * or too degenerate to define them; design-intent evaluation rejects the
+   * latter instead of treating it as an infinite radius.
    */
   principalCurvature: {
     min: number;

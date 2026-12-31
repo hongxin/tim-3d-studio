@@ -25,7 +25,7 @@ Tim 3D Studio is a native [DeepSeek Harness](https://github.com/deepseek-ai/deep
 | **9** export formats | GLB, exact Rhino `.3dm`, render-ready POV-Ray `.pov`, STEP, STL, OBJ, 3MF, SVG and PNG |
 | **1** shared document | one revision log and one undo history for you and your agent |
 | **0** export/import hops | the agent and your viewport edit the same live document |
-| **250** tests | typecheck, unit/integration suite and production build in CI (v0.4.0) |
+| **254** tests | typecheck, unit/integration suite and production build in CI (v0.4.0) |
 | **0** runtime network calls | DSH tools, the Studio and all geometry kernels run locally |
 
 **Quick links:** [Wish it](docs/WISHES.md) · [Practice retrospective](docs/RETROSPECTIVE.md) · [Design intent layer](docs/INTENTS.md) · [Asteria 60 NURBS study](docs/examples/asteria-60/README.md) · [Surface quality](docs/SURFACE_QUALITY.md) · [Install](#quick-start) · [Try it](#try-it) · [Why it is different](#why-it-is-different) · [Pick your geometry](#pick-your-geometry) · [NURBS](#nurbs-the-main-extension) · [Compare with Sculta](#tim-3d-studio-and-sculta) · [Agent tools and MCP](#for-agents-and-other-clients) · [Documentation](#documentation)

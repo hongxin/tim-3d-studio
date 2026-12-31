@@ -598,6 +598,20 @@ function assertSessionId(sessionId: string): string {
   return sessionId;
 }
 
+type ControlEditMode = 'single' | 'transient' | 'commit' | 'cancel';
+
+function controlEditMode(value: unknown): ControlEditMode {
+  if (value === undefined) return 'single';
+  if (value === 'single' || value === 'transient' || value === 'commit' || value === 'cancel') return value;
+  throw new Tim3dError('mode must be "single", "transient", "commit" or "cancel"');
+}
+
+function assertNoTransientEdit(session: SessionState, operation: string): void {
+  if (session.transientBase) {
+    throw new Tim3dError(`A transient control-point edit is in progress; commit or cancel it before ${operation}.`);
+  }
+}
+
 function randomId(prefix: string): string {
   return `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 }
@@ -1117,6 +1131,7 @@ export class StudioCore {
     meta: { action: string; label: string; actor: HistoryActor },
     runtime?: ScultaRuntime | null,
   ): void {
+    assertNoTransientEdit(session, 'another document mutation');
     const previous = session.doc;
     nextDoc.sessionId = previous.sessionId;
     nextDoc.id = previous.id;
@@ -2949,7 +2964,7 @@ export class StudioCore {
     return this.reviseDesignIntent(sessionId, { id, status: 'retired', note }, actor);
   }
 
-  /** Remove a feature only when no intent still uses it. */
+  /** Remove a feature only when no active intent uses it; retired intents may keep history. */
   removeDesignFeature(
     sessionId: string,
     featureRef: string,
@@ -3001,11 +3016,11 @@ export class StudioCore {
   /** Direct UI/control edit of a single control point, with optional drag coalescing. */
   setControlPoint(
     sessionId: string,
-    input: { surfaceId: string; i: number; j: number; point: Vec3; mode?: 'single' | 'transient' | 'commit' | 'cancel' },
+    input: { surfaceId: string; i: number; j: number; point: Vec3; mode?: ControlEditMode },
     actor: HistoryActor = 'human',
   ): SessionState {
     const session = this.getSession(sessionId);
-    const mode = input.mode ?? 'single';
+    const mode = controlEditMode(input.mode);
     if (mode === 'cancel') {
       if (!session.transientBase) return session;
       const currentRev = session.doc.revision;
@@ -3045,7 +3060,6 @@ export class StudioCore {
       next.updatedAt = nowIso();
       setPoint(next);
       session.doc = next;
-      session.transientBase = session.transientBase; // keep the pre-drag base
       this.invalidate(session);
       return session;
     }
@@ -3053,23 +3067,15 @@ export class StudioCore {
       const base = session.transientBase;
       const meta = session.transientMeta ?? { action: 'nurbs.move_point', label, actor };
       const next = cloneDocument(session.doc);
-      next.sessionId = session.doc.sessionId;
-      next.id = session.doc.id;
-      next.createdAt = session.doc.createdAt;
-      next.title = session.doc.title;
-      next.revision = session.doc.revision + 1;
-      next.updatedAt = nowIso();
       setPoint(next);
-      pushHistory(next, meta);
-      session.undo.push(base);
-      if (session.undo.length > 50) session.undo.splice(0, session.undo.length - 50);
-      session.redo = [];
-      session.doc = next;
+      // Discard the uncommitted preview before entering the single transaction
+      // path. commit() then validates/gates the final candidate, records the
+      // pre-drag base as undo and clears the transient state.
+      session.doc = base;
       session.transientBase = null;
       session.transientMeta = null;
       this.invalidate(session);
-      this.safePersist(session);
-      this.broadcast(session, meta);
+      this.commit(session, next, meta);
       return session;
     }
     this.mutateSurface(session, input.surfaceId, actor, 'nurbs.move_point', label, (target) => {
@@ -3080,11 +3086,11 @@ export class StudioCore {
 
   setWeight(
     sessionId: string,
-    input: { surfaceId: string; i: number; j: number; weight: number; mode?: 'single' | 'transient' | 'commit' | 'cancel' },
+    input: { surfaceId: string; i: number; j: number; weight: number; mode?: ControlEditMode },
     actor: HistoryActor = 'human',
   ): SessionState {
     const session = this.getSession(sessionId);
-    const mode = input.mode ?? 'single';
+    const mode = controlEditMode(input.mode);
     if (mode === 'cancel') {
       if (!session.transientBase) return session;
       const currentRev = session.doc.revision;
@@ -3102,7 +3108,7 @@ export class StudioCore {
     const part = findSurfaceById(session.doc, input.surfaceId);
     if (!part) throw new Tim3dError(`Unknown surface id "${input.surfaceId}"`);
     if (!Number.isFinite(input.weight) || input.weight <= 0) throw new Tim3dError('Weight must be finite and > 0');
-    if (input.i < 0 || input.i >= part.surface.controlPoints.length || input.j < 0 || input.j >= part.surface.controlPoints[0]!.length) {
+    if (!Number.isInteger(input.i) || !Number.isInteger(input.j) || input.i < 0 || input.i >= part.surface.controlPoints.length || input.j < 0 || input.j >= part.surface.controlPoints[0]!.length) {
       throw new Tim3dError('Control point index is out of range');
     }
     const label = `Set weight w[${input.i},${input.j}] on "${part.name}"`;
@@ -3128,19 +3134,12 @@ export class StudioCore {
       const base = session.transientBase;
       const meta = session.transientMeta ?? { action: 'nurbs.set_weight', label, actor };
       const next = cloneDocument(session.doc);
-      next.revision = session.doc.revision + 1;
-      next.updatedAt = nowIso();
       setWeight(next);
-      pushHistory(next, meta);
-      session.undo.push(base);
-      if (session.undo.length > 50) session.undo.splice(0, session.undo.length - 50);
-      session.redo = [];
-      session.doc = next;
+      session.doc = base;
       session.transientBase = null;
       session.transientMeta = null;
       this.invalidate(session);
-      this.safePersist(session);
-      this.broadcast(session, meta);
+      this.commit(session, next, meta);
       return session;
     }
     this.mutateSurface(session, input.surfaceId, actor, 'nurbs.set_weight', label, (target) => {
@@ -3220,6 +3219,7 @@ export class StudioCore {
 
   undo(sessionId: string, actor: HistoryActor = 'human'): SessionState {
     const session = this.getSession(sessionId);
+    assertNoTransientEdit(session, 'undo');
     if (session.undo.length === 0) throw new Tim3dError('Nothing to undo');
     const current = session.doc;
     const previous = cloneDocument(session.undo.pop()!);
@@ -3239,6 +3239,7 @@ export class StudioCore {
 
   redo(sessionId: string, actor: HistoryActor = 'human'): SessionState {
     const session = this.getSession(sessionId);
+    assertNoTransientEdit(session, 'redo');
     if (session.redo.length === 0) throw new Tim3dError('Nothing to redo');
     const current = session.doc;
     const next = cloneDocument(session.redo.pop()!);

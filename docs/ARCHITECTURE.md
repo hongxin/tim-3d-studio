@@ -76,7 +76,7 @@ Every mutation ends in one commit path:
 
 A failed commit leaves the live document untouched. Undo and redo record new revisions, so clients see monotonic revision numbers. Sculta calls are strict by default; a malformed or non-watertight result throws inside the Sculta transaction and never reaches the document. Design-ledger revisions skip the geometry preflight; undo/redo are explicit time travel and are not re-gated (the current ledger report and snapshot warnings still show the resulting state).
 
-Direct manipulation uses a transient sequence: a pointer drag previews the change locally with the same NURBS tessellator, emits transient updates, then either commits one history entry or restores the pre-drag base.
+Direct manipulation previews a pointer drag locally with the same NURBS tessellator and sends one `mode:"single"` commit on release. The HTTP contract also retains an explicit server-side `transient`/`commit`/`cancel` sequence for API clients; its commit path restores the pre-drag base and runs through the same design-intent gate as every other transaction, while concurrent commits and undo/redo are rejected until the transient edit is committed or cancelled.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/live-edit-sequence-dark.svg">

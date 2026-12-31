@@ -32,6 +32,16 @@ All notable changes to Tim 3D Studio are documented here.
   pass/violation/probe-error summary is shown, approval records include actor
   and time, the empty-state and action copy point to the agent workflow, and
   the panel states that this slice probes NURBS surfaces only.
+- Harden the design-intent gate after the 2026-12-29 code audit:
+  collapsed/zero-area surfaces now produce a probe error instead of an infinite
+  minimum radius, while planar patches still read as infinite; transient
+  control-point commits route through the single gated transaction and block
+  concurrent commits/undo until committed or cancelled; retired intents may
+  keep historical feature references but cannot be reactivated or have their
+  requirements changed after their target disappears; and profile probes reuse
+  one NURBS evaluator per report with a per-probe cache. Local 120×120-net,
+  10-intent/401-sample microbenchmark: 7.23 s → 10 ms (distinct profiles
+  ~53 ms). Add regression tests, including a 2 s performance ceiling.
 - Add `SurfaceQuality.transverseCrown`: exact-sampled world-Z comparison of the
   V-midpoint against both side maxima, with the worst point and U reported by
   `tim3d_nurbs(action="inspect")`. This is a design-intent diagnostic for
